@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/hooks/useAuth';
@@ -39,7 +38,7 @@ export default function LoginPage() {
 
           <blockquote className="space-y-6">
             <p className="text-3xl font-headline font-bold text-on-surface leading-tight tracking-tight">
-              "The most powerful platform we've ever used to manage our school's daily operations. Purely transformative."
+              &ldquo;The most powerful platform we&apos;ve ever used to manage our school&apos;s daily operations. Purely transformative.&rdquo;
             </p>
             <footer className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-full bg-slate-200 border-2 border-white shadow-lg overflow-hidden shrink-0">
@@ -47,7 +46,7 @@ export default function LoginPage() {
               </div>
               <div>
                 <cite className="not-italic font-bold text-on-surface block">Dr. Sarah Jenkins</cite>
-                <span className="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Principal, St. Jude's Academy</span>
+                <span className="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Principal, St. Jude&apos;s Academy</span>
               </div>
             </footer>
           </blockquote>
@@ -102,7 +101,7 @@ export default function LoginPage() {
           </form>
 
           <footer className="pt-8 flex flex-col items-center gap-6 border-t border-outline-variant/10 text-center">
-            <p className="text-xs text-on-surface-variant font-medium">Don't have an account yet? <Link href="/auth/signup" className="text-primary font-bold hover:underline">Sign Up</Link></p>
+            <p className="text-xs text-on-surface-variant font-medium">Don&apos;t have an account yet? <Link href="/auth/signup" className="text-primary font-bold hover:underline">Sign Up</Link></p>
             <div className="w-20 h-1 bg-surface-container-highest rounded-full"></div>
             <p className="text-[10px] font-bold text-outline uppercase tracking-[0.2em]">Secured by EduFlow Auth</p>
           </footer>

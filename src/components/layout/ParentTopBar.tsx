@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
 
 export const ParentTopBar = () => {
   return (
@@ -11,7 +10,7 @@ export const ParentTopBar = () => {
           <span className="material-symbols-outlined">school</span>
         </div>
         <div className="flex flex-col">
-          <h1 className="font-headline tracking-tighter font-bold text-lg text-on-surface leading-none">Saint Jude's</h1>
+          <h1 className="font-headline tracking-tighter font-bold text-lg text-on-surface leading-none">Saint Jude&apos;s</h1>
           <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mt-0.5">Parent Portal</span>
         </div>
       </div>

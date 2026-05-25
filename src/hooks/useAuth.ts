@@ -50,8 +50,8 @@ export const useAuth = () => {
           router.push('/');
         }
       }
-    } catch (err: any) {
-      setError(err.message || 'An unexpected error occurred');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
     } finally {
       setLoading(false);
     }
@@ -67,8 +67,8 @@ export const useAuth = () => {
       try {
         const { portalService } = await import('@/services/portalService');
         studentRecord = await portalService.verifyStudentLinkCode(studentLinkCode);
-      } catch (verifyError: any) {
-        throw new Error(verifyError.message || 'Verification of Link Code failed.');
+      } catch (verifyError: unknown) {
+        throw new Error(verifyError instanceof Error ? verifyError.message : 'Verification of Link Code failed.');
       }
 
       // 2. Create the Auth account
@@ -110,8 +110,8 @@ export const useAuth = () => {
 
         return data.user;
       }
-    } catch (err: any) {
-      setError(err.message || 'An unexpected error occurred during signup');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred during signup');
     } finally {
       setLoading(false);
     }

@@ -29,7 +29,7 @@ export default function SignupPage() {
           </div>
           <h2 className="text-2xl font-headline font-bold text-on-surface mb-2 tracking-tight">Setup Complete!</h2>
           <p className="text-sm font-body text-on-surface-variant mb-8 leading-relaxed">
-            Your parent account has been successfully created and linked to your child. We've sent a confirmation to <span className="font-semibold text-primary">{email}</span>.
+            Your parent account has been successfully created and linked to your child. We&apos;ve sent a confirmation to <span className="font-semibold text-primary">{email}</span>.
           </p>
           <button 
             onClick={() => window.location.href = '/auth/login'}
@@ -49,7 +49,7 @@ export default function SignupPage() {
         <div className="flex items-center justify-between px-6 py-4 max-w-screen-xl mx-auto">
           <div className="flex items-center gap-3">
             <span className="material-symbols-outlined text-primary-container">school</span>
-            <span className="font-headline font-black text-slate-900 tracking-tighter text-lg">Saint Jude's Academy</span>
+            <span className="font-headline font-black text-slate-900 tracking-tighter text-lg">Saint Jude&apos;s Academy</span>
           </div>
           <div className="hidden md:block">
             <span className="text-on-secondary-container font-label text-sm font-medium">Admissions Office • 2024</span>

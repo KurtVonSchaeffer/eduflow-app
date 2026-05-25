@@ -7,32 +7,34 @@ import { Input } from '@/components/ui/Input';
 import { useUser } from '@/hooks/useUser';
 import { portalService } from '@/services/portalService';
 import { useAuth } from '@/hooks/useAuth';
+import type { School } from '@/types';
 
 export default function SuperAdminDashboard() {
   const { profile, loading: userLoading, user } = useUser();
   const { logout } = useAuth();
-  const [schools, setSchools] = useState<any[]>([]);
+  const [schools, setSchools] = useState<School[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Modals state
   const [showSchoolModal, setShowSchoolModal] = useState(false);
   const [showAdminModal, setShowAdminModal] = useState<{ isOpen: boolean, schoolId: string | null, schoolName: string | null }>({ isOpen: false, schoolId: null, schoolName: null });
 
-  useEffect(() => {
-    fetchGlobalData();
-  }, [profile, userLoading]);
-
   const fetchGlobalData = async () => {
     if (profile?.role === 'SUPER_ADMIN') {
       try {
         const data = await portalService.getGlobalSchools();
-        setSchools(data || []);
+        setSchools((data as School[]) || []);
       } catch (err) {
         console.error("Error fetching global data:", err);
       }
     }
     setLoading(false);
   };
+
+  useEffect(() => {
+    fetchGlobalData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile, userLoading]);
 
   if (userLoading || loading) {
     return (
@@ -108,7 +110,7 @@ export default function SuperAdminDashboard() {
               <Button 
                 variant="outline" 
                 fullWidth 
-                onClick={() => setShowAdminModal({ isOpen: true, schoolId: school.id || school.school_id || school.uuid, schoolName: school.name })}
+                onClick={() => setShowAdminModal({ isOpen: true, schoolId: school.id || school.school_id || school.uuid || null, schoolName: school.name })}
               >
                 Provision Admin
               </Button>
@@ -119,7 +121,7 @@ export default function SuperAdminDashboard() {
             <div className="col-span-full py-20 text-center border-2 border-dashed border-outline-variant/30 rounded-3xl text-on-surface-variant">
                <span className="material-symbols-outlined text-4xl mb-4 opacity-50">domain</span>
                <p className="font-semibold">No institutions registered yet.</p>
-               <p className="text-sm">Click "Register New Institution" to onboard your first school.</p>
+               <p className="text-sm">Click &ldquo;Register New Institution&rdquo; to onboard your first school.</p>
             </div>
           )}
         </div>
@@ -166,8 +168,8 @@ function CreateSchoolModal({ onClose, onSuccess }: { onClose: () => void, onSucc
     try {
       await portalService.createSchool(name, slug);
       onSuccess();
-    } catch (err: any) {
-      setError(err.message || 'Failed to create institution');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to create institution');
     } finally {
       setLoading(false);
     }
@@ -219,8 +221,8 @@ function ProvisionAdminModal({ schoolId, schoolName, onClose, onSuccess }: { sch
     try {
       await portalService.createInstitutionalAdmin(email, name, schoolId);
       onSuccess();
-    } catch (err: any) {
-      setError(err.message || 'Failed to provision admin');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to provision admin');
       setLoading(false);
     }
   };

@@ -14,18 +14,14 @@ export default function AdminDashboard() {
   useEffect(() => {
     const fetchMetrics = async () => {
       if (profile?.school_id) {
-        const data = await portalService.getAdminMetrics(profile.school_id);
+        const data = await portalService.getAdminMetrics(profile.school_id!);
         setMetrics(data);
       }
       setLoading(false);
     };
 
-    if (profile !== undefined) {
-      if (profile) {
-        fetchMetrics();
-      } else if (!userLoading) {
-        setLoading(false);
-      }
+    if (!userLoading) {
+      fetchMetrics();
     }
   }, [profile, userLoading]);
 
@@ -169,7 +165,7 @@ export default function AdminDashboard() {
               </div>
               
               <div className="pt-6 flex justify-end">
-                <Button size="lg">Save All Configuration</Button>
+                <Button>Save All Configuration</Button>
               </div>
             </div>
           </Card>

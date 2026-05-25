@@ -6,28 +6,26 @@ import { Button } from '@/components/ui/Button';
 import Link from 'next/link';
 import { useUser } from '@/hooks/useUser';
 import { portalService } from '@/services/portalService';
+import { Input } from '@/components/ui/Input';
+import type { StudentRecord, PaymentRecord } from '@/types';
 
 export default function ParentDashboard() {
   const { profile, loading: userLoading } = useUser();
-  const [data, setData] = useState<any>({ students: [], payments: [] });
+  const [data, setData] = useState<{ students: StudentRecord[]; payments: PaymentRecord[] }>({ students: [], payments: [] });
   const [loading, setLoading] = useState(true);
   const [showLinkModal, setShowLinkModal] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
-      if (profile?.id) {
-        const result = await portalService.getParentDashboardData(profile.id);
-        setData(result);
+      if (profile?.user_id) {
+        const result = await portalService.getParentDashboardData(profile.user_id);
+        setData(result as { students: StudentRecord[]; payments: PaymentRecord[] });
       }
       setLoading(false);
     };
 
-    if (profile !== undefined) {
-      if (profile) {
-        fetchData();
-      } else if (!userLoading) {
-        setLoading(false);
-      }
+    if (!userLoading) {
+      fetchData();
     }
   }, [profile, userLoading]);
 
@@ -60,7 +58,7 @@ export default function ParentDashboard() {
       {/* Hero Section: Student Overview */}
       <section className="relative group">
         <div className="absolute inset-0 bg-gradient-to-br from-primary-container to-primary opacity-[0.03] rounded-3xl -m-2"></div>
-        {data.students?.length > 0 ? data.students.map((student: any, idx: number) => (
+        {data.students?.length > 0 ? data.students.map((student: StudentRecord, idx: number) => (
           <div key={idx} className="relative grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch mb-6">
             <Card className="md:col-span-8 p-8 flex flex-col md:flex-row gap-8 items-center md:items-start transition-all duration-300">
               <div className="relative shrink-0">
@@ -92,7 +90,7 @@ export default function ParentDashboard() {
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-60">Pending Balance</p>
                 <h3 className="text-5xl font-headline font-bold tracking-tighter mt-1">
-                  ${data.payments?.filter((p: any) => p.status === 'PENDING').reduce((acc: number, p: any) => acc + Number(p.amount), 0).toLocaleString() || '0.00'}
+                  ${data.payments?.filter((p: PaymentRecord) => p.status === 'PENDING').reduce((acc: number, p: PaymentRecord) => acc + Number(p.amount), 0).toLocaleString() || '0.00'}
                 </h3>
               </div>
               <button className="w-full bg-white text-primary-container font-extrabold py-4 rounded-xl active:scale-95 transition-all text-sm uppercase tracking-widest hover:bg-slate-50 mt-8 shadow-lg shadow-black/20">
@@ -107,9 +105,9 @@ export default function ParentDashboard() {
             </div>
             <div className="space-y-3">
               <h3 className="text-2xl font-headline font-extrabold text-on-surface tracking-tight">Connect to Your Child</h3>
-              <p className="text-on-surface-variant font-medium leading-relaxed">Enter your child's student ID provided by the school to link their academic and financial records to your portal.</p>
+              <p className="text-on-surface-variant font-medium leading-relaxed">Enter your child&apos;s student ID provided by the school to link their academic and financial records to your portal.</p>
             </div>
-            <LinkStudentForm onLink={() => window.location.reload()} parentId={profile.id} />
+            <LinkStudentForm onLink={() => window.location.reload()} parentId={profile!.user_id} />
           </div>
         )}
       </section>
@@ -136,7 +134,7 @@ export default function ParentDashboard() {
               <h3 className="text-xl font-headline font-bold text-on-surface">Link Student</h3>
               <p className="text-sm text-on-surface-variant font-medium">Add another child to your account profile.</p>
             </div>
-            <LinkStudentForm onLink={() => window.location.reload()} parentId={profile.id} />
+            <LinkStudentForm onLink={() => window.location.reload()} parentId={profile!.user_id} />
           </Card>
         </div>
       )}
@@ -164,7 +162,7 @@ export default function ParentDashboard() {
             <Link href="#" className="text-xs font-bold text-primary hover:underline decoration-2 underline-offset-4">View All</Link>
           </div>
           <div className="space-y-4">
-            {data.payments?.length > 0 ? data.payments.map((payment: any, i: number) => (
+            {data.payments?.length > 0 ? data.payments.map((payment: PaymentRecord, i: number) => (
               <div key={i} className="bg-surface-container-lowest rounded-2xl p-5 flex gap-5 group cursor-pointer hover:shadow-xl transition-all duration-300 border border-outline-variant/5 hover:border-primary/10">
                 <div className={`flex flex-col items-center justify-center w-16 h-16 rounded-2xl shrink-0 group-hover:bg-primary/5 transition-colors ${payment.status === 'COMPLETED' ? 'bg-green-50' : 'bg-surface-container-low'}`}>
                   <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">
@@ -206,8 +204,8 @@ function LinkStudentForm({ parentId, onLink }: { parentId: string, onLink: () =>
       await portalService.linkStudent(parentId, studentId);
       setSuccess(true);
       setTimeout(onLink, 1500);
-    } catch (err: any) {
-      setError(err.message || 'Linking failed. Please check the ID.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Linking failed. Please check the ID.');
     } finally {
       setLoading(false);
     }
@@ -233,7 +231,7 @@ function LinkStudentForm({ parentId, onLink }: { parentId: string, onLink: () =>
           required
         />
         <p className="text-[10px] text-on-surface-variant px-1 font-medium italic opacity-70">
-          *Found in the student's profile or school ID card.
+          *Found in the student&apos;s profile or school ID card.
         </p>
       </div>
 

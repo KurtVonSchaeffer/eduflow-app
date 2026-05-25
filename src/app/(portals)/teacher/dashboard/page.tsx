@@ -6,27 +6,24 @@ import { Button } from '@/components/ui/Button';
 import Link from 'next/link';
 import { useUser } from '@/hooks/useUser';
 import { portalService } from '@/services/portalService';
+import type { ClassRecord, IncidentRecord } from '@/types';
 
 export default function TeacherDashboard() {
   const { profile, loading: userLoading } = useUser();
-  const [data, setData] = useState<any>({ classes: [], incidents: [] });
+  const [data, setData] = useState<{ classes: ClassRecord[]; incidents: IncidentRecord[] }>({ classes: [], incidents: [] });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchData = async () => {
       if (profile?.user_id) {
         const result = await portalService.getTeacherDashboardData(profile.user_id);
-        setData(result);
+        setData(result as { classes: ClassRecord[]; incidents: IncidentRecord[] });
       }
       setLoading(false);
     };
 
-    if (profile !== undefined) {
-      if (profile) {
-        fetchData();
-      } else if (!userLoading) {
-        setLoading(false);
-      }
+    if (!userLoading) {
+      fetchData();
     }
   }, [profile, userLoading]);
 
@@ -85,7 +82,7 @@ export default function TeacherDashboard() {
             </div>
             
             <div className="space-y-4">
-              {data.classes?.length > 0 ? data.classes.map((cls: any, i: number) => (
+              {data.classes?.length > 0 ? data.classes.map((cls: ClassRecord, i: number) => (
                 <div key={i} className="flex items-center gap-4 p-4 rounded-2xl hover:bg-surface-container-low transition-all group cursor-pointer border border-transparent hover:border-outline-variant/10">
                   <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
                     {cls.grade_level}
@@ -115,7 +112,7 @@ export default function TeacherDashboard() {
               {/* Timeline Connector */}
               <div className="absolute left-[3px] top-4 bottom-4 w-px bg-outline-variant/30"></div>
               
-              {data.incidents?.length > 0 ? data.incidents.map((incident: any, i: number) => (
+              {data.incidents?.length > 0 ? data.incidents.map((incident: IncidentRecord, i: number) => (
                 <div key={i} className="relative pl-8 group">
                   <div className={`absolute left-0 top-1.5 w-2 h-2 rounded-full bg-error ring-4 ring-surface-container-low z-10`}></div>
                   <h4 className="font-bold text-sm text-on-surface mb-1 group-hover:text-primary transition-colors">{incident.type} - {incident.severity}/5</h4>
