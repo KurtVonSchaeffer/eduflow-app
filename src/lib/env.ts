@@ -1,0 +1,40 @@
+import { z } from "zod";
+
+const publicSchema = z.object({
+  NEXT_PUBLIC_SUPABASE_URL: z.string().url(),
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1),
+  NEXT_PUBLIC_SITE_URL: z.string().url(),
+});
+
+const serverSchema = publicSchema.extend({
+  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
+  LINK_CODE_PEPPER: z.string().min(32),
+});
+
+function parse<T extends z.ZodType>(schema: T, source: Record<string, unknown>): z.infer<T> {
+  const result = schema.safeParse(source);
+  if (!result.success) {
+    const names = [...new Set(result.error.issues.map((i) => String(i.path[0])))];
+    throw new Error(`Invalid environment: ${names.join(", ")}`);
+  }
+  return result.data;
+}
+
+export function publicEnv() {
+  // Literal property access so Next can inline NEXT_PUBLIC_* in client bundles.
+  return parse(publicSchema, {
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+  });
+}
+
+export function serverEnv() {
+  return parse(serverSchema, {
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    LINK_CODE_PEPPER: process.env.LINK_CODE_PEPPER,
+  });
+}
