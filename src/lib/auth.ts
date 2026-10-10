@@ -16,22 +16,24 @@ export async function getProfile(): Promise<Profile | null> {
   return data ?? null;
 }
 
-export async function requireRole(...roles: Role[]): Promise<Profile> {
+export async function requireRole(role: Role, ...more: Role[]): Promise<Profile> {
+  const roles = [role, ...more];
   const supabase = await createServerSupabase();
   const { data: userData } = await supabase.auth.getUser();
   if (!userData.user) redirect("/auth/login");
   const { data: profile } = await supabase.from("profiles").select("*").eq("id", userData.user.id).maybeSingle();
   if (!profile || profile.status !== "active") redirect("/auth/login?error=inactive");
-  if (roles.length > 0 && !roles.includes(profile.role)) redirect(roleHome(profile.role));
+  if (!roles.includes(profile.role)) redirect(roleHome(profile.role));
   return profile;
 }
 
-export async function requireActionRole(...roles: Role[]): Promise<Profile | ActionResult<never>> {
+export async function requireActionRole(role: Role, ...more: Role[]): Promise<Profile | ActionResult<never>> {
+  const roles = [role, ...more];
   const supabase = await createServerSupabase();
   const { data: userData } = await supabase.auth.getUser();
   if (!userData.user) return fail(SESSION_EXPIRED);
   const { data: profile } = await supabase.from("profiles").select("*").eq("id", userData.user.id).maybeSingle();
-  if (!profile || profile.status !== "active" || (roles.length > 0 && !roles.includes(profile.role))) {
+  if (!profile || profile.status !== "active" || !roles.includes(profile.role)) {
     return fail("You do not have permission to do that.");
   }
   return profile;

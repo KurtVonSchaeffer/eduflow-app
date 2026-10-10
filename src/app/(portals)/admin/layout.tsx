@@ -1,12 +1,14 @@
 import React from 'react';
+import { requireRole } from '@/lib/auth';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { TopHeader } from '@/components/layout/TopHeader';
 
-export default function AdminLayout({
+export default async function AdminLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  await requireRole('admin');
   return (
     <div className="flex min-h-screen bg-surface">
       <Sidebar />
