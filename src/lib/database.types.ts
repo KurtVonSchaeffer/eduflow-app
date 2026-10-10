@@ -220,13 +220,13 @@ isOneToOne: false
                   ]
                 },"students": {
                   Row: {
-                    "admission_number": string,"class_id": string | null,"created_at": string,"date_of_birth": string | null,"first_name": string,"id": string,"last_name": string,"school_id": string,"status": Database["public"]['Enums']["student_status"]
+                    "admission_number": string,"class_id": string | null,"created_at": string,"date_of_birth": string | null,"first_name": string,"id": string,"last_name": string,"school_id": string,"search_text": string | null,"status": Database["public"]['Enums']["student_status"]
                   }
                   Insert: {
-                    "admission_number": string,"class_id"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"first_name": string,"id"?: string,"last_name": string,"school_id": string,"status"?: Database["public"]['Enums']["student_status"]
+                    "admission_number": string,"class_id"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"first_name": string,"id"?: string,"last_name": string,"school_id": string,"search_text"?: never,"status"?: Database["public"]['Enums']["student_status"]
                   }
                   Update: {
-                    "admission_number"?: string,"class_id"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"first_name"?: string,"id"?: string,"last_name"?: string,"school_id"?: string,"status"?: Database["public"]['Enums']["student_status"]
+                    "admission_number"?: string,"class_id"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"first_name"?: string,"id"?: string,"last_name"?: string,"school_id"?: string,"search_text"?: never,"status"?: Database["public"]['Enums']["student_status"]
                   }
                   Relationships: [
                     {
@@ -291,6 +291,11 @@ isOneToOne: false
                            },
 "link_code_match":
 { Args: { "p_code": string,"p_ip_hash": string }; Returns: Record<string, unknown>
+                           },
+"link_code_status":
+{ Args: { "p_student": string }; Returns: {
+              "created_at": string,"last4": string
+            }[]
                            },
 "normalize_link_code":
 { Args: { "code": string }; Returns: string
