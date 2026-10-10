@@ -1,0 +1,441 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
+          Tables: {
+            "audit_log": {
+                  Row: {
+                    "action": string,"actor_id": string | null,"created_at": string,"details": Json | null,"entity": string,"entity_id": string | null,"id": number,"school_id": string | null
+                  }
+                  Insert: {
+                    "action": string,"actor_id"?: string | null,"created_at"?: string,"details"?: Json | null,"entity": string,"entity_id"?: string | null,"id"?: number,"school_id"?: string | null
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string | null,"created_at"?: string,"details"?: Json | null,"entity"?: string,"entity_id"?: string | null,"id"?: number,"school_id"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"class_teachers": {
+                  Row: {
+                    "class_id": string,"teacher_id": string
+                  }
+                  Insert: {
+                    "class_id": string,"teacher_id": string
+                  }
+                  Update: {
+                    "class_id"?: string,"teacher_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "class_teachers_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "classes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "class_teachers_teacher_id_fkey"
+      columns: ["teacher_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"classes": {
+                  Row: {
+                    "academic_year": string | null,"created_at": string,"homeroom_teacher_id": string | null,"id": string,"name": string,"school_id": string
+                  }
+                  Insert: {
+                    "academic_year"?: string | null,"created_at"?: string,"homeroom_teacher_id"?: string | null,"id"?: string,"name": string,"school_id": string
+                  }
+                  Update: {
+                    "academic_year"?: string | null,"created_at"?: string,"homeroom_teacher_id"?: string | null,"id"?: string,"name"?: string,"school_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "classes_homeroom_teacher_id_fkey"
+      columns: ["homeroom_teacher_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "classes_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"guardianships": {
+                  Row: {
+                    "created_at": string,"parent_id": string,"relationship": string | null,"student_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"parent_id": string,"relationship"?: string | null,"student_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"parent_id"?: string,"relationship"?: string | null,"student_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "guardianships_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "guardianships_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"incidents": {
+                  Row: {
+                    "created_at": string,"description": string,"id": string,"occurred_at": string,"parent_summary": string | null,"reported_by": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"school_id": string,"severity": Database["public"]['Enums']["incident_severity"],"status": Database["public"]['Enums']["incident_status"],"student_id": string,"title": string,"type": Database["public"]['Enums']["incident_type"],"updated_at": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"description": string,"id"?: string,"occurred_at": string,"parent_summary"?: string | null,"reported_by": string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"school_id": string,"severity": Database["public"]['Enums']["incident_severity"],"status"?: Database["public"]['Enums']["incident_status"],"student_id": string,"title": string,"type": Database["public"]['Enums']["incident_type"],"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"description"?: string,"id"?: string,"occurred_at"?: string,"parent_summary"?: string | null,"reported_by"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"school_id"?: string,"severity"?: Database["public"]['Enums']["incident_severity"],"status"?: Database["public"]['Enums']["incident_status"],"student_id"?: string,"title"?: string,"type"?: Database["public"]['Enums']["incident_type"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "incidents_reported_by_fkey"
+      columns: ["reported_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "incidents_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "incidents_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "incidents_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"link_code_attempts": {
+                  Row: {
+                    "attempted_at": string,"id": number,"ip_hash": string,"succeeded": boolean
+                  }
+                  Insert: {
+                    "attempted_at"?: string,"id"?: number,"ip_hash": string,"succeeded"?: boolean
+                  }
+                  Update: {
+                    "attempted_at"?: string,"id"?: number,"ip_hash"?: string,"succeeded"?: boolean
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"profiles": {
+                  Row: {
+                    "created_at": string,"email": string,"full_name": string,"id": string,"role": Database["public"]['Enums']["user_role"],"school_id": string | null,"status": Database["public"]['Enums']["profile_status"]
+                  }
+                  Insert: {
+                    "created_at"?: string,"email": string,"full_name": string,"id": string,"role": Database["public"]['Enums']["user_role"],"school_id"?: string | null,"status"?: Database["public"]['Enums']["profile_status"]
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"role"?: Database["public"]['Enums']["user_role"],"school_id"?: string | null,"status"?: Database["public"]['Enums']["profile_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "profiles_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"schools": {
+                  Row: {
+                    "created_at": string,"id": string,"link_code_prefix": string,"name": string,"slug": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"link_code_prefix": string,"name": string,"slug": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"link_code_prefix"?: string,"name"?: string,"slug"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"student_link_codes": {
+                  Row: {
+                    "code_hash": string,"code_last4": string | null,"created_at": string,"created_by": string | null,"id": string,"revoked_at": string | null,"student_id": string
+                  }
+                  Insert: {
+                    "code_hash": string,"code_last4"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"revoked_at"?: string | null,"student_id": string
+                  }
+                  Update: {
+                    "code_hash"?: string,"code_last4"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"revoked_at"?: string | null,"student_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "student_link_codes_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "student_link_codes_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"students": {
+                  Row: {
+                    "admission_number": string,"class_id": string | null,"created_at": string,"date_of_birth": string | null,"first_name": string,"id": string,"last_name": string,"school_id": string,"status": Database["public"]['Enums']["student_status"]
+                  }
+                  Insert: {
+                    "admission_number": string,"class_id"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"first_name": string,"id"?: string,"last_name": string,"school_id": string,"status"?: Database["public"]['Enums']["student_status"]
+                  }
+                  Update: {
+                    "admission_number"?: string,"class_id"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"first_name"?: string,"id"?: string,"last_name"?: string,"school_id"?: string,"status"?: Database["public"]['Enums']["student_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "students_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "classes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "students_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            "parent_incidents": {
+                  Row: {
+                    "id": string | null,"occurred_at": string | null,"parent_summary": string | null,"reviewed_at": string | null,"student_id": string | null,"title": string | null,"type": Database["public"]['Enums']["incident_type"] | null
+                  }
+                  Insert: {
+                           "id"?: string | null,"occurred_at"?: string | null,"parent_summary"?: string | null,"reviewed_at"?: string | null,"student_id"?: string | null,"title"?: string | null,"type"?: Database["public"]['Enums']["incident_type"] | null
+                         }
+                        Update: {
+                           "id"?: string | null,"occurred_at"?: string | null,"parent_summary"?: string | null,"reviewed_at"?: string | null,"student_id"?: string | null,"title"?: string | null,"type"?: Database["public"]['Enums']["incident_type"] | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "incidents_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Functions: {
+            "assert_link_code_admin":
+{ Args: { "p_student": string }; Returns: string
+                           },
+"auth_role":
+{ Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["user_role"]
+                           },
+"auth_school":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"generate_link_code":
+{ Args: { "p_student": string }; Returns: string
+                           },
+"guards_student":
+{ Args: { "p_student": string }; Returns: boolean
+                           },
+"is_privileged_session":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"link_code_hash":
+{ Args: { "p_normalized": string }; Returns: string
+                           },
+"link_code_match":
+{ Args: { "p_code": string,"p_ip_hash": string }; Returns: Record<string, unknown>
+                           },
+"normalize_link_code":
+{ Args: { "code": string }; Returns: string
+                           },
+"redeem_link_code":
+{ Args: { "p_code": string,"p_ip_hash": string,"p_parent": string }; Returns: string
+                           },
+"revoke_link_code":
+{ Args: { "p_student": string }; Returns: undefined
+                           },
+"staff_of_school":
+{ Args: { "p_profile": string,"p_school": string }; Returns: boolean
+                           },
+"teaches_class":
+{ Args: { "p_class": string }; Returns: boolean
+                           },
+"teaches_student":
+{ Args: { "p_student": string }; Returns: boolean
+                           },
+"verify_link_code":
+{ Args: { "p_code": string,"p_ip_hash": string }; Returns: string
+                           }
+          }
+          Enums: {
+            "incident_severity": "low"|"medium"|"high","incident_status": "draft"|"submitted"|"approved"|"rejected"|"withdrawn","incident_type": "behavioural"|"academic"|"health"|"positive"|"other","profile_status": "invited"|"active"|"deactivated","student_status": "active"|"withdrawn","user_role": "super_admin"|"admin"|"teacher"|"parent"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "graphql_public": {
+          Enums: {
+            
+          }
+        },"public": {
+          Enums: {
+            "incident_severity": ["low", "medium", "high"],"incident_status": ["draft", "submitted", "approved", "rejected", "withdrawn"],"incident_type": ["behavioural", "academic", "health", "positive", "other"],"profile_status": ["invited", "active", "deactivated"],"student_status": ["active", "withdrawn"],"user_role": ["super_admin", "admin", "teacher", "parent"]
+          }
+        }
+} as const

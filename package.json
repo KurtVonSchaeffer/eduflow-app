@@ -11,7 +11,8 @@
     "test:db": "supabase test db",
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
-    "db:types": "supabase gen types typescript --local > src/lib/database.types.ts"
+    "db:types": "supabase gen types typescript --local > src/lib/database.types.ts",
+    "create-super-admin": "tsx --env-file=.env.local scripts/create-super-admin.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
