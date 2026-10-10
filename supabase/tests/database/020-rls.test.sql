@@ -92,8 +92,10 @@ select set_eq('select id from incidents',
   'admin sees all non-draft incidents of own school');
 
 update incidents set title = 'admin-edit' where id = :'inc_draft_a';
-select is_empty($$select 1 from incidents where title = 'admin-edit'$$,
-  'admin cannot update a draft incident');
+select tests.clear_authentication();
+select results_eq(format('select title from incidents where id = %L', :'inc_draft_a'),
+  array['T-draft'], 'admin cannot update a draft incident (verified as postgres)');
+select tests.authenticate_as(:'admin_a');
 
 -- cross-school
 select is_empty(format('select 1 from profiles where school_id = %L', :'sb'),
@@ -104,7 +106,8 @@ select is_empty(format('select 1 from incidents where school_id = %L', :'sb'),
   'cross-school: admin A cannot read school B incidents');
 select is_empty(format('select 1 from audit_log where school_id = %L', :'sb'),
   'cross-school: admin A cannot read school B audit_log');
-select results_eq('select count(*)::int from audit_log', array[1],
+-- guardian.linked comes from the Task 4 audit trigger on the fixture guardianship insert
+select set_eq('select action from audit_log', array['test.a', 'guardian.linked'],
   'admin A reads own school audit_log');
 select set_eq('select id from schools', array[:'sa']::uuid[],
   'admin A sees only own school');
