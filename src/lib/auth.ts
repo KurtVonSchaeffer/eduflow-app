@@ -1,6 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
-import { fail, SESSION_EXPIRED, type ActionResult } from "@/lib/action-result";
+import { fail, SESSION_EXPIRED, type ActionFailure } from "@/lib/action-result";
 import type { Profile, Role } from "@/lib/roles";
 import { roleHome } from "@/lib/routing";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -27,7 +27,10 @@ export async function requireRole(role: Role, ...more: Role[]): Promise<Profile>
   return profile;
 }
 
-export async function requireActionRole(role: Role, ...more: Role[]): Promise<Profile | ActionResult<never>> {
+export async function requireActionRole(
+  role: Role,
+  ...more: Role[]
+): Promise<Profile | ActionFailure> {
   const roles = [role, ...more];
   const supabase = await createServerSupabase();
   const { data: userData } = await supabase.auth.getUser();

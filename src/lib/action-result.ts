@@ -5,21 +5,23 @@ export type ActionResult<T> =
   | { ok: true; data: T }
   | { ok: false; error: string; fieldErrors?: FieldErrors };
 
+export type ActionFailure = { ok: false; error: string; fieldErrors?: FieldErrors };
+
 export const SESSION_EXPIRED = "Your session has expired. Please sign in again.";
 
 export function ok<T>(data: T): ActionResult<T> {
   return { ok: true, data };
 }
 
-export function fail(error: string, fieldErrors?: FieldErrors): ActionResult<never> {
+export function fail(error: string, fieldErrors?: FieldErrors): ActionFailure {
   return fieldErrors ? { ok: false, error, fieldErrors } : { ok: false, error };
 }
 
-export function isActionFailure(x: unknown): x is { ok: false; error: string; fieldErrors?: FieldErrors } {
+export function isActionFailure(x: unknown): x is ActionFailure {
   return typeof x === "object" && x !== null && (x as { ok?: unknown }).ok === false;
 }
 
-export function fromZodError(err: ZodError): ActionResult<never> {
+export function fromZodError(err: ZodError): ActionFailure {
   const fieldErrors: FieldErrors = {};
   for (const issue of err.issues) {
     const key = issue.path.map(String).join(".");
@@ -28,7 +30,7 @@ export function fromZodError(err: ZodError): ActionResult<never> {
   return fail("Please check the highlighted fields.", fieldErrors);
 }
 
-export function fromDbError(err: { code?: string; message: string }): ActionResult<never> {
+export function fromDbError(err: { code?: string; message: string }): ActionFailure {
   switch (err.code) {
     case "23505":
       return fail("That already exists.");

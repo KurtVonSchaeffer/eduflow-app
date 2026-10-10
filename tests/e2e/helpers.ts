@@ -1,5 +1,6 @@
 import { execSync } from "node:child_process";
 import type { Page } from "@playwright/test";
+import { SEED } from "./seed-ids";
 
 export const MAILPIT = "http://localhost:54324/api/v1";
 
@@ -18,7 +19,7 @@ export async function login(page: Page, email: string, password = "Password123!"
 
 /** Run SQL as postgres against the local Supabase DB (test setup only). */
 export function sql(query: string): string {
-  return execSync(`docker exec -i supabase_db_EduFlow psql -U postgres -tA -v ON_ERROR_STOP=1`, {
+  return execSync(`docker exec -i supabase_db_EduFlow psql -U postgres -qtA -v ON_ERROR_STOP=1`, {
     input: query,
     encoding: "utf8",
   }).trim();
@@ -40,4 +41,22 @@ export async function latestEmailLink(to: string): Promise<string> {
     await new Promise((r) => setTimeout(r, 500));
   }
   throw new Error(`No email link for ${to}`);
+}
+
+/** Generate a link code for a seed student, as the seed admin (generate_link_code requires an admin session). */
+export function generateCodeFor(admissionNumber: string): string {
+  const out = sql(`begin;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"${SEED.users.admin}","role":"authenticated"}', true);
+select public.generate_link_code(id) from public.students where admission_number = '${admissionNumber}';
+commit;`);
+  return out.split("\n").pop()!.trim();
+}
+
+export function countRows(table: string): number {
+  return Number(sql(`select count(*) from ${table};`));
+}
+
+export function studentFirstName(admissionNumber: string): string {
+  return sql(`select first_name from public.students where admission_number = '${admissionNumber}';`);
 }

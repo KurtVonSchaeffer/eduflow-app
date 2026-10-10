@@ -13,3 +13,6 @@ export function isPlausibleLinkCode(input: string): boolean {
   const prefix = n.slice(0, -6);
   return /^[A-Z]{2,5}$/.test(prefix) && [...body].every((c) => ALPHABET.includes(c));
 }
+
+/** The only message shown for any link-code failure (no hint whether a code exists). */
+export const INVALID_LINK_CODE = "Invalid or expired link code.";

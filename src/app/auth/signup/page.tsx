@@ -1,42 +1,32 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useAuth } from '@/hooks/useAuth';
+import React, { useActionState } from 'react';
 import Link from 'next/link';
+import { signUpParent } from '@/features/auth/actions';
 
 export default function SignupPage() {
-  const { signUp, loading, error } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [linkCode, setLinkCode] = useState('');
-  const [success, setSuccess] = useState(false);
+  const [state, formAction, loading] = useActionState(signUpParent, null);
+  const error = state && !state.ok ? state.error : null;
+  const fieldErrors = state && !state.ok ? state.fieldErrors : undefined;
+  const firstFieldError = fieldErrors ? Object.values(fieldErrors)[0]?.[0] : undefined;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const user = await signUp(email, password, fullName, linkCode);
-    if (user) {
-      setSuccess(true);
-    }
-  };
-
-  if (success) {
+  if (state?.ok) {
     return (
       <div className="min-h-screen bg-surface flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-surface-container-lowest p-10 rounded-xl shadow-lg border border-outline-variant/10 text-center animate-in fade-in duration-500">
           <div className="w-20 h-20 bg-primary-fixed rounded-full flex items-center justify-center mx-auto mb-6 text-on-primary-fixed">
             <span className="material-symbols-outlined text-4xl" style={{fontVariationSettings: "'FILL' 1"}}>check_circle</span>
           </div>
-          <h2 className="text-2xl font-headline font-bold text-on-surface mb-2 tracking-tight">Setup Complete!</h2>
+          <h2 className="text-2xl font-headline font-bold text-on-surface mb-2 tracking-tight">Check your email</h2>
           <p className="text-sm font-body text-on-surface-variant mb-8 leading-relaxed">
-            Your parent account has been successfully created and linked to your child. We&apos;ve sent a confirmation to <span className="font-semibold text-primary">{email}</span>.
+            Your parent account has been created and linked to your child. We&apos;ve sent a confirmation link to <span className="font-semibold text-primary">{state.data.email}</span> &mdash; open it to activate your account, then sign in.
           </p>
-          <button 
-            onClick={() => window.location.href = '/auth/login'}
-            className="w-full bg-gradient-to-br from-black to-[#131b2e] text-white font-headline font-bold py-4 rounded-xl shadow-lg active:scale-[0.98] transition-transform duration-200"
+          <Link
+            href="/auth/login"
+            className="block w-full bg-gradient-to-br from-black to-[#131b2e] text-white font-headline font-bold py-4 rounded-xl shadow-lg active:scale-[0.98] transition-transform duration-200"
           >
-            Access Your Family Portal
-          </button>
+            Go to sign in
+          </Link>
         </div>
       </div>
     );
@@ -95,17 +85,16 @@ export default function SignupPage() {
                 <h1 className="font-headline font-extrabold text-3xl text-on-surface tracking-tight mb-2">Join the Community</h1>
                 <p className="text-on-surface-variant font-body text-sm">Set up your secure parent account today.</p>
               </header>
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <form action={formAction} className="space-y-6">
                 <div className="grid grid-cols-1 gap-6">
                   {/* Full Name */}
                   <div className="group">
                     <label htmlFor="full_name" className="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider mb-2 transition-colors group-focus-within:text-black">Full Name</label>
                     <input 
                       id="full_name" 
+                      name="fullName"
                       type="text" 
                       required 
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
                       placeholder="E.g. Jonathan Edwards" 
                       className="w-full bg-[#f2f4f6] border-none rounded-lg px-4 py-3 text-on-surface placeholder:text-[#76777d]/50 focus:ring-1 focus:ring-black/20 focus:bg-white transition-all duration-200" 
                     />
@@ -116,10 +105,9 @@ export default function SignupPage() {
                     <label htmlFor="email" className="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider mb-2 transition-colors group-focus-within:text-black">Official Email</label>
                     <input 
                       id="email" 
+                      name="email"
                       type="email" 
                       required 
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
                       placeholder="name@example.com" 
                       className="w-full bg-[#f2f4f6] border-none rounded-lg px-4 py-3 text-on-surface placeholder:text-[#76777d]/50 focus:ring-1 focus:ring-black/20 focus:bg-white transition-all duration-200" 
                     />
@@ -131,10 +119,9 @@ export default function SignupPage() {
                     <div className="relative">
                       <input 
                         id="password" 
+                        name="password"
                         type="password" 
                         required 
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••" 
                         className="w-full bg-[#f2f4f6] border-none rounded-lg px-4 py-3 text-on-surface placeholder:text-[#76777d]/50 focus:ring-1 focus:ring-black/20 focus:bg-white transition-all duration-200" 
                       />
@@ -156,10 +143,9 @@ export default function SignupPage() {
                     </div>
                     <input 
                       id="link_code" 
+                      name="code"
                       type="text" 
                       required 
-                      value={linkCode}
-                      onChange={(e) => setLinkCode(e.target.value)}
                       placeholder="SJA-000-000" 
                       className="w-full bg-[#f2f4f6] border-none rounded-lg px-4 py-3 text-on-surface placeholder:text-[#76777d]/50 focus:ring-1 focus:ring-black/20 focus:bg-white transition-all duration-200 font-mono tracking-widest text-sm" 
                     />
@@ -167,8 +153,8 @@ export default function SignupPage() {
                 </div>
                 
                 {error && (
-                  <div className="p-4 mt-2 bg-[#ffdad6] text-[#93000a] text-xs font-bold rounded-lg animate-in fade-in duration-300">
-                    {error}
+                  <div role="alert" className="p-4 mt-2 bg-[#ffdad6] text-[#93000a] text-xs font-bold rounded-lg animate-in fade-in duration-300">
+                    {firstFieldError ?? error}
                   </div>
                 )}
 
