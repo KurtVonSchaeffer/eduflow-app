@@ -9,7 +9,7 @@ npm install
 supabase start          # local Postgres, Auth, Mailpit (http://localhost:54324)
 supabase db reset       # applies migrations and supabase/seed.sql
 cp .env.example .env.local   # then fill in values from `supabase status -o env`
-npm run dev             # http://localhost:3000
+npm run dev             # http://localhost:3100
 ```
 
 `.env.local` is git-ignored; never commit it.
