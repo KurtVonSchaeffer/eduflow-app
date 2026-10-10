@@ -1,0 +1,124 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { fail, fromZodError, isActionFailure, ok, type ActionFailure, type ActionResult } from "@/lib/action-result";
+import { requireActionRole } from "@/lib/auth";
+import { publicEnv } from "@/lib/env";
+import type { Profile } from "@/lib/roles";
+import { createAdminSupabase } from "@/lib/supabase/admin";
+import { createServerSupabase } from "@/lib/supabase/server";
+import { inviteStaffSchema } from "./schemas";
+
+const EXISTS = "A user with that email already exists.";
+const NO_PERMISSION = "You do not have permission to do that.";
+const GENERIC = "Something went wrong. Please try again.";
+
+function inviteRedirect() {
+  return `${publicEnv().NEXT_PUBLIC_SITE_URL}/auth/callback?next=/auth/set-password`;
+}
+
+function refreshStaffPages() {
+  revalidatePath("/admin/staff");
+  revalidatePath("/super-admin", "layout");
+}
+
+/** A pending invite the caller may manage: same school (or super-admin), still invited, never a super-admin. */
+async function loadManageableInvite(caller: Profile, profileId: string): Promise<Profile | ActionFailure> {
+  const { data: target } = await createAdminSupabase().from("profiles").select("*").eq("id", profileId).maybeSingle();
+  const sameSchool = caller.role === "super_admin" || target?.school_id === caller.school_id;
+  if (!target || target.role === "super_admin" || !sameSchool) return fail(NO_PERMISSION);
+  if (target.status !== "invited") return fail("That invitation has already been accepted.");
+  return target;
+}
+
+export async function inviteStaff(
+  _prev: ActionResult<{ email: string }> | null,
+  form: FormData,
+): Promise<ActionResult<{ email: string }>> {
+  const caller = await requireActionRole("admin", "super_admin");
+  if (isActionFailure(caller)) return caller;
+
+  const parsed = inviteStaffSchema.safeParse({
+    fullName: form.get("fullName"),
+    email: form.get("email"),
+    role: form.get("role") ?? "teacher",
+    schoolId: form.get("schoolId") || undefined,
+  });
+  if (!parsed.success) return fromZodError(parsed.error);
+  const { fullName, email, role } = parsed.data;
+
+  // Admins always invite into their own school; any submitted schoolId is ignored.
+  const schoolId = caller.role === "super_admin" ? parsed.data.schoolId : caller.school_id;
+  if (!schoolId) return fail("Choose a school.");
+
+  const admin = createAdminSupabase();
+  const { data: existing } = await admin.from("profiles").select("id").eq("email", email).maybeSingle();
+  if (existing) return fail(EXISTS);
+
+  const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
+    redirectTo: inviteRedirect(),
+    data: { full_name: fullName },
+  });
+  if (error || !data.user) return fail(error?.code === "email_exists" ? EXISTS : GENERIC);
+
+  const { error: profileError } = await admin
+    .from("profiles")
+    .insert({ id: data.user.id, school_id: schoolId, role, full_name: fullName, email, status: "invited" });
+  if (profileError) {
+    console.error("invite profile insert failed", profileError);
+    await admin.auth.admin.deleteUser(data.user.id);
+    return fail(GENERIC);
+  }
+  refreshStaffPages();
+  return ok({ email });
+}
+
+export async function resendInvite(profileId: string): Promise<ActionResult<null>> {
+  const caller = await requireActionRole("admin", "super_admin");
+  if (isActionFailure(caller)) return caller;
+  const target = await loadManageableInvite(caller, profileId);
+  if (isActionFailure(target)) return target;
+
+  const { error } = await createAdminSupabase().auth.admin.inviteUserByEmail(target.email, {
+    redirectTo: inviteRedirect(),
+    data: { full_name: target.full_name },
+  });
+  if (error) {
+    console.error("resend invite failed", error);
+    return fail(GENERIC);
+  }
+  return ok(null);
+}
+
+export async function cancelInvite(profileId: string): Promise<ActionResult<null>> {
+  const caller = await requireActionRole("admin", "super_admin");
+  if (isActionFailure(caller)) return caller;
+  const target = await loadManageableInvite(caller, profileId);
+  if (isActionFailure(target)) return target;
+
+  // Deleting the auth user cascades to the profile.
+  const { error } = await createAdminSupabase().auth.admin.deleteUser(target.id);
+  if (error) {
+    console.error("cancel invite failed", error);
+    return fail(GENERIC);
+  }
+  refreshStaffPages();
+  return ok(null);
+}
+
+export async function setStaffStatus(profileId: string, status: "active" | "deactivated"): Promise<ActionResult<null>> {
+  const caller = await requireActionRole("admin");
+  if (isActionFailure(caller)) return caller;
+  if (profileId === caller.id) return fail("You cannot deactivate your own account.");
+
+  // Server client: RLS and the profiles_guard trigger decide whether this admin may change this row.
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.from("profiles").update({ status }).eq("id", profileId).select("id");
+  if (error) {
+    console.error("set staff status failed", error);
+    return fail(error.code === "P0001" ? error.message : NO_PERMISSION);
+  }
+  if (!data?.length) return fail(NO_PERMISSION);
+  refreshStaffPages();
+  return ok(null);
+}
