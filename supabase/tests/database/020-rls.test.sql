@@ -206,8 +206,10 @@ select results_eq(format('select full_name from profiles where id = %L', :'paren
 -- ---------------------------------------------------------------------------
 -- super_admin
 -- ---------------------------------------------------------------------------
+-- all_students includes seed rows when present
+select count(*)::int as all_students from students \gset
 select tests.authenticate_as(:'super');
-select results_eq('select count(*)::int from students', array[4],
+select results_eq('select count(*)::int from students', array[:all_students],
   'super_admin sees students of all schools');
 select throws_ok(
   format($$insert into profiles (id, school_id, role, full_name, email) values (%L, %L, 'admin', 'X', 'x@y.z')$$,

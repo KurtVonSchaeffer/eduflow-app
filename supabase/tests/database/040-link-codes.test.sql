@@ -5,7 +5,7 @@
 -- RPC in one transaction), defeating the rate limit. They record the attempt and return
 -- NULL; the Next.js caller maps NULL to 'Invalid or expired link code.'.
 begin;
-select plan(76);
+select plan(78);
 
 -- ---------------------------------------------------------------------------
 -- Fixture (postgres = privileged session)
@@ -34,6 +34,9 @@ insert into students (school_id, first_name, last_name, admission_number, class_
   values (:'sa', 'Sue', 'Two', 'A-2', :'class_a') returning id as s2_a \gset
 insert into students (school_id, first_name, last_name, admission_number, class_id)
   values (:'sa', 'Sid', 'Three', 'A-3', :'class_a') returning id as s3_a \gset
+
+insert into students (school_id, first_name, last_name, admission_number)
+  values (:'sb', 'Bea', 'Beta', 'B-1') returning id as s_b \gset
 
 -- Unique ip hashes so pre-existing local rows never interfere.
 select 'ip1-' || gen_random_uuid() as ip1, 'ip2-' || gen_random_uuid() as ip2,
@@ -128,8 +131,8 @@ select tests.clear_authentication();
 
 update profiles set status = 'deactivated' where id = :'admin_b';
 select tests.authenticate_as(:'admin_b');
-select throws_ok(format('select public.generate_link_code(%L)', gen_random_uuid()), '42501', null,
-  'deactivated admin cannot generate');
+select throws_ok(format('select public.generate_link_code(%L)', :'s_b'), '42501', null,
+  'deactivated admin cannot generate (own-school student, status is the only reason)');
 select tests.clear_authentication();
 
 set local role anon;
@@ -326,6 +329,19 @@ insert into incidents (school_id, student_id, reported_by, type, severity, title
 select tests.clear_authentication();
 select is((select created_at from incidents where title = 'backdated'), now(),
   'non-privileged incident insert forces created_at = now()');
+
+-- ---------------------------------------------------------------------------
+-- Carried from Task 5 review: one active row per code_hash
+-- ---------------------------------------------------------------------------
+insert into students (school_id, first_name, last_name, admission_number)
+  values (:'sa', 'Dup', 'One', 'A-D1') returning id as sd1 \gset
+insert into students (school_id, first_name, last_name, admission_number)
+  values (:'sa', 'Dup', 'Two', 'A-D2') returning id as sd2 \gset
+insert into student_link_codes (student_id, code_hash) values (:'sd1', 'dup-hash');
+select throws_ok(format($q$insert into student_link_codes (student_id, code_hash) values (%L, 'dup-hash')$q$, :'sd2'),
+  '23505', null, 'two active link codes cannot share a code_hash');
+select lives_ok(format($q$insert into student_link_codes (student_id, code_hash, revoked_at) values (%L, 'dup-hash', now())$q$, :'sd2'),
+  'a revoked row may share a code_hash');
 
 -- ---------------------------------------------------------------------------
 -- Missing pepper (deleted inside this transaction only)
