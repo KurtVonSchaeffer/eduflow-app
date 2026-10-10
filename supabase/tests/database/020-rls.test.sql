@@ -1,6 +1,6 @@
 -- RLS: helper functions and policy matrix (spec §3).
 begin;
-select plan(49);
+select plan(55);
 
 -- ---------------------------------------------------------------------------
 -- Fixture (inserted as postgres, before any authentication)
@@ -127,6 +127,10 @@ select results_eq('select count(*)::int from students', array[0],
   'deactivated admin sees nothing (students)');
 select results_eq('select count(*)::int from schools', array[0],
   'deactivated admin sees nothing (schools)');
+select set_eq('select id from profiles', array[:'admin_a_off']::uuid[],
+  'deactivated user can read own profile only');
+select results_eq('select count(*)::int from profiles', array[1],
+  'deactivated user sees exactly one profile');
 select tests.clear_authentication();
 
 -- ---------------------------------------------------------------------------
@@ -202,6 +206,17 @@ select results_eq(format('select full_name from profiles where id = %L', :'paren
 select tests.authenticate_as(:'super');
 select results_eq('select count(*)::int from students', array[4],
   'super_admin sees students of all schools');
+select throws_ok(
+  format($$insert into profiles (id, school_id, role, full_name, email) values (%L, %L, 'admin', 'X', 'x@y.z')$$,
+    :'super', :'sa'),
+  '42501', null, 'super_admin cannot insert profile');
+select throws_ok(format('delete from profiles where id = %L', :'parent_b'),
+  '42501', null, 'super_admin cannot delete profile');
+select throws_ok(format($$update profiles set email = 'x@y.z' where id = %L$$, :'admin_b'),
+  '42501', null, 'super_admin cannot update profile email column');
+update profiles set full_name = 'SA Renamed' where id = :'admin_b';
+select results_eq(format('select full_name from profiles where id = %L', :'admin_b'),
+  array['SA Renamed'], 'super_admin can update profile full_name');
 select tests.clear_authentication();
 
 -- ---------------------------------------------------------------------------

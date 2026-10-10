@@ -95,8 +95,9 @@ alter default privileges for role postgres in schema public
 revoke all on public.student_link_codes, public.link_code_attempts from anon, authenticated;
 revoke all on sequence public.link_code_attempts_id_seq from anon, authenticated;
 
--- profiles: API roles may only ever change full_name and status (role/school/email never).
-revoke update on public.profiles from anon, authenticated;
+-- profiles: rows are created/deleted only by server code with the service role (spec §2).
+-- API roles may only ever change full_name and status (role/school/email never).
+revoke insert, update, delete on public.profiles from anon, authenticated;
 grant update (full_name, status) on public.profiles to authenticated;
 
 -- ---------------------------------------------------------------------------
@@ -114,8 +115,19 @@ create policy schools_select_own on public.schools
 -- ---------------------------------------------------------------------------
 -- profiles
 -- ---------------------------------------------------------------------------
-create policy profiles_super_admin_all on public.profiles
-  for all to authenticated
+-- Own row is always readable, regardless of status, so sign-in can show
+-- "account not active" via the user session. Nothing else is reachable while inactive.
+create policy profiles_self_select on public.profiles
+  for select to authenticated
+  using (id = auth.uid());
+
+-- No insert/delete policy for any authenticated role (service role only).
+create policy profiles_super_admin_select on public.profiles
+  for select to authenticated
+  using (public.auth_role() = 'super_admin');
+
+create policy profiles_super_admin_update on public.profiles
+  for update to authenticated
   using (public.auth_role() = 'super_admin')
   with check (public.auth_role() = 'super_admin');
 
@@ -138,9 +150,7 @@ create policy profiles_teacher_select on public.profiles
     )
   );
 
-create policy profiles_parent_select on public.profiles
-  for select to authenticated
-  using (public.auth_role() = 'parent' and id = auth.uid());
+-- parent: own row only, via profiles_self_select.
 
 -- Teacher/parent: own row only. Column grant limits this to full_name/status;
 -- status changes by non-admins are rejected by the Task 4 profiles_guard trigger.
