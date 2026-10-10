@@ -146,7 +146,7 @@ Profiles with status other than `active` get null from `auth_role()` and therefo
 
 - `generate_link_code(student_id uuid) returns text` — admin of the student's school only; revokes existing code, generates `PREFIX-XXX-XXX` from an unambiguous alphabet (no `0/O/1/I`), stores hash + last4, logs audit, returns plaintext once.
 - `revoke_link_code(student_id uuid)` — admin only.
-- `redeem_link_code(code text, parent_id uuid, ip_hash text) returns uuid` — **service role only** (granted to `service_role`, revoked from `anon`/`authenticated`). Rate limit: ≤5 failed attempts per `ip_hash` per 15 minutes, ≤20 per hour. On match, inserts guardianship (idempotent) and returns `student_id`; otherwise raises a generic error.
+- `redeem_link_code(code text, parent_id uuid, ip_hash text) returns uuid` — **service role only** (granted to `service_role`, revoked from `anon`/`authenticated`). Rate limit: ≤5 failed attempts per `ip_hash` per 15 minutes, ≤20 per hour. On match, inserts guardianship (idempotent) and returns `student_id`; otherwise records the failed attempt and returns `NULL` (not an exception, so the attempt row persists for rate limiting). The caller shows the generic error.
 
 ### Tests
 
@@ -181,7 +181,7 @@ Email + password via server action. On success, look up the profile and redirect
 ### Parent signup
 
 1. `/auth/signup` form posts to a server action: name, email, password, link code.
-2. Server hashes the requesting IP (with pepper) and calls `verify_link_code(code, ip_hash)` — a read-only, service-role-only function sharing the rate limiter — which returns the student's `school_id` or raises. Only if valid: create the auth user with `auth.signUp` on the server client (with `emailRedirectTo` → `/auth/callback`), which sends the confirmation email; insert `profiles` (`parent`, that school, `active`) with the admin client, then call `redeem_link_code`. Any failure after user creation deletes the auth user (compensating cleanup).
+2. Server hashes the requesting IP (with pepper) and calls `verify_link_code(code, ip_hash)` — a service-role-only function sharing the rate limiter (it records the attempt) — which returns the student's `school_id`, or `NULL` for an invalid, revoked or rate-limited code. Only if valid: create the auth user with `auth.signUp` on the server client (with `emailRedirectTo` → `/auth/callback`), which sends the confirmation email; insert `profiles` (`parent`, that school, `active`) with the admin client, then call `redeem_link_code`. Any failure after user creation deletes the auth user (compensating cleanup).
 3. Errors are generic ("Invalid or expired link code") so the form cannot enumerate codes or emails.
 4. Supabase sends the confirmation email; parent signs in after confirming.
 
