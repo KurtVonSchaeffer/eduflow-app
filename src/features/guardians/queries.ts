@@ -13,3 +13,21 @@ export async function listLinkedChildren(): Promise<LinkedChild[]> {
   if (error) throw error;
   return (data ?? []).map((s) => ({ id: s.id, firstName: s.first_name, lastName: s.last_name }));
 }
+
+export type Guardian = { parentId: string; fullName: string; email: string; relationship: string | null };
+
+/** Guardians linked to a student, as visible to the caller (admins: own school). */
+export async function listGuardians(studentId: string): Promise<Guardian[]> {
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase
+    .from("guardianships")
+    .select("parent_id, relationship, profiles(full_name, email)")
+    .eq("student_id", studentId);
+  if (error) throw error;
+  return (data ?? []).map((g) => ({
+    parentId: g.parent_id,
+    relationship: g.relationship,
+    fullName: g.profiles?.full_name ?? "Unknown",
+    email: g.profiles?.email ?? "",
+  }));
+}
