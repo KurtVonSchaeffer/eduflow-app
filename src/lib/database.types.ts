@@ -277,6 +277,9 @@ isOneToOne: false
 "auth_school":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"class_homeroom_name":
+{ Args: { "p_class": string }; Returns: string
+                           },
 "generate_link_code":
 { Args: { "p_student": string }; Returns: string
                            },

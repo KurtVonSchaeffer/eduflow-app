@@ -1,21 +1,15 @@
 import React from 'react';
 import { requireRole } from '@/lib/auth';
-import { TeacherTopBar } from '@/components/layout/TeacherTopBar';
 import { BottomNav } from '@/components/layout/BottomNav';
+import { TEACHER_LINKS, TeacherTopBar } from '@/components/layout/TeacherTopBar';
 
-export default async function TeacherLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  await requireRole('teacher');
+export default async function TeacherLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const profile = await requireRole('teacher');
   return (
     <div className="min-h-screen bg-surface flex flex-col">
-      <TeacherTopBar />
-      <main className="flex-1 pt-24 pb-32 px-6 max-w-7xl mx-auto w-full">
-        {children}
-      </main>
-      <BottomNav />
+      <TeacherTopBar userName={profile.full_name} />
+      <main className="flex-1 pt-16 pb-24">{children}</main>
+      <BottomNav items={TEACHER_LINKS} />
     </div>
   );
 }

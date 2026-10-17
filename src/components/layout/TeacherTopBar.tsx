@@ -1,30 +1,30 @@
-'use client';
-
 import React from 'react';
 import Link from 'next/link';
+import { SignOutButton } from './SignOutButton';
 
-export const TeacherTopBar = () => {
-  return (
-    <header className="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl border-b border-outline-variant/10 flex justify-between items-center px-6 h-16">
+export const TEACHER_LINKS = [
+  { icon: 'dashboard', label: 'Dashboard', href: '/teacher/dashboard' },
+  { icon: 'school', label: 'My classes', href: '/teacher/classes' },
+  { icon: 'report', label: 'Incidents', href: '/teacher/incidents' },
+];
+
+export const TeacherTopBar = ({ userName }: { userName: string }) => (
+  <header className="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-xl border-b border-outline-variant/10">
+    <div className="flex items-center justify-between px-6 h-16 max-w-7xl mx-auto">
+      <Link href="/teacher/dashboard" className="flex items-center gap-2 font-headline font-black tracking-tighter text-on-surface">
+        <span className="material-symbols-outlined text-primary">school</span>EduFlow
+      </Link>
+      <nav className="hidden md:flex items-center gap-6">
+        {TEACHER_LINKS.map((l) => (
+          <Link key={l.href} href={l.href} className="text-on-surface-variant font-headline font-semibold tracking-tight hover:text-primary">
+            {l.label}
+          </Link>
+        ))}
+      </nav>
       <div className="flex items-center gap-4">
-        <div className="w-10 h-10 rounded-full overflow-hidden border border-outline-variant/30 ring-2 ring-white">
-          <img 
-            alt="Teacher" 
-            className="w-full h-full object-cover" 
-            src="https://lh3.googleusercontent.com/aida-public/AB6AXuCO1mrTCt7doootRt-nan70iH1xwWANYe7qZZy8XrjIWDX2IamRU-2mgmepRchfZdsW6KmmY8iiGt5tLPW0ozWJCIuYjobtqqjN-FebtRuO-8qKcrW9To4gBTa9eoQs4iNX5O3Z0eDl3F9rnW4VrO1FHZDkaN9jUkC77-XAy8VpvWv3jfFGFvV0gxX2Wl1ZF72kQpxldYjQIFSvk9SHg8bgwvsfD6gjfbONL5hoRnkpNnPKpD-dYeiFVkGhmWZhw2nY39ugxmjltDQ"
-          />
-        </div>
-        <h1 className="text-xl font-bold text-on-surface font-headline tracking-tighter uppercase">The Educator</h1>
+        <span className="hidden sm:inline text-xs font-semibold text-on-surface">{userName}</span>
+        <SignOutButton />
       </div>
-      
-      <div className="flex items-center gap-6">
-        <nav className="hidden md:flex gap-8 items-center">
-          <Link href="/teacher/dashboard" className="text-primary font-headline font-bold tracking-tight">Dashboard</Link>
-          <Link href="/teacher/observations" className="text-on-surface-variant font-headline font-semibold tracking-tight hover:text-primary transition-colors">Observations</Link>
-          <Link href="/teacher/fundraising" className="text-on-surface-variant font-headline font-semibold tracking-tight hover:text-primary transition-colors">Fundraising</Link>
-        </nav>
-        <button className="material-symbols-outlined text-on-surface-variant hover:text-primary transition-all">notifications</button>
-      </div>
-    </header>
-  );
-};
+    </div>
+  </header>
+);
