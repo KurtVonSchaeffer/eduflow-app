@@ -30,20 +30,20 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
             </div>
           </div>
 
-          <blockquote className="space-y-6">
-            <p className="text-3xl font-headline font-bold text-on-surface leading-tight tracking-tight">
-              &ldquo;The most powerful platform we&apos;ve ever used to manage our school&apos;s daily operations. Purely transformative.&rdquo;
-            </p>
-            <footer className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-slate-200 border-2 border-white shadow-lg overflow-hidden shrink-0">
-                <img alt="Principal" className="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBCY5yqYmE_6L-G-95n-l6e-N_7-Lp-p7X-Lpx-7X-Lpx-7X-Lpx-7X-Lpx-7X-Lpx-7X-Lpx-7X-Lpx-7X-Lpx-7X-Lpx-7X-Lpx-7X-Lpx-7X-Lpx-7X-Lpx-7X-Lpx-7X-Lpx-7X-Lpx-7X-Lpx-7X-Lpx-7X-Lpx" />
-              </div>
-              <div>
-                <cite className="not-italic font-bold text-on-surface block">Dr. Sarah Jenkins</cite>
-                <span className="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Principal, St. Jude&apos;s Academy</span>
-              </div>
-            </footer>
-          </blockquote>
+          <ul className="space-y-5 text-lg font-headline font-semibold text-on-surface">
+            <li className="flex items-start gap-3">
+              <span className="material-symbols-outlined text-primary">groups</span>
+              Class rosters and parent links, managed by your school office.
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="material-symbols-outlined text-primary">fact_check</span>
+              Teachers record observations; administrators review before anything reaches parents.
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="material-symbols-outlined text-primary">lock</span>
+              Each family sees only their own children.
+            </li>
+          </ul>
         </div>
       </div>
 
@@ -59,8 +59,8 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
             {next && <input type="hidden" name="next" value={next} />}
             <div className="space-y-4">
               <Input 
-                label="Work Email" 
-                placeholder="sarah.jenkins@eduflow.com" 
+                label="Email" 
+                placeholder="you@example.com" 
                 type="email" 
                 name="email"
                 autoComplete="email"
@@ -76,11 +76,7 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
               />
             </div>
 
-            <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2 cursor-pointer group">
-                <input className="w-4 h-4 rounded border-outline-variant text-primary" type="checkbox" />
-                <span className="text-xs font-bold text-on-surface-variant group-hover:text-primary transition-colors">Remember device</span>
-              </label>
+            <div className="flex items-center justify-end">
               <Link href="/auth/forgot" className="text-xs font-bold text-primary hover:underline">Forgot password?</Link>
             </div>
 
