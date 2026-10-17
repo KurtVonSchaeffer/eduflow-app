@@ -16,7 +16,7 @@ export function IncidentDetailView({ incident }: { incident: IncidentDetail }) {
       </section>
       {incident.parent_summary && incident.status === "approved" && (
         <section className={`${cardClass} space-y-2`}>
-          <h2 className="font-headline font-bold text-base text-on-surface">Shared with parents</h2>
+          <h2 className="font-headline font-bold text-base text-on-surface">What parents see</h2>
           <p className="whitespace-pre-wrap text-sm text-on-surface">{incident.parent_summary}</p>
         </section>
       )}

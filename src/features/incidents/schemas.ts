@@ -19,3 +19,15 @@ export const incidentSchema = z.object({
 });
 
 export type IncidentInput = z.infer<typeof incidentSchema>;
+
+export const approveSchema = z.object({
+  parentSummary: z
+    .string()
+    .trim()
+    .min(10, "Write the summary parents will see (10+ characters).")
+    .max(2000, "Summary is too long."),
+});
+
+export const rejectSchema = z.object({
+  reviewNote: z.string().trim().min(5, "Tell the teacher what to change (5+ characters).").max(2000, "Note is too long."),
+});
