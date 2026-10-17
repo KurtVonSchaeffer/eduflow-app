@@ -1,0 +1,16 @@
+import { describe, expect, it } from "vitest";
+import { classSchema } from "@/features/classes/schemas";
+
+describe("classSchema", () => {
+  it("accepts consecutive academic years", () => {
+    expect(classSchema.safeParse({ name: "Grade 5A", academicYear: "2026-2027" }).success).toBe(true);
+  });
+  it("rejects non-consecutive or malformed years", () => {
+    expect(classSchema.safeParse({ name: "Grade 5A", academicYear: "2026-2028" }).success).toBe(false);
+    expect(classSchema.safeParse({ name: "Grade 5A", academicYear: "26-27" }).success).toBe(false);
+  });
+  it("rejects a blank name and treats blank homeroom as none", () => {
+    expect(classSchema.safeParse({ name: " ", academicYear: "2026-2027" }).success).toBe(false);
+    expect(classSchema.parse({ name: "5A", academicYear: "2026-2027", homeroomTeacherId: "" }).homeroomTeacherId).toBeUndefined();
+  });
+});
