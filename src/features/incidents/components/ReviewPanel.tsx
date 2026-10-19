@@ -5,7 +5,7 @@ import { approveIncident, rejectIncident, withdrawIncident } from "@/features/in
 import type { IncidentStatus } from "@/features/incidents/queries";
 import { cardClass, fieldClass, firstError, labelClass, linkButtonClass, primaryButtonClass } from "@/components/ui/form-styles";
 
-export function ReviewPanel({ id, status, description }: { id: string; status: IncidentStatus; description: string }) {
+export function ReviewPanel({ id, status, title }: { id: string; status: IncidentStatus; title: string }) {
   const [approveState, approveAction, approving] = useActionState(approveIncident.bind(null, id), null);
   const [rejectState, rejectAction, rejecting] = useActionState(rejectIncident.bind(null, id), null);
   const [withdrawing, startWithdraw] = useTransition();
@@ -42,8 +42,17 @@ export function ReviewPanel({ id, status, description }: { id: string; status: I
       <form action={approveAction} className={`${cardClass} space-y-3`}>
         <h2 className="font-headline font-bold text-base text-on-surface">Approve and share</h2>
         <label htmlFor="parentSummary" className={labelClass}>What parents will see</label>
-        <textarea id="parentSummary" name="parentSummary" rows={6} defaultValue={description} className={fieldClass} />
-        <p className="text-xs text-on-surface-variant">Edit the teacher&apos;s wording into something suitable for parents. The original stays staff-only.</p>
+        <p className="text-xs text-on-surface-variant">
+          Parents will also see the title: <span className="font-semibold text-on-surface">&ldquo;{title}&rdquo;</span>
+        </p>
+        <textarea
+          id="parentSummary"
+          name="parentSummary"
+          rows={6}
+          placeholder="Write a short, factual note for the family. Don't name other children or include staff-only detail."
+          className={fieldClass}
+        />
+        <p className="text-xs text-on-surface-variant">The teacher&apos;s description above stays staff-only.</p>
         {approveError && <p role="alert" className="text-sm font-semibold text-[#93000a]">{approveError}</p>}
         <button type="submit" disabled={approving} className={primaryButtonClass}>{approving ? "Sharing…" : "Approve and share"}</button>
       </form>

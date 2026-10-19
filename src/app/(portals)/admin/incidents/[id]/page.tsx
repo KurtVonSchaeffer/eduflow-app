@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { IncidentDetailView } from "@/features/incidents/components/IncidentDetailView";
@@ -18,7 +19,7 @@ export default async function AdminIncidentPage({ params }: { params: Promise<{ 
         <p className="text-sm text-on-surface-variant">
           {incident.studentName}
           {incident.reviewerName && incident.reviewed_at
-            ? ` · reviewed by ${incident.reviewerName} on ${new Date(incident.reviewed_at).toLocaleDateString("en-ZA")}`
+            ? ` · reviewed by ${incident.reviewerName} on ${formatDate(incident.reviewed_at)}`
             : ""}
         </p>
       </header>
@@ -29,7 +30,7 @@ export default async function AdminIncidentPage({ params }: { params: Promise<{ 
         </section>
       )}
       <IncidentDetailView incident={incident} />
-      <ReviewPanel id={incident.id} status={incident.status} description={incident.description} />
+      <ReviewPanel id={incident.id} status={incident.status} title={incident.title} />
     </div>
   );
 }

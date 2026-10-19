@@ -1,4 +1,5 @@
 import "server-only";
+import { isUuid } from "@/lib/ids";
 import type { Tables } from "@/lib/database.types";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { escapeIlike } from "./search";
@@ -34,6 +35,7 @@ export async function listStudents(params: {
 }
 
 export async function getStudent(id: string): Promise<(Student & { className: string | null }) | null> {
+  if (!isUuid(id)) return null;
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.from("students").select("*, classes(name)").eq("id", id).maybeSingle();
   if (error) throw error;

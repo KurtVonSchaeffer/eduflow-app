@@ -29,7 +29,7 @@ test("admin approves with edited summary", async ({ page }) => {
   await expect(page).toHaveURL(/\/admin\/incidents\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
   const summary = page.locator('textarea[name="parentSummary"]');
-  await expect(summary).not.toHaveValue("");
+  await expect(summary).toHaveValue(""); // never pre-filled with the staff-only description
   await summary.fill("Your child found this morning difficult; we talked it through calmly together.");
   await page.getByRole("button", { name: /approve and share/i }).click();
   await expect(page.getByText("Shared with parents", { exact: true })).toBeVisible();

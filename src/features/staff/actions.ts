@@ -65,8 +65,11 @@ export async function inviteStaff(
     .from("profiles")
     .insert({ id: data.user.id, school_id: schoolId, role, full_name: fullName, email, status: "invited" });
   if (profileError) {
+    // 23505: this user already has a profile, so the account predates this invite — never delete it.
+    if (profileError.code === "23505") return fail(EXISTS);
     console.error("invite profile insert failed", profileError);
-    await admin.auth.admin.deleteUser(data.user.id);
+    const { error: deleteError } = await admin.auth.admin.deleteUser(data.user.id);
+    if (deleteError) console.error("could not remove auth user after failed invite", data.user.id, deleteError);
     return fail(GENERIC);
   }
   refreshStaffPages();

@@ -1,5 +1,6 @@
 "use server";
 
+import type { EmailOtpType } from "@supabase/supabase-js";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { fail, fromZodError, ok, SESSION_EXPIRED, type ActionResult } from "@/lib/action-result";
@@ -20,6 +21,11 @@ export async function signIn(_prev: ActionResult<null> | null, form: FormData): 
 
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
+  if (error?.code === "email_not_confirmed") {
+    // Parents who missed the confirmation email get a fresh one instead of a dead end.
+    await supabase.auth.resend({ type: "signup", email: parsed.data.email });
+    return fail("Please confirm your email first. We've sent you a new confirmation link.");
+  }
   if (error || !data.user) return fail("Incorrect email or password.");
 
   const { data: profile } = await supabase.from("profiles").select("role, status").eq("id", data.user.id).maybeSingle();
@@ -101,7 +107,11 @@ export async function signUpParent(
   const { data: schoolId, error: verifyError } = await admin.rpc("verify_link_code", { p_code: code, p_ip_hash: ipHash });
   if (verifyError || !schoolId) return fail(INVALID_LINK_CODE);
 
-  // 2. Create the auth user; Supabase emails the confirmation link (supabase/templates/confirmation.html).
+  // 2. Never touch an existing account (confirmed or not, any role). Emails are stored lowercase.
+  const { data: existing } = await admin.from("profiles").select("id").eq("email", email).maybeSingle();
+  if (existing) return fail(EXISTING_ACCOUNT);
+
+  // 3. Create the auth user; Supabase emails the confirmation link (supabase/templates/confirmation.html).
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -115,17 +125,34 @@ export async function signUpParent(
   if (error || !data.user || (data.user.identities?.length ?? 0) === 0) return fail(EXISTING_ACCOUNT);
   const userId = data.user.id;
 
-  // 3. Profile + guardianship; undo the auth user if either fails so no orphan is left behind.
+  // 4. Profile + guardianship; undo the auth user if either fails so no orphan is left behind.
   const { error: profileError } = await admin
     .from("profiles")
     .insert({ id: userId, school_id: schoolId, role: "parent", full_name: fullName, email, status: "active" });
+  // A profile already exists for this user id: the account predates this request, so never delete it.
+  if (profileError?.code === "23505") return fail(EXISTING_ACCOUNT);
   const { data: studentId, error: redeemError } = profileError
     ? { data: null, error: profileError }
     : await admin.rpc("redeem_link_code", { p_code: code, p_parent: userId, p_ip_hash: ipHash });
   if (redeemError || !studentId) {
     if (redeemError) console.error("parent signup failed after user creation", redeemError);
-    await admin.auth.admin.deleteUser(userId);
+    const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
+    if (deleteError) console.error("could not remove auth user after failed signup", userId, deleteError);
     return fail(redeemError ? "Something went wrong. Please try again." : INVALID_LINK_CODE);
   }
   return ok({ email });
+}
+
+const EMAIL_LINK_TYPES: EmailOtpType[] = ["invite", "recovery", "signup"];
+
+/** Verifies an emailed token hash (from /auth/confirm) and signs the user in. */
+export async function verifyEmailLink(form: FormData): Promise<void> {
+  const tokenHash = form.get("token_hash");
+  const type = form.get("type") as EmailOtpType | null;
+  if (typeof tokenHash === "string" && type && EMAIL_LINK_TYPES.includes(type)) {
+    const supabase = await createServerSupabase();
+    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
+    if (!error) redirect(safeNext(form.get("next")) ?? "/");
+  }
+  redirect("/auth/login?error=link");
 }

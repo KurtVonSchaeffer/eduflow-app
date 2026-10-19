@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import Link from "next/link";
 import { AUDIT_PAGE_SIZE, listAuditLog } from "@/features/incidents/queries";
 
@@ -24,7 +25,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
             {entries.map((e) => (
               <tr key={e.id}>
                 <td className="p-3 whitespace-nowrap text-on-surface-variant">
-                  {new Date(e.createdAt).toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" })}
+                  {formatDateTime(e.createdAt)}
                 </td>
                 <td className="p-3">{e.actorName}</td>
                 <td className="p-3">{describe(e.action)}</td>

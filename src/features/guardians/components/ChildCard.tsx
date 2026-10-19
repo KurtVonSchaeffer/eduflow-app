@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import Link from "next/link";
 import type { ChildSummary } from "@/features/guardians/queries";
 
@@ -14,7 +15,7 @@ export function ChildCard({ child }: { child: ChildSummary }) {
       </p>
       <p className="text-xs text-on-surface-variant">
         {child.latestUpdate
-          ? `Latest update: ${child.latestUpdate.title} (${new Date(child.latestUpdate.occurredAt).toLocaleDateString("en-ZA")})`
+          ? `Latest update: ${child.latestUpdate.title} (${formatDate(child.latestUpdate.occurredAt)})`
           : "No updates yet"}
       </p>
     </Link>

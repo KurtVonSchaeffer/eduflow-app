@@ -1,4 +1,5 @@
 import "server-only";
+import { isUuid } from "@/lib/ids";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export type LinkedChild = { id: string; firstName: string; lastName: string };
@@ -85,6 +86,7 @@ export async function listMyChildren(): Promise<ChildSummary[]> {
 }
 
 export async function getChild(id: string): Promise<ChildSummary | null> {
+  if (!isUuid(id)) return null;
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.from("students").select("id, first_name, last_name, class_id, classes(name)").eq("id", id).maybeSingle();
   if (error) throw error;

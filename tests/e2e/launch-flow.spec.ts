@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { SEED } from "./seed-ids";
-import { latestEmailLink, login, resetDb, sql, studentFirstName } from "./helpers";
+import { followEmailLink, login, resetDb, sql, studentFirstName } from "./helpers";
 
 test.beforeAll(() => resetDb());
 
@@ -25,7 +25,7 @@ test("launch flow: invite → class → link code → parent → incident → ap
   await expect(admin.getByRole("row").filter({ hasText: teacherEmail })).toContainText("Invited");
 
   const teacher = await browser.newPage();
-  await teacher.goto(await latestEmailLink(teacherEmail));
+  await followEmailLink(teacher, teacherEmail);
   await teacher.locator('input[name="password"]').fill("LaunchTeacher123!");
   await teacher.locator('input[name="confirm"]').fill("LaunchTeacher123!");
   await teacher.getByRole("button", { name: /set password|save/i }).click();
@@ -64,7 +64,7 @@ test("launch flow: invite → class → link code → parent → incident → ap
   await parent.locator('input[name="code"]').fill(code);
   await parent.getByRole("button", { name: /create account/i }).click();
   await expect(parent.getByText(/check your email/i)).toBeVisible();
-  await parent.goto(await latestEmailLink(parentEmail));
+  await followEmailLink(parent, parentEmail);
   await expect(parent).toHaveURL(/\/parent\/dashboard/);
   await expect(parent.getByText(childName).first()).toBeVisible();
 

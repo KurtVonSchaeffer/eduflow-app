@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { SEED } from "./seed-ids";
-import { countRows, latestEmailLink, login, resetDb, sql } from "./helpers";
+import { countRows, followEmailLink, login, resetDb, sql } from "./helpers";
 
 test.beforeAll(() => resetDb());
 
@@ -29,7 +29,7 @@ test("admin invites teacher who accepts", async ({ page, browser }) => {
   await expect(staffRow(page, email)).toContainText("Invited");
 
   const invitee = await browser.newPage();
-  await invitee.goto(await latestEmailLink(email));
+  await followEmailLink(invitee, email);
   await expect(invitee).toHaveURL(/\/auth\/set-password/);
   await invitee.locator('input[name="password"]').fill("TeacherPass123!");
   await invitee.locator('input[name="confirm"]').fill("TeacherPass123!");

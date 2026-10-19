@@ -88,3 +88,11 @@ test("unlink guardian", async ({ page, browser }) => {
   await expect(parent.getByText(name)).toHaveCount(0);
   await parent.close();
 });
+
+test("malformed ids show not found instead of crashing", async ({ page }) => {
+  await asAdmin(page);
+  for (const path of ["/admin/students/not-a-uuid", "/admin/classes/123", "/admin/incidents/x"]) {
+    await page.goto(path);
+    await expect(page.getByText(/could not be found/i), path).toBeVisible();
+  }
+});

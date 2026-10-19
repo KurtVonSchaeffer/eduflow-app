@@ -1,4 +1,5 @@
 import "server-only";
+import { isUuid } from "@/lib/ids";
 import type { Tables } from "@/lib/database.types";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -33,6 +34,7 @@ export const listMyClasses = listClasses;
 export async function getClassWithStudents(
   id: string,
 ): Promise<(ClassRecord & { teacherIds: string[]; students: StudentSummary[] }) | null> {
+  if (!isUuid(id)) return null;
   const supabase = await createServerSupabase();
   const { data, error } = await supabase
     .from("classes")
@@ -91,6 +93,7 @@ export async function listMyStudents(): Promise<StudentSummary[]> {
 }
 
 export async function getVisibleStudent(id: string) {
+  if (!isUuid(id)) return null;
   const supabase = await createServerSupabase();
   const { data, error } = await supabase
     .from("students")

@@ -2,12 +2,12 @@ import { z } from "zod";
 import { isPlausibleLinkCode } from "@/lib/link-code";
 
 export const signInSchema = z.object({
-  email: z.string().trim().min(1, "Enter your email.").email("Enter a valid email."),
+  email: z.string().trim().toLowerCase().min(1, "Enter your email.").email("Enter a valid email."),
   password: z.string().min(1, "Enter your password."),
 });
 
 export const forgotSchema = z.object({
-  email: z.string().trim().email("Enter a valid email."),
+  email: z.string().trim().toLowerCase().email("Enter a valid email."),
 });
 
 export const setPasswordSchema = z
@@ -17,11 +17,23 @@ export const setPasswordSchema = z
   })
   .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Passwords do not match." });
 
-/** Open-redirect guard: only same-origin absolute paths. */
+/** Open-redirect guard: only same-origin paths. Rejects control characters and backslashes
+ *  (URL parsers strip/convert them, turning "/\t/evil.com" into "//evil.com"), including encoded forms. */
 export function safeNext(next: unknown): string | null {
-  if (typeof next !== "string") return null;
-  if (!next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return null;
-  return next;
+  if (typeof next !== "string" || !next.startsWith("/")) return null;
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(next);
+  } catch {
+    return null;
+  }
+  for (const candidate of [next, decoded]) {
+    if (/[\u0000-\u001f\u007f\\]/.test(candidate) || candidate.startsWith("//")) return null;
+  }
+  const base = "http://same-origin.invalid";
+  const url = new URL(next, base);
+  if (url.origin !== base || url.pathname.startsWith("//")) return null;
+  return url.pathname + url.search + url.hash;
 }
 
 const linkCode = z
@@ -31,7 +43,7 @@ const linkCode = z
 
 export const signUpParentSchema = z.object({
   fullName: z.string().trim().min(2, "Enter your full name.").max(100, "Name is too long."),
-  email: z.string().trim().email("Enter a valid email."),
+  email: z.string().trim().toLowerCase().email("Enter a valid email."),
   password: z.string().min(10, "Use at least 10 characters."),
   code: linkCode,
 });

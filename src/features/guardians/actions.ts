@@ -1,11 +1,10 @@
 "use server";
 
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { addChildSchema } from "@/features/auth/schemas";
 import { fail, fromDbError, fromZodError, isActionFailure, ok, type ActionResult } from "@/lib/action-result";
 import { requireActionRole } from "@/lib/auth";
-import { hashIp } from "@/lib/ip";
+import { hashParent } from "@/lib/ip";
 import { INVALID_LINK_CODE } from "@/lib/link-code";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -25,7 +24,7 @@ export async function addChild(
   const { data: studentId, error } = await admin.rpc("redeem_link_code", {
     p_code: parsed.data.code,
     p_parent: profile.id,
-    p_ip_hash: hashIp(await headers()),
+    p_ip_hash: hashParent(profile.id), // per-account limit: shared/mobile IPs never lock families out
   });
   if (error || !studentId) return fail(INVALID_LINK_CODE);
 

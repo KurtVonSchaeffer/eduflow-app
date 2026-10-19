@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import Link from "next/link";
 import type { IncidentRow } from "@/features/incidents/queries";
 import { IncidentStatusBadge } from "./IncidentStatusBadge";
@@ -12,7 +13,7 @@ export function IncidentList({ incidents, hrefBase, emptyText }: { incidents: In
             <div className="min-w-0">
               <p className="font-semibold text-on-surface truncate">{i.title}</p>
               <p className="text-xs text-on-surface-variant">
-                {i.studentName} · {new Date(i.occurred_at).toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" })}
+                {i.studentName} · {formatDateTime(i.occurred_at)}
               </p>
             </div>
             <IncidentStatusBadge status={i.status} />

@@ -25,7 +25,7 @@ export function sql(query: string): string {
   }).trim();
 }
 
-/** First auth link (our /auth/callback token-hash link) from the newest message to `to`. */
+/** First auth link (our /auth/confirm token-hash link) from the newest message to `to`. */
 export async function latestEmailLink(to: string): Promise<string> {
   for (let i = 0; i < 20; i++) {
     const list = await fetch(`${MAILPIT}/messages`).then((r) => r.json());
@@ -35,7 +35,7 @@ export async function latestEmailLink(to: string): Promise<string> {
     if (msg) {
       const full = await fetch(`${MAILPIT}/message/${msg.ID}`).then((r) => r.json());
       const body: string = `${full.HTML ?? ""}\n${full.Text ?? ""}`;
-      const m = body.match(/https?:\/\/[^\s"'<>]+\/auth\/callback\?[^\s"'<>]*/);
+      const m = body.match(/https?:\/\/[^\s"'<>]+\/auth\/confirm\?[^\s"'<>]*/);
       if (m) return m[0].replace(/&amp;/g, "&");
     }
     await new Promise((r) => setTimeout(r, 500));
@@ -59,4 +59,12 @@ export function countRows(table: string): number {
 
 export function studentFirstName(admissionNumber: string): string {
   return sql(`select first_name from public.students where admission_number = '${admissionNumber}';`);
+}
+
+/** Open the newest auth email's link and press Continue (links never verify on a plain GET, so mail scanners can't use them up). */
+export async function followEmailLink(page: Page, to: string) {
+  await page.goto(await latestEmailLink(to));
+  await page.getByRole("button", { name: /continue/i }).click();
+  // The confirm URL itself contains next=/…, so wait until we've actually left /auth/confirm.
+  await page.waitForURL((url) => !url.pathname.startsWith("/auth/confirm"));
 }

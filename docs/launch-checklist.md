@@ -25,10 +25,11 @@ Items marked **(you)** need your accounts; the rest can be done together in a se
    - Site URL: `https://<your-domain>`
    - Redirect URLs: `https://<your-domain>/auth/callback**`
 5. **Authentication → Email templates** — paste the three templates from `supabase/templates/`
-   (Invite user, Reset password, Confirm signup). They link straight to `/auth/callback` with a token hash,
-   which is what makes invite and confirmation links work on any device. Subjects:
-   "You're invited to EduFlow", "Reset your EduFlow password", "Confirm your EduFlow account".
+   (Invite user, Reset password, Confirm signup). They link to `/auth/confirm`, a page with a **Continue**
+   button: links work on any device, and mail scanners (e.g. Outlook Safe Links) that pre-open links can't
+   use them up. Subjects: "You're invited to EduFlow", "Reset your EduFlow password", "Confirm your EduFlow account".
 6. **Authentication → Providers → Email**: keep **Confirm email** on. Minimum password length: 10.
+   Set **Email OTP expiration** to `86400` seconds (24 hours) so invites opened the next day still work.
 7. **Authentication → SMTP**: connect a real email provider (Resend, Postmark, Amazon SES…) using a sender on
    the school's domain (e.g. `no-reply@stjude.co.za`), with SPF/DKIM set up at the domain. Supabase's built-in
    email is rate-limited to a handful of messages per hour and is not for production.
@@ -47,7 +48,9 @@ Items marked **(you)** need your accounts; the rest can be done together in a se
    | `LINK_CODE_PEPPER` | a *different* 64 random characters (`openssl rand -hex 32`) |
    | `NEXT_PUBLIC_SITE_URL` | `https://<your-domain>` |
 
-3. Add the school's domain under **Domains** and make sure it matches the Site URL above.
+3. **Settings → Functions → Region**: choose the region nearest your Supabase project
+   (e.g. Cape Town `cpt1` for `af-south-1`). The default US region adds ~250 ms to every page.
+4. Add the school's domain under **Domains** and make sure it matches the Site URL above.
 
 ## 3. First accounts
 
@@ -56,6 +59,8 @@ Items marked **(you)** need your accounts; the rest can be done together in a se
    ```bash
    npm run create-super-admin -- --email <you@school> --name "<Your Name>"
    ```
+   The temporary `.env.local` needs `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and
+   `NEXT_PUBLIC_SITE_URL` (the live `https://` address).
    Accept the emailed invite and set a password.
 2. Sign in → **Schools** → create Saint Jude's Academy (link-code prefix `SJA`) → invite the school administrator.
 3. The administrator adds classes, invites teachers, adds students, and generates link codes to send home.
@@ -64,6 +69,7 @@ Items marked **(you)** need your accounts; the rest can be done together in a se
 
 - [ ] Run through the flow once on production with a test student and a staff member's own email, then withdraw that student.
 - [ ] Confirm invite, confirmation and password-reset emails arrive (check spam) and their links open the live site.
+- [ ] Send one invite to a school staff mailbox protected by Outlook/Microsoft 365 and confirm the link still works.
 - [ ] **POPIA**: the app stores children's personal information. Agree with the school who the responsible party
       and information officer are, how long records are kept, how parents request access or correction, and
       publish a privacy notice. Supabase and Vercel act as operators; sign their data processing agreements.

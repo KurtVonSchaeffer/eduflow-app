@@ -25,3 +25,20 @@ describe("hashIp", () => {
     expect(hashIp(new Headers({ "x-real-ip": "4.4.4.4" }))).not.toBe(before);
   });
 });
+
+describe("hashIp IPv6 grouping", () => {
+  beforeEach(() => vi.stubEnv("LINK_CODE_PEPPER", "p".repeat(40)));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("groups IPv6 addresses by /64", () => {
+    const a = hashIp(new Headers({ "x-forwarded-for": "2001:db8:abcd:12::1" }));
+    const b = hashIp(new Headers({ "x-forwarded-for": "2001:db8:abcd:12:ffff:ffff:ffff:fffe" }));
+    const other = hashIp(new Headers({ "x-forwarded-for": "2001:db8:abcd:13::1" }));
+    expect(a).toBe(b);
+    expect(a).not.toBe(other);
+  });
+
+  it("keeps IPv4 addresses distinct", () => {
+    expect(hashIp(new Headers({ "x-real-ip": "10.0.0.1" }))).not.toBe(hashIp(new Headers({ "x-real-ip": "10.0.0.2" })));
+  });
+});

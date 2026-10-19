@@ -22,7 +22,8 @@ async function main() {
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) fail("NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set.");
+  const site = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!url || !key || !site) fail("NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and NEXT_PUBLIC_SITE_URL must be set.");
 
   const supabase = createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false },
@@ -37,6 +38,7 @@ async function main() {
   if (existing) fail(`A profile with email ${email} already exists.`);
 
   const { data, error: inviteError } = await supabase.auth.admin.inviteUserByEmail(email, {
+    redirectTo: `${site}/auth/callback?next=/auth/set-password`,
     data: { full_name: name },
   });
   if (inviteError || !data.user) fail(`Invite failed: ${inviteError?.message ?? "no user returned"}`);
@@ -51,7 +53,8 @@ async function main() {
   });
   if (insertError) {
     // Roll back the auth user so the command can be retried cleanly.
-    await supabase.auth.admin.deleteUser(data.user.id);
+    const { error: deleteError } = await supabase.auth.admin.deleteUser(data.user.id);
+    if (deleteError) console.error(`Also could not remove auth user ${data.user.id}: ${deleteError.message}`);
     fail(`Profile insert failed: ${insertError.message}`);
   }
 

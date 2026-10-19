@@ -1,4 +1,5 @@
 import "server-only";
+import { isUuid } from "@/lib/ids";
 import type { Tables } from "@/lib/database.types";
 import { getProfile } from "@/lib/auth";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -51,6 +52,7 @@ export async function listIncidentsForStudent(studentId: string): Promise<Incide
 }
 
 export async function getIncident(id: string): Promise<IncidentDetail | null> {
+  if (!isUuid(id)) return null;
   const supabase = await createServerSupabase();
   const { data, error } = await supabase
     .from("incidents")

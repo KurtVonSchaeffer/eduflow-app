@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { createIncident, updateIncident } from "@/features/incidents/actions";
 import type { Incident } from "@/features/incidents/queries";
@@ -17,6 +17,8 @@ const TYPE_LABEL: Record<(typeof INCIDENT_TYPES)[number], string> = {
   other: "Other",
 };
 
+const noopSubscribe = () => () => {};
+
 /** "YYYY-MM-DDTHH:mm" in the browser's local time, for <input type="datetime-local">. */
 function toLocalInput(d: Date) {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -28,7 +30,15 @@ export function IncidentForm({ students, incident }: { students?: StudentOption[
   const action = incident ? updateIncident.bind(null, incident.id) : createIncident;
   const [state, formAction, pending] = useActionState(action, null);
   // The browser converts its local time to an exact instant so the server never guesses a timezone.
-  const [local, setLocal] = useState(() => toLocalInput(incident ? new Date(incident.occurred_at) : new Date()));
+  // The default time comes from the browser's clock and zone; the server renders in UTC and leaves it blank.
+  const initialOccurredAt = incident?.occurred_at;
+  const clientDefault = useSyncExternalStore(
+    noopSubscribe,
+    () => toLocalInput(initialOccurredAt ? new Date(initialOccurredAt) : new Date()),
+    () => "",
+  );
+  const [edited, setLocal] = useState<string | null>(null);
+  const local = edited ?? clientDefault;
   const occurredAt = local ? new Date(local).toISOString() : "";
 
   useEffect(() => {
@@ -69,7 +79,7 @@ export function IncidentForm({ students, incident }: { students?: StudentOption[
         </div>
       </div>
       <div>
-        <label htmlFor="title" className={labelClass}>Title</label>
+        <label htmlFor="title" className={labelClass}>Title (parents see this if the incident is approved)</label>
         <input id="title" name="title" required defaultValue={incident?.title} className={fieldClass} />
       </div>
       <div>

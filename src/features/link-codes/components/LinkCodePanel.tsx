@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/format";
 import { useState, useTransition } from "react";
 import { generateLinkCode, revokeLinkCode } from "@/features/link-codes/actions";
 import { cardClass, linkButtonClass, primaryButtonClass } from "@/components/ui/form-styles";
@@ -59,7 +60,7 @@ export function LinkCodePanel({
       ) : active ? (
         <p className="text-sm text-on-surface">
           Active code <span className="font-mono">•••• {active.last4}</span>
-          <span className="text-on-surface-variant"> · created {new Date(active.createdAt).toLocaleDateString()}</span>
+          <span className="text-on-surface-variant"> · created {formatDate(active.createdAt)}</span>
         </p>
       ) : (
         <p className="text-sm text-on-surface-variant">No active code.</p>

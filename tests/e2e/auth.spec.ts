@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { SEED } from "./seed-ids";
-import { latestEmailLink, login, resetDb, sql } from "./helpers";
+import { followEmailLink, login, resetDb, sql } from "./helpers";
 
 test.beforeAll(() => resetDb());
 
@@ -36,8 +36,7 @@ test("password reset flow", async ({ page }) => {
   await page.getByRole("button", { name: /send/i }).click();
   await expect(page.getByText(/if an account exists/i)).toBeVisible();
 
-  const link = await latestEmailLink(SEED.emails.teacher);
-  await page.goto(link);
+  await followEmailLink(page, SEED.emails.teacher);
   await expect(page).toHaveURL(/\/auth\/reset/);
   await page.locator('input[name="password"]').fill("NewPassword456!");
   await page.locator('input[name="confirm"]').fill("NewPassword456!");
@@ -56,7 +55,7 @@ test("deactivated user who resets password is not left signed in", async ({ page
   await page.getByRole("button", { name: /send/i }).click();
   await expect(page.getByText(/if an account exists/i)).toBeVisible();
 
-  await page.goto(await latestEmailLink(SEED.emails.teacher2));
+  await followEmailLink(page, SEED.emails.teacher2);
   await expect(page).toHaveURL(/\/auth\/reset/);
   await page.locator('input[name="password"]').fill("NewPassword456!");
   await page.locator('input[name="confirm"]').fill("NewPassword456!");
@@ -65,4 +64,16 @@ test("deactivated user who resets password is not left signed in", async ({ page
 
   await page.goto("/teacher/dashboard");
   await expect(page).toHaveURL(/\/auth\/login/);
+});
+
+test("open redirect with control characters is blocked", async ({ page }) => {
+  await page.goto("/auth/login?next=/%09/evil.com");
+  await login(page, SEED.emails.admin); // teacher's password was changed by the reset test above
+  await expect(page).toHaveURL(/localhost:3100\/admin\/dashboard/);
+});
+
+test("pages cannot be framed by other sites", async ({ page }) => {
+  const res = await page.goto("/auth/login");
+  expect(res?.headers()["x-frame-options"]).toBe("DENY");
+  expect(res?.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
 });

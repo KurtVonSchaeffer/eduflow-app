@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getChild, listChildUpdates } from "@/features/guardians/queries";
@@ -34,7 +35,7 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
             {updates.map((u) => (
               <li key={u.id} className="bg-surface-container-lowest rounded-xl border border-outline-variant/10 p-5 space-y-1">
                 <p className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
-                  {TYPE_LABEL[u.type] ?? "Note"} · {new Date(u.occurredAt).toLocaleDateString("en-ZA", { dateStyle: "medium" })}
+                  {TYPE_LABEL[u.type] ?? "Note"} · {formatDate(u.occurredAt)}
                 </p>
                 <p className="font-semibold text-on-surface">{u.title}</p>
                 <p className="whitespace-pre-wrap text-sm text-on-surface">{u.summary}</p>
