@@ -111,7 +111,7 @@ export default function HomePage() {
         <h2 className="font-headline text-3xl font-bold text-on-surface">Privacy built in</h2>
         <ul className="grid gap-4 md:grid-cols-2">
           {[
-            "Each school's information is kept separate, enforced in the database itself.",
+            "Staff and parents only ever reach their own school's information, enforced in the database itself.",
             "Teachers see only their classes; parents see only their own children.",
             "Parent link codes are single-purpose, revocable and never stored in readable form.",
             "Key actions are recorded in an audit log that can't be edited.",

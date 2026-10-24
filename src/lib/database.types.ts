@@ -88,13 +88,13 @@ isOneToOne: false
                   ]
                 },"demo_requests": {
                   Row: {
-                    "consented_at": string,"created_at": string,"email": string,"full_name": string,"id": string,"internal_note": string | null,"ip_hash": string,"learner_band": Database["public"]['Enums']["learner_band"],"message": string | null,"phone": string | null,"role": string,"school_name": string,"status": Database["public"]['Enums']["demo_request_status"],"updated_at": string
+                    "closed_at": string | null,"consented_at": string,"created_at": string,"email": string,"full_name": string,"id": string,"internal_note": string | null,"ip_hash": string,"learner_band": Database["public"]['Enums']["learner_band"],"message": string | null,"phone": string | null,"role": string,"school_name": string,"status": Database["public"]['Enums']["demo_request_status"],"updated_at": string
                   }
                   Insert: {
-                    "consented_at": string,"created_at"?: string,"email": string,"full_name": string,"id"?: string,"internal_note"?: string | null,"ip_hash": string,"learner_band": Database["public"]['Enums']["learner_band"],"message"?: string | null,"phone"?: string | null,"role": string,"school_name": string,"status"?: Database["public"]['Enums']["demo_request_status"],"updated_at"?: string
+                    "closed_at"?: string | null,"consented_at": string,"created_at"?: string,"email": string,"full_name": string,"id"?: string,"internal_note"?: string | null,"ip_hash": string,"learner_band": Database["public"]['Enums']["learner_band"],"message"?: string | null,"phone"?: string | null,"role": string,"school_name": string,"status"?: Database["public"]['Enums']["demo_request_status"],"updated_at"?: string
                   }
                   Update: {
-                    "consented_at"?: string,"created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"internal_note"?: string | null,"ip_hash"?: string,"learner_band"?: Database["public"]['Enums']["learner_band"],"message"?: string | null,"phone"?: string | null,"role"?: string,"school_name"?: string,"status"?: Database["public"]['Enums']["demo_request_status"],"updated_at"?: string
+                    "closed_at"?: string | null,"consented_at"?: string,"created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"internal_note"?: string | null,"ip_hash"?: string,"learner_band"?: Database["public"]['Enums']["learner_band"],"message"?: string | null,"phone"?: string | null,"role"?: string,"school_name"?: string,"status"?: Database["public"]['Enums']["demo_request_status"],"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -316,6 +316,9 @@ isOneToOne: false
 "normalize_link_code":
 { Args: { "code": string }; Returns: string
                            },
+"purge_demo_requests":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "redeem_link_code":
 { Args: { "p_code": string,"p_ip_hash": string,"p_parent": string }; Returns: string
                            },
@@ -324,6 +327,9 @@ isOneToOne: false
                            },
 "staff_of_school":
 { Args: { "p_profile": string,"p_school": string }; Returns: boolean
+                           },
+"submit_demo_request":
+{ Args: { "p_email": string,"p_full_name": string,"p_ip_hash": string,"p_learner_band": Database["public"]['Enums']["learner_band"],"p_message": string,"p_phone": string,"p_role": string,"p_school_name": string }; Returns: string
                            },
 "teaches_class":
 { Args: { "p_class": string }; Returns: boolean

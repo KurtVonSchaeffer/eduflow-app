@@ -35,20 +35,21 @@ export function SiteHeader({ dashboardHref }: { dashboardHref: string | null }) 
           type="button"
           className="md:hidden text-sm font-bold uppercase tracking-wider text-on-surface"
           aria-expanded={open}
+          aria-controls="mobile-menu"
           onClick={() => setOpen((o) => !o)}
         >
           Menu
         </button>
       </div>
       {open && (
-        <nav className="md:hidden border-t border-outline-variant/10 px-6 py-4 flex flex-col gap-4 bg-white">
+        <nav id="mobile-menu" className="md:hidden border-t border-outline-variant/10 px-6 py-4 flex flex-col gap-4 bg-white">
           {LINKS.map((l) => (
             <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="font-headline font-semibold text-on-surface">
               {l.label}
             </Link>
           ))}
-          <Link href={account.href} className="font-headline font-semibold text-on-surface">{account.label}</Link>
-          <Link href="/demo" className="font-headline font-bold text-primary">Request a demo</Link>
+          <Link href={account.href} onClick={() => setOpen(false)} className="font-headline font-semibold text-on-surface">{account.label}</Link>
+          <Link href="/demo" onClick={() => setOpen(false)} className="font-headline font-bold text-primary">Request a demo</Link>
         </nav>
       )}
     </header>

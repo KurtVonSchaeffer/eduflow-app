@@ -13,6 +13,7 @@ export async function sendEmail(msg: { to: string; subject: string; text: string
       method: "POST",
       headers: { Authorization: `Bearer ${env.apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: env.from, to: msg.to, subject: msg.subject, text: msg.text }),
+      signal: AbortSignal.timeout(5000), // never keep a visitor waiting on the email provider
     });
     if (!res.ok) {
       console.error("email send failed", res.status, await res.text().catch(() => ""));

@@ -15,6 +15,7 @@ Items marked **(you)** need your accounts; the rest can be done together in a se
    supabase link --project-ref <your-project-ref>
    supabase db push
    ```
+   Always run `supabase db push` **before** deploying a new app version, so new tables exist when the code arrives.
    **Never run `supabase/seed.sql` against production** — it creates test users with a public password.
 3. Create the link-code secret (SQL editor in the Supabase dashboard). Generate 64 random characters first
    (`openssl rand -hex 32`) and keep them only here:
@@ -55,7 +56,7 @@ Items marked **(you)** need your accounts; the rest can be done together in a se
    | `RESEND_API_KEY` | Resend API key (verify the sending domain in Resend first) |
    | `DEMO_NOTIFY_EMAIL` | the address that should receive demo requests |
    | `EMAIL_FROM` | e.g. `EduFlow <no-reply@your-domain>` |
-   | `NEXT_PUBLIC_CONTACT_EMAIL` | public contact address for the site footer |
+   | `NEXT_PUBLIC_CONTACT_EMAIL` | public contact address (footer, privacy page, rate-limit message) — **required for production** |
 
 4. **Settings → Functions → Region**: choose the region nearest your Supabase project
    (e.g. Cape Town `cpt1` for `af-south-1`). The default US region adds ~250 ms to every page.
@@ -91,9 +92,7 @@ Items marked **(you)** need your accounts; the rest can be done together in a se
 
 - Watch Vercel and Supabase logs for errors during the first week.
 - `link_code_attempts` grows with every code attempt; add a monthly clean-up of rows older than 90 days.
-- Demo requests: monthly, delete closed requests older than 12 months (as promised in the privacy policy):
-  ```sql
-  delete from public.demo_requests where status = 'closed' and updated_at < now() - interval '12 months';
-  ```
+- Demo requests are purged automatically each month by the `purge-demo-requests` pg_cron job (closed > 12 months,
+  open > 24 months). After `supabase db push`, confirm it exists: `select jobname from cron.job;`.
 - Changes to the database go through new files in `supabase/migrations/` and `supabase db push` — never edit
   production tables by hand.

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 const SECTIONS: Array<[string, string]> = [
   [
     "Each school's data is separate",
-    "Every table in EduFlow's database is protected by row-level security. A person can only ever reach rows that belong to their own school — this is enforced by the database itself, not only by the app's screens.",
+    "Every table in EduFlow's database is protected by row-level security. Staff and parents can only ever reach records that belong to their own school — this is enforced by the database itself, not only by the app's screens.",
   ],
   [
     "Access by role",
@@ -19,6 +19,10 @@ const SECTIONS: Array<[string, string]> = [
   [
     "Staff notes stay internal",
     "What a teacher writes about an incident is visible to staff only. Families receive the summary an administrator writes and approves, nothing more.",
+  ],
+  [
+    "Platform administrators",
+    "EduFlow's platform administrators can view school records only to set up and support your school — for example when creating a school or helping an administrator. They cannot see passwords, and every school's own administrators remain in charge of their records.",
   ],
   [
     "Parent linking",

@@ -47,11 +47,14 @@ describe("demoRequestSchema", () => {
 describe("isHoneypotFilled", () => {
   it("detects a filled trap field only", () => {
     const filled = new FormData();
-    filled.set("website", "http://spam.example");
+    filled.set("hp_field", "http://spam.example");
     expect(isHoneypotFilled(filled)).toBe(true);
     const empty = new FormData();
-    empty.set("website", "");
+    empty.set("hp_field", "");
     expect(isHoneypotFilled(empty)).toBe(false);
     expect(isHoneypotFilled(new FormData())).toBe(false);
+    const autofilled = new FormData();
+    autofilled.set("website", "https://myschool.co.za"); // browser autofill of a real "website" field must not drop a lead
+    expect(isHoneypotFilled(autofilled)).toBe(false);
   });
 });

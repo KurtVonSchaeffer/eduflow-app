@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/marketing/LegalPage";
 
-export const metadata: Metadata = { title: "Terms of use · EduFlow", description: "Terms for using EduFlow." };
+export const metadata: Metadata = {
+  title: "Terms of use · EduFlow",
+  description: "Terms for using EduFlow.",
+  openGraph: { title: "Terms of use · EduFlow", description: "Terms for using EduFlow." },
+};
 
 export default function TermsPage() {
   return (

@@ -50,11 +50,26 @@ test("deactivated user sees Sign in", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Go to dashboard" })).toHaveCount(0);
 });
 
-test("mobile menu opens", async ({ page }) => {
+test("mobile menu opens and closes after navigating", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
   await page.getByRole("button", { name: "Menu" }).click();
   await expect(page.getByRole("banner").getByRole("link", { name: "Security & POPIA" })).toBeVisible();
+  await page.getByRole("banner").getByRole("link", { name: "Request a demo" }).click();
+  await expect(page).toHaveURL(/\/demo$/);
+  await expect(page.getByRole("banner").getByRole("link", { name: "Security & POPIA" })).toBeHidden();
+});
+
+test("security page discloses platform administrator access", async ({ page }) => {
+  await page.goto("/security");
+  await expect(page.getByText(/EduFlow's platform administrators can view school records/)).toBeVisible();
+});
+
+test("legal pages have social preview metadata", async ({ page }) => {
+  for (const path of ["/privacy", "/terms"]) {
+    await page.goto(path);
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /EduFlow/);
+  }
 });
 
 const THANKS = "Thanks — we'll be in touch within two working days.";
@@ -88,7 +103,7 @@ test.describe("request a demo", () => {
     await fillDemo(page, "Bot School");
     await page.getByRole("checkbox", { name: /I agree/ }).check();
     await page.evaluate(() => {
-      (document.querySelector('input[name="website"]') as HTMLInputElement).value = "http://spam.example";
+      (document.querySelector('input[name="hp_field"]') as HTMLInputElement).value = "http://spam.example";
     });
     await page.getByRole("button", { name: /request a demo/i }).click();
     await expect(page.getByText(THANKS)).toBeVisible();
@@ -106,7 +121,7 @@ test.describe("request a demo", () => {
     await fillDemo(page, "Fourth School");
     await page.getByRole("checkbox", { name: /I agree/ }).check();
     await page.getByRole("button", { name: /request a demo/i }).click();
-    await expect(page.getByText("We've received several requests already. Please try again later or email us.")).toBeVisible();
+    await expect(page.getByText("We've received several requests already. Please try again later.")).toBeVisible();
     expect(sql("select count(*) from public.demo_requests where school_name = 'Fourth School';")).toBe("0");
   });
 
@@ -114,15 +129,27 @@ test.describe("request a demo", () => {
     await fillDemo(page, "No Consent School");
     await page.getByRole("button", { name: /request a demo/i }).click();
     await expect(page.getByText("Please agree so we can contact you.")).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: /I agree/ })).toHaveAttribute("aria-invalid", "true");
     expect(sql("select count(*) from public.demo_requests;")).toBe("0");
+  });
+
+  test("fields keep their values after an error", async ({ page }) => {
+    await fillDemo(page, "Keep My Values School");
+    await page.getByRole("button", { name: /request a demo/i }).click();
+    await expect(page.getByText("Please agree so we can contact you.")).toBeVisible();
+    await expect(page.locator('input[name="schoolName"]')).toHaveValue("Keep My Values School");
+    await expect(page.locator('input[name="fullName"]')).toHaveValue("Thandi Mokoena");
+    await expect(page.locator('select[name="learnerBand"]')).toHaveValue("200_500");
+    await expect(page.locator('textarea[name="message"]')).toHaveValue("We have Grades R to 7.");
+    await page.getByRole("checkbox", { name: /I agree/ }).check();
+    await page.getByRole("button", { name: /request a demo/i }).click();
+    await expect(page.getByText(THANKS)).toBeVisible();
   });
 
   test("submit button is disabled while sending", async ({ page }) => {
     await fillDemo(page, "Double Click School");
     await page.getByRole("checkbox", { name: /I agree/ }).check();
-    const button = page.getByRole("button", { name: /request a demo/i });
-    await button.click();
-    await expect(page.getByRole("button", { name: /sending/i })).toBeDisabled();
+    await page.getByRole("button", { name: /request a demo/i }).dblclick();
     await expect(page.getByText(THANKS)).toBeVisible();
     expect(sql("select count(*) from public.demo_requests where school_name = 'Double Click School';")).toBe("1");
   });

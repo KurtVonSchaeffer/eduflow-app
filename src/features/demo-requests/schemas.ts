@@ -24,8 +24,11 @@ export const demoRequestSchema = z.object({
 
 export type DemoRequestInput = z.infer<typeof demoRequestSchema>;
 
-/** Bots fill the hidden "website" field; people never see it. */
+/** Name of the hidden trap field: deliberately not a name browsers or extensions autofill. */
+export const HONEYPOT_FIELD = "hp_field";
+
+/** Bots fill the hidden trap field; people never see it. */
 export function isHoneypotFilled(form: FormData): boolean {
-  const v = form.get("website");
+  const v = form.get(HONEYPOT_FIELD);
   return typeof v === "string" && v.trim() !== "";
 }

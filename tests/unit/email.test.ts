@@ -29,6 +29,7 @@ describe("sendEmail", () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("https://api.resend.com/emails");
     expect(init.headers.Authorization).toBe("Bearer re_test_123");
+    expect(init.signal).toBeInstanceOf(AbortSignal); // never hang the visitor's request on the email provider
     expect(JSON.parse(init.body)).toMatchObject({ to: "owner@eduflow.co.za", subject: "New demo request: Hillview", from: "EduFlow <no-reply@eduflow.co.za>" });
   });
 

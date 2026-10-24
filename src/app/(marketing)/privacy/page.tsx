@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { LegalPage } from "@/components/marketing/LegalPage";
 import { contactEmail } from "@/lib/env";
 
-export const metadata: Metadata = { title: "Privacy policy · EduFlow", description: "How EduFlow handles personal information." };
+export const metadata: Metadata = {
+  title: "Privacy policy · EduFlow",
+  description: "How EduFlow handles personal information.",
+  openGraph: { title: "Privacy policy · EduFlow", description: "How EduFlow handles personal information." },
+};
 
 export default function PrivacyPage() {
   const contact = contactEmail();
@@ -20,11 +24,11 @@ export default function PrivacyPage() {
         <h2>Demo requests</h2>
         <p>When you request a demo we collect your name, role, school, email address, phone number (if given), approximate number of learners and your message. We also record the time you gave consent and a one-way hash of your network address to prevent abuse.</p>
         <p>We use this information only to contact you about EduFlow. We don&apos;t sell it or use it for unrelated marketing.</p>
-        <p>We delete closed demo requests 12 months after they were closed.</p>
+        <p>Demo requests are deleted automatically: 12 months after we close them, or 24 months after they were sent if they are still open.</p>
       </section>
       <section className="space-y-2">
         <h2>Information schools keep in EduFlow</h2>
-        <p>Schools decide what information to record. EduFlow processes it to provide the service: showing each person only what their role allows, sending account emails, and keeping an audit log of key actions.</p>
+        <p>Schools decide what information to record. EduFlow processes it to provide the service: showing each person only what their role allows, sending account emails, and keeping an audit log of key actions. EduFlow&apos;s platform administrators can view school records only to set up and support the school.</p>
       </section>
       <section className="space-y-2">
         <h2>Service providers</h2>
