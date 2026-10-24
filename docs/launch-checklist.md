@@ -48,9 +48,18 @@ Items marked **(you)** need your accounts; the rest can be done together in a se
    | `LINK_CODE_PEPPER` | a *different* 64 random characters (`openssl rand -hex 32`) |
    | `NEXT_PUBLIC_SITE_URL` | `https://<your-domain>` |
 
-3. **Settings → Functions → Region**: choose the region nearest your Supabase project
+3. Product site (optional but recommended):
+
+   | Name | Value |
+   |---|---|
+   | `RESEND_API_KEY` | Resend API key (verify the sending domain in Resend first) |
+   | `DEMO_NOTIFY_EMAIL` | the address that should receive demo requests |
+   | `EMAIL_FROM` | e.g. `EduFlow <no-reply@your-domain>` |
+   | `NEXT_PUBLIC_CONTACT_EMAIL` | public contact address for the site footer |
+
+4. **Settings → Functions → Region**: choose the region nearest your Supabase project
    (e.g. Cape Town `cpt1` for `af-south-1`). The default US region adds ~250 ms to every page.
-4. Add the school's domain under **Domains** and make sure it matches the Site URL above.
+5. Add the school's domain under **Domains** and make sure it matches the Site URL above.
 
 ## 3. First accounts
 
@@ -75,10 +84,16 @@ Items marked **(you)** need your accounts; the rest can be done together in a se
       publish a privacy notice. Supabase and Vercel act as operators; sign their data processing agreements.
 - [ ] Decide who at the school holds the administrator accounts, and use strong unique passwords.
 - [ ] Keep `SUPABASE_SERVICE_ROLE_KEY` and both peppers out of email, chat and documents.
+- [ ] Have a legal adviser review `/privacy` and `/terms`, then remove the "Draft" notice from `src/components/marketing/LegalPage.tsx`.
+- [ ] Submit a test demo request on the live site and confirm the email arrives and it appears under **Demo requests**.
 
 ## 5. After launch
 
 - Watch Vercel and Supabase logs for errors during the first week.
 - `link_code_attempts` grows with every code attempt; add a monthly clean-up of rows older than 90 days.
+- Demo requests: monthly, delete closed requests older than 12 months (as promised in the privacy policy):
+  ```sql
+  delete from public.demo_requests where status = 'closed' and updated_at < now() - interval '12 months';
+  ```
 - Changes to the database go through new files in `supabase/migrations/` and `supabase db push` — never edit
   production tables by hand.

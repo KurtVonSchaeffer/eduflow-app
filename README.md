@@ -56,3 +56,20 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Product site
+
+Public pages live in `src/app/(marketing)/`: `/` (home), `/security`, `/demo`, `/privacy`, `/terms`.
+Demo requests are stored in `demo_requests` (super-admin only) and listed at `/super-admin/demo-requests`.
+
+Optional environment variables (all can be left empty locally):
+
+| Variable | Purpose |
+|---|---|
+| `RESEND_API_KEY` | Sends the "new demo request" email via Resend |
+| `DEMO_NOTIFY_EMAIL` | Who receives that email |
+| `EMAIL_FROM` | Sender, e.g. `EduFlow <no-reply@your-domain>` |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | Contact address shown in the site footer (hidden when empty) |
+
+Screenshots on the site are real app screens with the fictional seed data. To refresh them: `supabase db reset`, start the
+dev server on port 3100, then `npm run screenshots`.
