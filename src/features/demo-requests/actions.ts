@@ -1,11 +1,15 @@
 "use server";
 
 import { headers } from "next/headers";
-import { fail, fromZodError, ok, type ActionResult } from "@/lib/action-result";
+import { revalidatePath } from "next/cache";
+import { fail, fromDbError, fromZodError, isActionFailure, ok, type ActionResult } from "@/lib/action-result";
+import { requireActionRole } from "@/lib/auth";
 import { sendEmail } from "@/lib/email";
 import { emailEnv, publicEnv } from "@/lib/env";
+import { isUuid } from "@/lib/ids";
 import { hashIp } from "@/lib/ip";
 import { createAdminSupabase } from "@/lib/supabase/admin";
+import { createServerSupabase } from "@/lib/supabase/server";
 import { demoRequestSchema, isHoneypotFilled, LEARNER_BAND_LABEL, type DemoRequestInput } from "./schemas";
 
 const PER_CLIENT_PER_HOUR = 3;
@@ -72,5 +76,26 @@ export async function submitDemoRequest(_prev: ActionResult<null> | null, form: 
 
   const env = emailEnv();
   if (env) await sendEmail({ to: env.to, subject: `New demo request: ${v.schoolName}`, text: notificationText(v) });
+  return ok(null);
+}
+
+const NO_PERMISSION = "You do not have permission to do that.";
+
+/** Super-admin updates a request's status and/or internal note (RLS + column grants enforce the rest). */
+export async function updateDemoRequest(
+  id: string,
+  patch: { status?: "new" | "contacted" | "closed"; internalNote?: string },
+): Promise<ActionResult<null>> {
+  const caller = await requireActionRole("super_admin");
+  if (isActionFailure(caller)) return caller;
+  if (!isUuid(id)) return fail(NO_PERMISSION);
+  const update: { status?: "new" | "contacted" | "closed"; internal_note?: string | null } = {};
+  if (patch.status) update.status = patch.status;
+  if (patch.internalNote !== undefined) update.internal_note = patch.internalNote.trim().slice(0, 2000) || null;
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.from("demo_requests").update(update).eq("id", id).select("id");
+  if (error) return fromDbError(error);
+  if (!data?.length) return fail(NO_PERMISSION);
+  revalidatePath("/super-admin", "layout");
   return ok(null);
 }

@@ -127,3 +127,43 @@ test.describe("request a demo", () => {
     expect(sql("select count(*) from public.demo_requests where school_name = 'Double Click School';")).toBe("1");
   });
 });
+
+test.describe("super-admin demo requests", () => {
+  test.beforeEach(() => {
+    sql("delete from public.demo_requests;");
+    sql(`insert into public.demo_requests (full_name, role, school_name, email, phone, learner_band, message, consented_at, ip_hash)
+         values ('Lindiwe Dube', 'Deputy Principal', 'Oakridge High', 'lindiwe@oakridge.co.za', '082 555 0101', '500_1000', 'Keen to see parent links.', now(), 'seeded');`);
+  });
+
+  test("super-admin manages a demo request", async ({ page }) => {
+    await login(page, SEED.emails.superAdmin);
+    await expect(page).toHaveURL(/\/super-admin\/dashboard/);
+    await expect(page.getByRole("link", { name: "Demo requests (1)" })).toBeVisible();
+    await page.getByRole("link", { name: "Demo requests (1)" }).click();
+    await expect(page).toHaveURL(/\/super-admin\/demo-requests/);
+    const row = page.getByTestId("demo-request").filter({ hasText: "Oakridge High" });
+    await expect(row).toContainText("500–1,000");
+    await expect(row).toContainText("New");
+
+    await row.getByRole("button", { name: "Mark contacted" }).click();
+    await expect(row).toContainText("Contacted");
+    await row.locator('textarea[name="internalNote"]').fill("Called, demo booked Tuesday");
+    await row.getByRole("button", { name: "Save note" }).click();
+    await expect(row.getByText("Note saved.")).toBeVisible();
+    await page.reload();
+    await expect(page.getByTestId("demo-request").filter({ hasText: "Oakridge High" }).locator('textarea[name="internalNote"]')).toHaveValue(
+      "Called, demo booked Tuesday",
+    );
+
+    await page.getByTestId("demo-request").filter({ hasText: "Oakridge High" }).getByRole("link", { name: "Create school" }).click();
+    await expect(page).toHaveURL(/\/super-admin\/dashboard\?name=Oakridge/);
+    await expect(page.locator('input[name="name"]')).toHaveValue("Oakridge High");
+  });
+
+  test("school admins cannot open demo requests", async ({ page }) => {
+    await login(page, SEED.emails.admin);
+    await expect(page).toHaveURL(/\/admin\/dashboard/);
+    await page.goto("/super-admin/demo-requests");
+    await expect(page).toHaveURL(/\/admin\/dashboard/);
+  });
+});
