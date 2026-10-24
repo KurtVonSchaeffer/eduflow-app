@@ -56,3 +56,74 @@ test("mobile menu opens", async ({ page }) => {
   await page.getByRole("button", { name: "Menu" }).click();
   await expect(page.getByRole("banner").getByRole("link", { name: "Security & POPIA" })).toBeVisible();
 });
+
+const THANKS = "Thanks — we'll be in touch within two working days.";
+
+async function fillDemo(page: import("@playwright/test").Page, school = "Hillview Primary", email = "Head@Hillview.co.za") {
+  await page.goto("/demo");
+  await page.waitForLoadState("networkidle");
+  await page.locator('input[name="fullName"]').fill("Thandi Mokoena");
+  await page.locator('input[name="role"]').fill("Principal");
+  await page.locator('input[name="schoolName"]').fill(school);
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="phone"]').fill("+27 21 555 0100");
+  await page.locator('select[name="learnerBand"]').selectOption("200_500");
+  await page.locator('textarea[name="message"]').fill("We have Grades R to 7.");
+}
+
+test.describe("request a demo", () => {
+  test.beforeEach(() => {
+    sql("delete from public.demo_requests;");
+  });
+
+  test("visitor requests a demo", async ({ page }) => {
+    await fillDemo(page);
+    await page.getByRole("checkbox", { name: /I agree that EduFlow may use these details/ }).check();
+    await page.getByRole("button", { name: /request a demo/i }).click();
+    await expect(page.getByText(THANKS)).toBeVisible();
+    expect(sql("select email from public.demo_requests where school_name = 'Hillview Primary';")).toBe("head@hillview.co.za");
+  });
+
+  test("honeypot submissions are not saved", async ({ page }) => {
+    await fillDemo(page, "Bot School");
+    await page.getByRole("checkbox", { name: /I agree/ }).check();
+    await page.evaluate(() => {
+      (document.querySelector('input[name="website"]') as HTMLInputElement).value = "http://spam.example";
+    });
+    await page.getByRole("button", { name: /request a demo/i }).click();
+    await expect(page.getByText(THANKS)).toBeVisible();
+    expect(sql("select count(*) from public.demo_requests;")).toBe("0");
+  });
+
+  test("fourth request in an hour is refused", async ({ page }) => {
+    await fillDemo(page, "First School");
+    await page.getByRole("checkbox", { name: /I agree/ }).check();
+    await page.getByRole("button", { name: /request a demo/i }).click();
+    await expect(page.getByText(THANKS)).toBeVisible();
+    const ipHash = sql("select ip_hash from public.demo_requests limit 1;");
+    sql(`insert into public.demo_requests (full_name, role, school_name, email, learner_band, consented_at, ip_hash)
+         select 'X', 'Y', 'Filler ' || g, 'f' || g || '@x.co', 'under_200', now(), '${ipHash}' from generate_series(1, 2) g;`);
+    await fillDemo(page, "Fourth School");
+    await page.getByRole("checkbox", { name: /I agree/ }).check();
+    await page.getByRole("button", { name: /request a demo/i }).click();
+    await expect(page.getByText("We've received several requests already. Please try again later or email us.")).toBeVisible();
+    expect(sql("select count(*) from public.demo_requests where school_name = 'Fourth School';")).toBe("0");
+  });
+
+  test("consent is required", async ({ page }) => {
+    await fillDemo(page, "No Consent School");
+    await page.getByRole("button", { name: /request a demo/i }).click();
+    await expect(page.getByText("Please agree so we can contact you.")).toBeVisible();
+    expect(sql("select count(*) from public.demo_requests;")).toBe("0");
+  });
+
+  test("submit button is disabled while sending", async ({ page }) => {
+    await fillDemo(page, "Double Click School");
+    await page.getByRole("checkbox", { name: /I agree/ }).check();
+    const button = page.getByRole("button", { name: /request a demo/i });
+    await button.click();
+    await expect(page.getByRole("button", { name: /sending/i })).toBeDisabled();
+    await expect(page.getByText(THANKS)).toBeVisible();
+    expect(sql("select count(*) from public.demo_requests where school_name = 'Double Click School';")).toBe("1");
+  });
+});
