@@ -38,3 +38,16 @@ export function serverEnv() {
     LINK_CODE_PEPPER: process.env.LINK_CODE_PEPPER,
   });
 }
+
+/** Optional email settings; null when not configured (local, CI). */
+export function emailEnv(): { apiKey: string; to: string; from: string } | null {
+  const apiKey = process.env.RESEND_API_KEY;
+  const to = process.env.DEMO_NOTIFY_EMAIL;
+  const from = process.env.EMAIL_FROM;
+  return apiKey && to && from ? { apiKey, to, from } : null;
+}
+
+/** Public contact address shown in the site footer; null hides it. */
+export function contactEmail(): string | null {
+  return process.env.NEXT_PUBLIC_CONTACT_EMAIL || null;
+}

@@ -86,6 +86,19 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"demo_requests": {
+                  Row: {
+                    "closed_at": string | null,"consented_at": string,"created_at": string,"email": string,"full_name": string,"id": string,"internal_note": string | null,"ip_hash": string,"learner_band": Database["public"]['Enums']["learner_band"],"message": string | null,"phone": string | null,"role": string,"school_name": string,"status": Database["public"]['Enums']["demo_request_status"],"updated_at": string
+                  }
+                  Insert: {
+                    "closed_at"?: string | null,"consented_at": string,"created_at"?: string,"email": string,"full_name": string,"id"?: string,"internal_note"?: string | null,"ip_hash": string,"learner_band": Database["public"]['Enums']["learner_band"],"message"?: string | null,"phone"?: string | null,"role": string,"school_name": string,"status"?: Database["public"]['Enums']["demo_request_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "closed_at"?: string | null,"consented_at"?: string,"created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"internal_note"?: string | null,"ip_hash"?: string,"learner_band"?: Database["public"]['Enums']["learner_band"],"message"?: string | null,"phone"?: string | null,"role"?: string,"school_name"?: string,"status"?: Database["public"]['Enums']["demo_request_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"guardianships": {
                   Row: {
                     "created_at": string,"parent_id": string,"relationship": string | null,"student_id": string
@@ -303,6 +316,9 @@ isOneToOne: false
 "normalize_link_code":
 { Args: { "code": string }; Returns: string
                            },
+"purge_demo_requests":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "redeem_link_code":
 { Args: { "p_code": string,"p_ip_hash": string,"p_parent": string }; Returns: string
                            },
@@ -311,6 +327,9 @@ isOneToOne: false
                            },
 "staff_of_school":
 { Args: { "p_profile": string,"p_school": string }; Returns: boolean
+                           },
+"submit_demo_request":
+{ Args: { "p_email": string,"p_full_name": string,"p_ip_hash": string,"p_learner_band": Database["public"]['Enums']["learner_band"],"p_message": string,"p_phone": string,"p_role": string,"p_school_name": string }; Returns: string
                            },
 "teaches_class":
 { Args: { "p_class": string }; Returns: boolean
@@ -323,7 +342,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "incident_severity": "low"|"medium"|"high","incident_status": "draft"|"submitted"|"approved"|"rejected"|"withdrawn","incident_type": "behavioural"|"academic"|"health"|"positive"|"other","profile_status": "invited"|"active"|"deactivated","student_status": "active"|"withdrawn","user_role": "super_admin"|"admin"|"teacher"|"parent"
+            "demo_request_status": "new"|"contacted"|"closed","incident_severity": "low"|"medium"|"high","incident_status": "draft"|"submitted"|"approved"|"rejected"|"withdrawn","incident_type": "behavioural"|"academic"|"health"|"positive"|"other","learner_band": "under_200"|"200_500"|"500_1000"|"over_1000","profile_status": "invited"|"active"|"deactivated","student_status": "active"|"withdrawn","user_role": "super_admin"|"admin"|"teacher"|"parent"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -443,7 +462,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "incident_severity": ["low", "medium", "high"],"incident_status": ["draft", "submitted", "approved", "rejected", "withdrawn"],"incident_type": ["behavioural", "academic", "health", "positive", "other"],"profile_status": ["invited", "active", "deactivated"],"student_status": ["active", "withdrawn"],"user_role": ["super_admin", "admin", "teacher", "parent"]
+            "demo_request_status": ["new", "contacted", "closed"],"incident_severity": ["low", "medium", "high"],"incident_status": ["draft", "submitted", "approved", "rejected", "withdrawn"],"incident_type": ["behavioural", "academic", "health", "positive", "other"],"learner_band": ["under_200", "200_500", "500_1000", "over_1000"],"profile_status": ["invited", "active", "deactivated"],"student_status": ["active", "withdrawn"],"user_role": ["super_admin", "admin", "teacher", "parent"]
           }
         }
 } as const

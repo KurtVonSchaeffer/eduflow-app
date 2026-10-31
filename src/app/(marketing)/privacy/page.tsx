@@ -1,0 +1,48 @@
+import type { Metadata } from "next";
+import { LegalPage } from "@/components/marketing/LegalPage";
+import { contactEmail } from "@/lib/env";
+
+export const metadata: Metadata = {
+  title: "Privacy policy · EduFlow",
+  description: "How EduFlow handles personal information.",
+  openGraph: { title: "Privacy policy · EduFlow", description: "How EduFlow handles personal information." },
+};
+
+export default function PrivacyPage() {
+  const contact = contactEmail();
+  return (
+    <LegalPage title="Privacy policy" updated="25 October 2026">
+      <section className="space-y-2">
+        <h2>Who we are</h2>
+        <p>
+          EduFlow provides school-to-home communication software to schools in South Africa. For information that schools keep in
+          EduFlow about learners, parents and staff, the school is the responsible party and EduFlow is an operator acting on the
+          school&apos;s instructions. For information you send us through our demo request form, EduFlow is the responsible party.
+        </p>
+      </section>
+      <section className="space-y-2">
+        <h2>Demo requests</h2>
+        <p>When you request a demo we collect your name, role, school, email address, phone number (if given), approximate number of learners and your message. We also record the time you gave consent and a one-way hash of your network address to prevent abuse.</p>
+        <p>We use this information only to contact you about EduFlow. We don&apos;t sell it or use it for unrelated marketing.</p>
+        <p>Demo requests are deleted automatically: 12 months after we close them, or 24 months after they were sent if they are still open.</p>
+      </section>
+      <section className="space-y-2">
+        <h2>Information schools keep in EduFlow</h2>
+        <p>Schools decide what information to record. EduFlow processes it to provide the service: showing each person only what their role allows, sending account emails, and keeping an audit log of key actions. EduFlow&apos;s platform administrators can view school records only to set up and support the school.</p>
+      </section>
+      <section className="space-y-2">
+        <h2>Service providers</h2>
+        <ul>
+          <li>Vercel — application hosting</li>
+          <li>Supabase — database and sign-in</li>
+          <li>Our email provider — sending account and notification emails</li>
+        </ul>
+      </section>
+      <section className="space-y-2">
+        <h2>Your rights</h2>
+        <p>You may ask to see, correct or delete your personal information, or object to how it is used. Parents should contact their child&apos;s school first; schools can ask us to help.{contact ? <> You can reach us at <a className="font-semibold text-primary" href={`mailto:${contact}`}>{contact}</a>.</> : null}</p>
+        <p>You may also lodge a complaint with the Information Regulator of South Africa.</p>
+      </section>
+    </LegalPage>
+  );
+}
