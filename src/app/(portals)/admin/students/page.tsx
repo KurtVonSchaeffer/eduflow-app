@@ -1,4 +1,4 @@
-import { Plus, Search } from "lucide-react";
+import { FileUp, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -18,12 +18,20 @@ export default async function StudentsPage({
   const students = await listStudents({ q, status });
   const href = (s: "active" | "withdrawn") => `/admin/students?status=${s}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
   const addButton = (
-    <Button asChild>
-      <Link href="/admin/students/new">
-        <Plus aria-hidden className="size-4" />
-        Add student
-      </Link>
-    </Button>
+    <>
+      <Button asChild variant="soft">
+        <Link href="/admin/students/import">
+          <FileUp aria-hidden className="size-4" />
+          Import from CSV
+        </Link>
+      </Button>
+      <Button asChild>
+        <Link href="/admin/students/new">
+          <Plus aria-hidden className="size-4" />
+          Add student
+        </Link>
+      </Button>
+    </>
   );
 
   const empty = q ? (
