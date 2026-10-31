@@ -32,7 +32,7 @@ export function AdminShell({ nav, schoolName, userName, children }: { nav: NavIt
           </p>
           <div className="ml-auto flex min-w-0 items-center gap-3">
             <span className="hidden truncate text-sm font-semibold text-ink sm:inline">{userName}</span>
-            <Avatar name={userName} />
+            <Avatar name={userName} labelled />
           </div>
         </header>
         <main className="mx-auto w-full max-w-6xl px-4 pt-2 pb-16 sm:px-8">{children}</main>

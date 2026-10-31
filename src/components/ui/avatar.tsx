@@ -13,14 +13,15 @@ export function initials(name: string): string {
     .join("");
 }
 
-export function Avatar({ name, tone = "lavender", size = "md", className }: { name: string; tone?: Tone; size?: keyof typeof sizes; className?: string }) {
+/** Decorative by default — it usually sits beside the visible name. Pass `labelled` when the name isn't shown. */
+export function Avatar({ name, tone = "lavender", size = "md", labelled = false, className }: { name: string; tone?: Tone; size?: keyof typeof sizes; labelled?: boolean; className?: string }) {
   return (
     <span
       title={name}
+      {...(labelled ? { role: "img", "aria-label": name } : { "aria-hidden": true })}
       className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-bold ring-2 ring-surface", softBg[tone], sizes[size], className)}
     >
       <span aria-hidden>{initials(name)}</span>
-      <span className="sr-only">{name}</span>
     </span>
   );
 }
@@ -29,7 +30,7 @@ export function AvatarStack({ names, max = 3 }: { names: string[]; max?: number 
   const shown = names.slice(0, max);
   const rest = names.length - shown.length;
   return (
-    <span className="flex -space-x-2">
+    <span role="img" aria-label={names.join(", ")} className="flex -space-x-2">
       {shown.map((n, i) => (
         <Avatar key={`${n}-${i}`} name={n} size="sm" tone={(["peach", "mint", "sky", "rose", "lavender"] as const)[i % 5]} />
       ))}
