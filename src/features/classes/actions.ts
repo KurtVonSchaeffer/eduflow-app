@@ -13,6 +13,7 @@ function parseClass(form: FormData) {
     name: form.get("name"),
     academicYear: form.get("academicYear"),
     homeroomTeacherId: form.get("homeroomTeacherId"),
+    grade: form.get("grade"),
   });
 }
 
@@ -38,6 +39,7 @@ export async function createClass(
       name: parsed.data.name,
       academic_year: parsed.data.academicYear,
       homeroom_teacher_id: parsed.data.homeroomTeacherId ?? null,
+      grade: parsed.data.grade ?? null,
     })
     .select("id")
     .single();
@@ -62,6 +64,7 @@ export async function updateClass(
       name: parsed.data.name,
       academic_year: parsed.data.academicYear,
       homeroom_teacher_id: parsed.data.homeroomTeacherId ?? null,
+      grade: parsed.data.grade ?? null,
     })
     .eq("id", id)
     .select("id");

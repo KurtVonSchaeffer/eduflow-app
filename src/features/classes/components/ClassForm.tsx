@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { createClass, updateClass } from "@/features/classes/actions";
 import type { ClassRecord, TeacherOption } from "@/features/classes/queries";
+import { GRADE_OPTIONS } from "@/features/classes/grade";
 import { cardClass, fieldClass, firstError, labelClass, primaryButtonClass } from "@/components/ui/form-styles";
 
 export function ClassForm({ teachers, cls }: { teachers: TeacherOption[]; cls?: ClassRecord }) {
@@ -12,7 +13,7 @@ export function ClassForm({ teachers, cls }: { teachers: TeacherOption[]; cls?: 
   return (
     <form action={formAction} className={`${cardClass} space-y-4`}>
       {!cls && <h2 className="font-headline font-bold text-lg text-ink">New class</h2>}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <div>
           <label htmlFor="class-name" className={labelClass}>Name</label>
           <input id="class-name" name="name" required defaultValue={cls?.name} placeholder="e.g. Grade 4B" className={fieldClass} />
@@ -20,6 +21,15 @@ export function ClassForm({ teachers, cls }: { teachers: TeacherOption[]; cls?: 
         <div>
           <label htmlFor="class-year" className={labelClass}>Academic year</label>
           <input id="class-year" name="academicYear" required defaultValue={cls?.academic_year ?? ""} placeholder="2026-2027" className={fieldClass} />
+        </div>
+        <div>
+          <label htmlFor="class-grade" className={labelClass}>Grade</label>
+          <select id="class-grade" name="grade" defaultValue={cls?.grade ?? ""} className={fieldClass}>
+            <option value="">Not set</option>
+            {GRADE_OPTIONS.map((g) => (
+              <option key={g.value} value={g.value}>{g.label}</option>
+            ))}
+          </select>
         </div>
         <div>
           <label htmlFor="class-homeroom" className={labelClass}>Homeroom teacher</label>
