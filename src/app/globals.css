@@ -1,8 +1,32 @@
 @import "tailwindcss";
 
+/* ── EduFlow design tokens (mirrors src/styles/tokens.ts) ── */
 :root {
-  /* Core Brand Colors */
-  --primary: #000000;
+  --canvas: #F6F7F9;
+  --surface: #FFFFFF;
+  --surface-muted: #EEF0F3;
+  --ink: #0E1116;
+  --ink-muted: #5B6270;
+  --line: #E3E6EB;
+  --danger: #C42B2B;
+  --danger-soft: #FDECEC;
+  --success: #1F7A4D;
+  --success-soft: #E7F6EE;
+
+  --mint-from: #DDF5E8;     --mint-to: #C6EBD9;     --mint-ink: #1F7A4D;
+  --rose-from: #FCE1EA;     --rose-to: #F7C9D8;     --rose-ink: #B4235A;
+  --peach-from: #FFE8D6;    --peach-to: #FFD3B5;    --peach-ink: #9A4512;
+  --lavender-from: #E9E4FB; --lavender-to: #D9D0F7; --lavender-ink: #5B3FC4;
+  --sky-from: #DDEFFC;      --sky-to: #C5E3FA;      --sky-ink: #1F64A8;
+
+  --shadow-card: 0 1px 2px rgb(14 17 22 / 0.04), 0 8px 24px -8px rgb(14 17 22 / 0.08);
+  --shadow-float: 0 2px 6px rgb(14 17 22 / 0.06), 0 18px 40px -12px rgb(14 17 22 / 0.18);
+}
+
+/* legacy — removed in Task 16 */
+:root {
+  /* Core Brand Colors (legacy) */
+  --primary: #0E1116;
   --primary-container: #131b2e;
   --on-primary: #ffffff;
   --on-primary-container: #7c839b;
@@ -17,19 +41,18 @@
   --on-tertiary: #ffffff;
   --on-tertiary-container: #008ebf;
 
-  --error: #ba1a1a;
+  --error: #C42B2B;
   --error-container: #ffdad6;
   --on-error: #ffffff;
   --on-error-container: #93000a;
 
   /* Surface & Background */
-  --background: #f7f9fb;
-  --on-background: #191c1e;
+  --background: #F6F7F9;
+  --on-background: #0E1116;
   
-  --surface: #f7f9fb;
-  --on-surface: #191c1e;
+  --on-surface: #0E1116;
   --surface-variant: #e0e3e5;
-  --on-surface-variant: #45464d;
+  --on-surface-variant: #5B6270;
   
   --surface-container-lowest: #ffffff;
   --surface-container-low: #f2f4f6;
@@ -43,7 +66,7 @@
   
   /* Outline */
   --outline: #76777d;
-  --outline-variant: #c6c6cd;
+  --outline-variant: #E3E6EB;
 
   /* Fixed Colors */
   --primary-fixed: #dae2fd;
@@ -68,7 +91,29 @@
 }
 
 @theme inline {
-  /* Colors */
+  /* EduFlow tokens */
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-mint-from: var(--mint-from); --color-mint-to: var(--mint-to); --color-mint-ink: var(--mint-ink);
+  --color-rose-from: var(--rose-from); --color-rose-to: var(--rose-to); --color-rose-ink: var(--rose-ink);
+  --color-peach-from: var(--peach-from); --color-peach-to: var(--peach-to); --color-peach-ink: var(--peach-ink);
+  --color-lavender-from: var(--lavender-from); --color-lavender-to: var(--lavender-to); --color-lavender-ink: var(--lavender-ink);
+  --color-sky-from: var(--sky-from); --color-sky-to: var(--sky-to); --color-sky-ink: var(--sky-ink);
+  --shadow-card: var(--shadow-card);
+  --shadow-float: var(--shadow-float);
+  --radius-hero: 28px;
+  --radius-card: 20px;
+  --radius-field: 14px;
+
+  /* legacy — removed in Task 16 */
   --color-primary: var(--primary);
   --color-primary-container: var(--primary-container);
   --color-on-primary: var(--on-primary);
@@ -92,7 +137,6 @@
   --color-background: var(--background);
   --color-on-background: var(--on-background);
   
-  --color-surface: var(--surface);
   --color-on-surface: var(--on-surface);
   --color-surface-variant: var(--surface-variant);
   --color-on-surface-variant: var(--on-surface-variant);
@@ -126,7 +170,12 @@
 
 @layer base {
   body {
-    @apply font-body bg-background text-on-surface antialiased;
+    @apply font-body bg-canvas text-ink antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
   }
   
   h1, h2, h3, h4, h5, h6 {
@@ -137,4 +186,13 @@
 .material-symbols-outlined {
   font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
   vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
