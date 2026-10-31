@@ -1,0 +1,57 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { fail, fromDbError, isActionFailure, ok, type ActionResult } from "@/lib/action-result";
+import { requireActionRole } from "@/lib/auth";
+import { createServerSupabase } from "@/lib/supabase/server";
+
+const NO_PERMISSION = "You do not have permission to do that.";
+
+/** Checkbox inputs send "on" when ticked and nothing when not. */
+function checked(form: FormData, name: string): boolean {
+  return form.get(name) === "on";
+}
+
+/** School admins only (also enforced by RLS and schools_guard). */
+export async function updateSchoolEmailAlerts(
+  _prev: ActionResult<{ enabled: boolean }> | null,
+  form: FormData,
+): Promise<ActionResult<{ enabled: boolean }>> {
+  const caller = await requireActionRole("admin");
+  if (isActionFailure(caller)) return caller;
+  if (!caller.school_id) return fail(NO_PERMISSION);
+  const enabled = checked(form, "parentEmailAlerts");
+
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase
+    .from("schools")
+    .update({ parent_email_alerts: enabled })
+    .eq("id", caller.school_id)
+    .select("id");
+  if (error) return fromDbError(error);
+  if (!data?.length) return fail(NO_PERMISSION);
+  revalidatePath("/admin/settings");
+  revalidatePath("/parent/settings");
+  return ok({ enabled });
+}
+
+/** A parent's own alerts (profiles_guard: only the account holder may change them). */
+export async function updateMyEmailAlerts(
+  _prev: ActionResult<{ enabled: boolean }> | null,
+  form: FormData,
+): Promise<ActionResult<{ enabled: boolean }>> {
+  const caller = await requireActionRole("parent");
+  if (isActionFailure(caller)) return caller;
+  const enabled = checked(form, "emailAlerts");
+
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase
+    .from("profiles")
+    .update({ email_alerts: enabled })
+    .eq("id", caller.id)
+    .select("id");
+  if (error) return fromDbError(error);
+  if (!data?.length) return fail(NO_PERMISSION);
+  revalidatePath("/parent/settings");
+  return ok({ enabled });
+}

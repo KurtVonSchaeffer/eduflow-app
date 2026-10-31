@@ -9,6 +9,7 @@ export const teacherNav: NavItem[] = [
 export const parentNav: NavItem[] = [
   { label: "Home", href: "/parent/dashboard", icon: "home" },
   { label: "Add child", href: "/parent/add-child", icon: "addChild" },
+  { label: "Settings", href: "/parent/settings", icon: "settings" },
 ];
 
 export const adminNav: NavItem[] = [
@@ -18,6 +19,7 @@ export const adminNav: NavItem[] = [
   { label: "Staff", href: "/admin/staff", icon: "staff" },
   { label: "Incidents", href: "/admin/incidents", icon: "incidents" },
   { label: "Audit log", href: "/admin/audit", icon: "audit" },
+  { label: "Settings", href: "/admin/settings", icon: "settings" },
 ];
 
 export function superAdminNav(newDemoRequests: number): NavItem[] {
