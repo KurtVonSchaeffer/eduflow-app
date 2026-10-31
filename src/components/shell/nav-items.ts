@@ -1,0 +1,28 @@
+import type { NavItem } from "@/components/ui/nav-types";
+
+export const teacherNav: NavItem[] = [
+  { label: "Home", href: "/teacher/dashboard", icon: "home" },
+  { label: "My classes", href: "/teacher/classes", icon: "classes" },
+  { label: "Incidents", href: "/teacher/incidents", icon: "incidents" },
+];
+
+export const parentNav: NavItem[] = [
+  { label: "Home", href: "/parent/dashboard", icon: "home" },
+  { label: "Add child", href: "/parent/add-child", icon: "addChild" },
+];
+
+export const adminNav: NavItem[] = [
+  { label: "Dashboard", href: "/admin/dashboard", icon: "dashboard" },
+  { label: "Students", href: "/admin/students", icon: "learners" },
+  { label: "Classes", href: "/admin/classes", icon: "classes" },
+  { label: "Staff", href: "/admin/staff", icon: "staff" },
+  { label: "Incidents", href: "/admin/incidents", icon: "incidents" },
+  { label: "Audit log", href: "/admin/audit", icon: "audit" },
+];
+
+export function superAdminNav(newDemoRequests: number): NavItem[] {
+  return [
+    { label: "Schools", href: "/super-admin/dashboard", icon: "schools" },
+    { label: "Demo requests", href: "/super-admin/demo-requests", icon: "inbox", badge: newDemoRequests },
+  ];
+}

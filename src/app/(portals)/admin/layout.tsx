@@ -1,17 +1,15 @@
-import React from 'react';
-import { requireRole } from '@/lib/auth';
-import { Sidebar } from '@/components/layout/Sidebar';
-import { TopHeader } from '@/components/layout/TopHeader';
+import type { ReactNode } from "react";
+import { AdminShell } from "@/components/shell/admin-shell";
+import { adminNav } from "@/components/shell/nav-items";
+import { getSchool } from "@/features/schools/queries";
+import { requireRole } from "@/lib/auth";
 
-export default async function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const profile = await requireRole('admin');
+export default async function AdminLayout({ children }: Readonly<{ children: ReactNode }>) {
+  const profile = await requireRole("admin");
+  const school = profile.school_id ? await getSchool(profile.school_id) : null;
   return (
-    <div className="flex min-h-screen bg-surface">
-      <Sidebar userName={profile.full_name} />
-      <div className="flex-1 ml-64 flex flex-col">
-        <TopHeader title="Administrator Portal" />
-        <main className="flex-1 pt-24 p-8 overflow-y-auto">{children}</main>
-      </div>
-    </div>
+    <AdminShell nav={adminNav} schoolName={school?.name ?? "Your school"} userName={profile.full_name}>
+      {children}
+    </AdminShell>
   );
 }

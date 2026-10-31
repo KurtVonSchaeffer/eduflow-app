@@ -1,15 +1,13 @@
-import React from 'react';
-import { requireRole } from '@/lib/auth';
-import { BottomNav } from '@/components/layout/BottomNav';
-import { TEACHER_LINKS, TeacherTopBar } from '@/components/layout/TeacherTopBar';
+import type { ReactNode } from "react";
+import { MobileShell } from "@/components/shell/mobile-shell";
+import { teacherNav } from "@/components/shell/nav-items";
+import { requireRole } from "@/lib/auth";
 
-export default async function TeacherLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const profile = await requireRole('teacher');
+export default async function TeacherLayout({ children }: Readonly<{ children: ReactNode }>) {
+  const profile = await requireRole("teacher");
   return (
-    <div className="min-h-screen bg-surface flex flex-col">
-      <TeacherTopBar userName={profile.full_name} />
-      <main className="flex-1 pt-16 pb-24">{children}</main>
-      <BottomNav items={TEACHER_LINKS} />
-    </div>
+    <MobileShell nav={teacherNav} userName={profile.full_name} roleLabel="Teacher">
+      {children}
+    </MobileShell>
   );
 }

@@ -21,6 +21,7 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
               <Link
                 href={href}
                 onClick={onNavigate}
+                aria-label={badge ? `${label} (${badge})` : undefined}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex h-11 items-center gap-3 rounded-full px-4 text-sm font-semibold transition",

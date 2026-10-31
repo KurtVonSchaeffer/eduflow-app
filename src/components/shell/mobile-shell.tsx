@@ -1,0 +1,25 @@
+import type { ReactNode } from "react";
+import { Logo } from "@/components/auth/auth-shell";
+import { BottomNav } from "@/components/ui/bottom-nav";
+import { NavRail } from "@/components/ui/nav-rail";
+import type { NavItem } from "@/components/ui/nav-types";
+import { Greeting } from "./greeting";
+import { SignOut } from "./sign-out";
+
+/** Phone-first shell for parents and teachers: greeting header, floating bottom nav, rail from md. */
+export function MobileShell({ nav, userName, roleLabel, children }: { nav: NavItem[]; userName: string; roleLabel: string; children: ReactNode }) {
+  return (
+    <div className="min-h-dvh bg-canvas">
+      <header className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-5 pb-2 md:max-w-none md:pr-8 md:pl-28">
+        <Greeting userName={userName} roleLabel={roleLabel} />
+        <div className="flex items-center gap-2">
+          <Logo className="hidden md:inline-flex" />
+          <SignOut />
+        </div>
+      </header>
+      <NavRail items={nav} />
+      <main className="mx-auto w-full max-w-3xl px-4 pt-4 pb-32 md:pb-12 md:pl-28 lg:max-w-4xl">{children}</main>
+      <BottomNav items={nav} />
+    </div>
+  );
+}

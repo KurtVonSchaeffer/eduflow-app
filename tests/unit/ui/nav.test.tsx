@@ -62,3 +62,9 @@ test("DataTable renders rows in a captioned table", () => {
   expect(screen.getByRole("table", { name: "Learners" })).toBeInTheDocument();
   expect(screen.getAllByText("Thandi").length).toBeGreaterThan(0);
 });
+
+test("SideNav badge is part of the link name as '(n)'", () => {
+  pathname.current = "/super-admin/dashboard";
+  render(<SideNav items={[{ label: "Demo requests", href: "/super-admin/demo-requests", icon: "inbox", badge: 1 }]} header={<span>EduFlow</span>} />);
+  expect(screen.getByRole("link", { name: "Demo requests (1)" })).toBeInTheDocument();
+});
