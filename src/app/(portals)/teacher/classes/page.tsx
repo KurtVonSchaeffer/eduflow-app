@@ -15,7 +15,7 @@ export default async function TeacherClassesPage() {
         <ul className="flex flex-col gap-3">
           {classes.map((c) => (
             <li key={c.id}>
-              <Link href={`/teacher/classes/${c.id}`} className="flex items-center gap-4 rounded-card bg-surface p-4 shadow-card transition hover:-translate-y-0.5 sm:p-5">
+              <Link href={`/teacher/classes/${c.id}`} className="flex items-center gap-4 rounded-card bg-surface p-4 shadow-card transition duration-150 hover:-translate-y-0.5 active:scale-[0.99] sm:p-5">
                 <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-lavender-from text-lavender-ink">
                   <Users aria-hidden className="size-5" />
                 </span>

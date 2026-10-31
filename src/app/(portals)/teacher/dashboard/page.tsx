@@ -56,7 +56,7 @@ export default async function TeacherDashboard() {
           <ul className="grid gap-3 sm:grid-cols-2">
             {classes.map((c) => (
               <li key={c.id}>
-                <Link href={`/teacher/classes/${c.id}`} className="flex items-center gap-4 rounded-card bg-surface p-5 shadow-card transition hover:-translate-y-0.5">
+                <Link href={`/teacher/classes/${c.id}`} className="flex items-center gap-4 rounded-card bg-surface p-5 shadow-card transition duration-150 hover:-translate-y-0.5 active:scale-[0.99]">
                   <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-lavender-from text-lavender-ink">
                     <Users aria-hidden className="size-5" />
                   </span>

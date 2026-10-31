@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 import { Tooltip } from "./tooltip";
 
 const iconButtonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center rounded-full transition duration-200 active:scale-95 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex shrink-0 items-center justify-center rounded-full transition duration-150 active:scale-95 disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {

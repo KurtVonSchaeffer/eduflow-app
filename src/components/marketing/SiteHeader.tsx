@@ -41,8 +41,8 @@ export function SiteHeader({ dashboardHref }: { dashboardHref: string | null }) 
             <Menu aria-hidden className="size-5" />
           </RadixDialog.Trigger>
           <RadixDialog.Portal container={header}>
-            <RadixDialog.Overlay className="fixed inset-0 z-50 bg-ink/30 backdrop-blur-sm md:hidden" />
-            <RadixDialog.Content className="fixed inset-x-3 top-3 z-50 rounded-hero bg-surface p-5 shadow-float md:hidden">
+            <RadixDialog.Overlay className="anim-overlay fixed inset-0 z-50 bg-ink/30 backdrop-blur-sm md:hidden" />
+            <RadixDialog.Content className="anim-drop fixed inset-x-3 top-3 z-50 rounded-hero bg-surface p-5 shadow-float md:hidden">
               <RadixDialog.Title className="sr-only">Menu</RadixDialog.Title>
               <RadixDialog.Description className="sr-only">Site navigation</RadixDialog.Description>
               <div className="flex items-center justify-between">

@@ -13,7 +13,7 @@ export function IncidentList({ incidents, hrefBase, emptyText }: { incidents: In
         <li key={i.id}>
           <Link
             href={`${hrefBase}/${i.id}`}
-            className="flex items-center gap-4 rounded-card bg-surface p-4 shadow-card transition hover:-translate-y-0.5 sm:p-5"
+            className="flex items-center gap-4 rounded-card bg-surface p-4 shadow-card transition duration-150 hover:-translate-y-0.5 active:scale-[0.99] sm:p-5"
           >
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold text-ink" title={i.title}>{i.title}</p>

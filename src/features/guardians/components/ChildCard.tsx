@@ -9,7 +9,7 @@ export function ChildCard({ child }: { child: ChildSummary }) {
   return (
     <Link
       href={`/parent/children/${child.id}`}
-      className="relative block overflow-hidden rounded-hero bg-gradient-to-br from-peach-from to-peach-to p-6 pr-28 transition hover:-translate-y-0.5 hover:shadow-card sm:pr-36"
+      className="relative block overflow-hidden rounded-hero bg-gradient-to-br from-peach-from to-peach-to p-6 pr-28 transition duration-150 hover:-translate-y-0.5 active:scale-[0.99] hover:shadow-card sm:pr-36"
     >
       <p className="font-headline text-2xl font-bold break-words text-ink">{child.firstName} {child.lastName}</p>
       <div className="mt-3 flex flex-wrap gap-2">

@@ -5,6 +5,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 const pathname = { current: "/" };
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
 
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { BottomNav } from "@/components/ui/bottom-nav";
 import { DataTable } from "@/components/ui/data-table";
 import { isActive } from "@/components/ui/nav-types";
@@ -46,7 +47,7 @@ test("SideNav drawer closes on Escape and restores focus", async () => {
 });
 
 test("PageHeader renders an h1 and a back link", () => {
-  render(<PageHeader title="Learners" backHref="/admin/dashboard" />);
+  render(<PageHeader title="Learners" backHref="/admin/dashboard" />, { wrapper: TooltipProvider });
   expect(screen.getByRole("heading", { level: 1, name: "Learners" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/admin/dashboard");
 });

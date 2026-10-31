@@ -25,6 +25,12 @@
 
 
 @theme inline {
+  /* Motion: strong ease-out for UI (Emil Kowalski's curves), drawer curve from Ionic */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+
   /* EduFlow tokens */
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
@@ -101,3 +107,40 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Radix overlays animate on data-state; exits run ~30% faster than entries. Reduced motion collapses them above. */
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes sheet-out { to { transform: translateY(100%); } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.96); } }
+@keyframes pop-out { to { opacity: 0; transform: scale(0.96); } }
+@keyframes drawer-in { from { transform: translateX(-100%); } }
+@keyframes drawer-out { to { transform: translateX(-100%); } }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
+@keyframes drop-out { to { opacity: 0; transform: translateY(-8px) scale(0.98); } }
+
+.anim-overlay[data-state="open"] { animation: fade-in 200ms var(--ease-out); }
+.anim-overlay[data-state="closed"] { animation: fade-out 150ms var(--ease-out); }
+.anim-sheet[data-state="open"] { animation: sheet-in 300ms var(--ease-drawer); }
+.anim-sheet[data-state="closed"] { animation: sheet-out 200ms var(--ease-out); }
+@media (min-width: 40rem) {
+  .anim-sheet[data-state="open"] { animation: pop-in 200ms var(--ease-out); }
+  .anim-sheet[data-state="closed"] { animation: pop-out 150ms var(--ease-out); }
+}
+.anim-drawer[data-state="open"] { animation: drawer-in 300ms var(--ease-drawer); }
+.anim-drawer[data-state="closed"] { animation: drawer-out 200ms var(--ease-out); }
+.anim-drop { transform-origin: top center; }
+.anim-drop[data-state="open"] { animation: drop-in 200ms var(--ease-out); }
+.anim-drop[data-state="closed"] { animation: drop-out 150ms var(--ease-out); }
+
+/* Tooltips grow from their trigger; the instant-open state (moving between tooltips) skips the animation. */
+@keyframes tip-in { from { opacity: 0; transform: scale(0.97); } }
+.anim-tip { transform-origin: var(--radix-tooltip-content-transform-origin); }
+.anim-tip[data-state="delayed-open"] { animation: tip-in 125ms var(--ease-out); }
+
+/* Toasts rise from the edge they're swiped back to (Sonner's timing), and follow the finger while swiped. */
+@keyframes toast-in { from { opacity: 0; transform: translateY(100%); } }
+.anim-toast[data-state="open"] { animation: toast-in 400ms ease; }
+.anim-toast[data-swipe="move"] { transform: translateY(var(--radix-toast-swipe-move-y)); }
+.anim-toast[data-swipe="cancel"] { transform: translateY(0); transition: transform 200ms var(--ease-out); }

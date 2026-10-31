@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { Menu } from "lucide-react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { expect, test } from "vitest";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
@@ -21,7 +22,7 @@ test("asChild renders a link with button styles", () => {
 });
 
 test("IconButton exposes its label", () => {
-  render(<IconButton label="Open menu" icon={Menu} />);
+  render(<IconButton label="Open menu" icon={Menu} />, { wrapper: TooltipProvider });
   expect(screen.getByRole("button", { name: "Open menu" })).toBeInTheDocument();
 });
 
@@ -31,11 +32,11 @@ test("size md is at least 44px tall", () => {
 });
 
 test("IconButton is at least 44px", () => {
-  render(<IconButton label="Close" icon={Menu} />);
+  render(<IconButton label="Close" icon={Menu} />, { wrapper: TooltipProvider });
   expect(screen.getByRole("button").className).toMatch(/\bsize-11\b|\bsize-12\b/);
 });
 
 test("IconButton with href renders a labelled link", () => {
-  render(<IconButton label="Back" icon={Menu} href="/teacher/dashboard" />);
+  render(<IconButton label="Back" icon={Menu} href="/teacher/dashboard" />, { wrapper: TooltipProvider });
   expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/teacher/dashboard");
 });

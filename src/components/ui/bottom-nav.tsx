@@ -20,7 +20,7 @@ export function BottomNav({ items }: { items: NavItem[] }) {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex h-12 items-center justify-center gap-2 rounded-full transition-all duration-200",
+                  "relative flex h-12 items-center justify-center gap-2 rounded-full transition-[background-color,color] duration-200",
                   active ? "bg-ink px-5 text-white" : "w-12 text-ink hover:bg-surface-muted",
                 )}
               >

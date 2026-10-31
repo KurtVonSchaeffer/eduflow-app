@@ -36,7 +36,7 @@ export function Toaster() {
           <RadixToast.Root
             key={id}
             onOpenChange={(open) => !open && setItems((prev) => prev.filter((t) => t.id !== id))}
-            className="flex items-start gap-3 rounded-card bg-ink px-5 py-4 text-white shadow-float"
+            className="anim-toast flex items-start gap-3 rounded-card bg-ink px-5 py-4 text-white shadow-float"
           >
             <Icon aria-hidden className={cn("mt-0.5 size-5 shrink-0", tone === "danger" ? "text-rose-from" : "text-mint-from")} />
             <div className="flex flex-col gap-0.5">

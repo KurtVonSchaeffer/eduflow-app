@@ -65,8 +65,8 @@ export function SideNav({ items, header, footer }: { items: NavItem[]; header: R
           <Menu aria-hidden className="size-5" />
         </RadixDialog.Trigger>
         <RadixDialog.Portal>
-          <RadixDialog.Overlay className="fixed inset-0 z-50 bg-ink/30 backdrop-blur-sm lg:hidden" />
-          <RadixDialog.Content className="fixed inset-y-0 left-0 z-50 flex w-[min(20rem,85vw)] flex-col gap-6 rounded-r-hero bg-surface p-4 shadow-float lg:hidden">
+          <RadixDialog.Overlay className="anim-overlay fixed inset-0 z-50 bg-ink/30 backdrop-blur-sm lg:hidden" />
+          <RadixDialog.Content className="anim-drawer fixed inset-y-0 left-0 z-50 flex w-[min(20rem,85vw)] flex-col gap-6 rounded-r-hero bg-surface p-4 shadow-float lg:hidden">
             <RadixDialog.Title className="sr-only">Menu</RadixDialog.Title>
             <RadixDialog.Description className="sr-only">Site navigation</RadixDialog.Description>
             <div className="flex items-center justify-between gap-2 px-2 pt-2">

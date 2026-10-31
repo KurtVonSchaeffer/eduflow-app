@@ -19,7 +19,7 @@ export default async function TeacherClassPage({ params }: { params: Promise<{ i
         <ul className="flex flex-col gap-2">
           {cls.students.map((s) => (
             <li key={s.id}>
-              <Link href={`/teacher/students/${s.id}`} className="flex items-center gap-3 rounded-card bg-surface p-3 pr-4 shadow-card transition hover:-translate-y-0.5">
+              <Link href={`/teacher/students/${s.id}`} className="flex items-center gap-3 rounded-card bg-surface p-3 pr-4 shadow-card transition duration-150 hover:-translate-y-0.5 active:scale-[0.99]">
                 <Avatar name={`${s.firstName} ${s.lastName}`} tone="peach" />
                 <span className="min-w-0 flex-1 truncate font-medium text-ink">{s.lastName}, {s.firstName}</span>
                 <span className="font-mono text-xs text-ink-muted">{s.admissionNumber}</span>
