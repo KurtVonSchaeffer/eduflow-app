@@ -14,10 +14,12 @@ const LINKS = [
 
 export function SiteHeader({ dashboardHref }: { dashboardHref: string | null }) {
   const [open, setOpen] = useState(false);
+  // Portal into the header so the menu links stay inside the banner landmark.
+  const [header, setHeader] = useState<HTMLElement | null>(null);
   const account = dashboardHref ? { href: dashboardHref, label: "Go to dashboard" } : { href: "/auth/login", label: "Sign in" };
 
   return (
-    <header className="sticky top-3 z-50 px-3 sm:top-4 sm:px-4">
+    <header ref={setHeader} className="sticky top-3 z-50 px-3 sm:top-4 sm:px-4">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 rounded-full bg-surface/85 pr-2 pl-4 shadow-float ring-1 ring-ink/5 backdrop-blur sm:pl-6">
         <Logo />
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
@@ -38,7 +40,7 @@ export function SiteHeader({ dashboardHref }: { dashboardHref: string | null }) 
           <RadixDialog.Trigger aria-label="Open menu" className="inline-flex size-11 items-center justify-center rounded-full bg-ink text-white md:hidden">
             <Menu aria-hidden className="size-5" />
           </RadixDialog.Trigger>
-          <RadixDialog.Portal>
+          <RadixDialog.Portal container={header}>
             <RadixDialog.Overlay className="fixed inset-0 z-50 bg-ink/30 backdrop-blur-sm md:hidden" />
             <RadixDialog.Content className="fixed inset-x-3 top-3 z-50 rounded-hero bg-surface p-5 shadow-float md:hidden">
               <RadixDialog.Title className="sr-only">Menu</RadixDialog.Title>

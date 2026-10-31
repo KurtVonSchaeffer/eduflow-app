@@ -40,7 +40,7 @@ export default function PrivacyPage() {
       </section>
       <section className="space-y-2">
         <h2>Your rights</h2>
-        <p>You may ask to see, correct or delete your personal information, or object to how it is used. Parents should contact their child&apos;s school first; schools can ask us to help.{contact ? <> You can reach us at <a className="font-semibold text-primary" href={`mailto:${contact}`}>{contact}</a>.</> : null}</p>
+        <p>You may ask to see, correct or delete your personal information, or object to how it is used. Parents should contact their child&apos;s school first; schools can ask us to help.{contact ? <> You can reach us at <a href={`mailto:${contact}`}>{contact}</a>.</> : null}</p>
         <p>You may also lodge a complaint with the Information Regulator of South Africa.</p>
       </section>
     </LegalPage>
