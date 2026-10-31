@@ -13,7 +13,7 @@ export function InviteStaffForm({ schoolId, defaultRole = "teacher" }: { schoolI
   const error = state && !state.ok ? (state.fieldErrors ? Object.values(state.fieldErrors)[0]?.[0] : undefined) ?? state.error : null;
 
   return (
-    <form id="invite-staff" action={formAction} className="bg-surface-container-lowest rounded-xl border border-line p-6 space-y-4">
+    <form id="invite-staff" action={formAction} className="bg-surface rounded-xl border border-line p-6 space-y-4">
       <h2 className="font-headline font-bold text-lg text-ink">Invite staff</h2>
       {schoolId && <input type="hidden" name="schoolId" value={schoolId} />}
       <div className="grid gap-4 md:grid-cols-3">

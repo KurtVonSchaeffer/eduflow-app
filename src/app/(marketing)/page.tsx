@@ -123,7 +123,7 @@ export default function HomePage() {
           <h2 className="font-headline text-3xl font-bold text-ink sm:text-4xl">How it works</h2>
           <p className="mt-3 text-ink-muted">One system, four views — each person sees exactly what their role needs.</p>
         </Reveal>
-        <div className="-mx-6 mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-4 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 md:pb-0">
+        <div role="region" aria-label="EduFlow for each role" tabIndex={0} className="-mx-6 mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-4 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 md:pb-0">
           {ROLES.map((r, i) => (
             <Reveal key={r.title} delay={(i % 2) * 0.08} className="w-[85%] shrink-0 snap-center md:w-auto">
               <RoleCard {...r} />

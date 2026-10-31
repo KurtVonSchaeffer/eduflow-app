@@ -34,7 +34,7 @@ export function StaffTable({
   return (
     <div className="space-y-3">
       {message && <p role="status" className="text-sm font-semibold text-ink">{message}</p>}
-      <table className="w-full text-sm bg-surface-container-lowest rounded-xl overflow-hidden">
+      <table className="w-full text-sm bg-surface rounded-xl overflow-hidden">
         <thead className="text-left text-[11px] uppercase tracking-wider text-ink-muted">
           <tr>
             <th className="p-3">Name</th>

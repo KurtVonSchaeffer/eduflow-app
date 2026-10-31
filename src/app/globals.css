@@ -23,72 +23,6 @@
   --shadow-float: 0 2px 6px rgb(14 17 22 / 0.06), 0 18px 40px -12px rgb(14 17 22 / 0.18);
 }
 
-/* legacy — removed in Task 16 */
-:root {
-  /* Core Brand Colors (legacy) */
-  --primary: #0E1116;
-  --primary-container: #131b2e;
-  --on-primary: #ffffff;
-  --on-primary-container: #7c839b;
-  
-  --secondary: #505f76;
-  --secondary-container: #d0e1fb;
-  --on-secondary: #ffffff;
-  --on-secondary-container: #54647a;
-
-  --tertiary: #000000;
-  --tertiary-container: #001e2c;
-  --on-tertiary: #ffffff;
-  --on-tertiary-container: #008ebf;
-
-  --error: #C42B2B;
-  --error-container: #ffdad6;
-  --on-error: #ffffff;
-  --on-error-container: #93000a;
-
-  /* Surface & Background */
-  --background: #F6F7F9;
-  --on-background: #0E1116;
-  
-  --on-surface: #0E1116;
-  --surface-variant: #e0e3e5;
-  --on-surface-variant: #5B6270;
-  
-  --surface-container-lowest: #ffffff;
-  --surface-container-low: #f2f4f6;
-  --surface-container: #eceef0;
-  --surface-container-high: #e6e8ea;
-  --surface-container-highest: #e0e3e5;
-  
-  --surface-bright: #f7f9fb;
-  --surface-dim: #d8dadc;
-  --surface-tint: #565e74;
-  
-  /* Outline */
-  --outline: #76777d;
-  --outline-variant: #E3E6EB;
-
-  /* Fixed Colors */
-  --primary-fixed: #dae2fd;
-  --primary-fixed-dim: #bec6e0;
-  --on-primary-fixed: #131b2e;
-  --on-primary-fixed-variant: #3f465c;
-  
-  --secondary-fixed: #d3e4fe;
-  --secondary-fixed-dim: #b7c8e1;
-  --on-secondary-fixed: #0b1c30;
-  --on-secondary-fixed-variant: #38485d;
-  
-  --tertiary-fixed: #c4e7ff;
-  --tertiary-fixed-dim: #7bd0ff;
-  --on-tertiary-fixed: #001e2c;
-  --on-tertiary-fixed-variant: #004c69;
-
-  /* Inverse */
-  --inverse-surface: #2d3133;
-  --inverse-on-surface: #eff1f3;
-  --inverse-primary: #bec6e0;
-}
 
 @theme inline {
   /* EduFlow tokens */
@@ -113,49 +47,6 @@
   --radius-card: 20px;
   --radius-field: 14px;
 
-  /* legacy — removed in Task 16 */
-  --color-primary: var(--primary);
-  --color-primary-container: var(--primary-container);
-  --color-on-primary: var(--on-primary);
-  --color-on-primary-container: var(--on-primary-container);
-  
-  --color-secondary: var(--secondary);
-  --color-secondary-container: var(--secondary-container);
-  --color-on-secondary: var(--on-secondary);
-  --color-on-secondary-container: var(--on-secondary-container);
-  
-  --color-tertiary: var(--tertiary);
-  --color-tertiary-container: var(--tertiary-container);
-  --color-on-tertiary: var(--on-tertiary);
-  --color-on-tertiary-container: var(--on-tertiary-container);
-  
-  --color-error: var(--error);
-  --color-error-container: var(--error-container);
-  --color-on-error: var(--on-error);
-  --color-on-error-container: var(--on-error-container);
-  
-  --color-background: var(--background);
-  --color-on-background: var(--on-background);
-  
-  --color-on-surface: var(--on-surface);
-  --color-surface-variant: var(--surface-variant);
-  --color-on-surface-variant: var(--on-surface-variant);
-  
-  --color-surface-container-lowest: var(--surface-container-lowest);
-  --color-surface-container-low: var(--surface-container-low);
-  --color-surface-container: var(--surface-container);
-  --color-surface-container-high: var(--surface-container-high);
-  --color-surface-container-highest: var(--surface-container-highest);
-  
-  --color-outline: var(--outline);
-  --color-outline-variant: var(--outline-variant);
-
-  --color-primary-fixed: var(--primary-fixed);
-  --color-on-primary-fixed: var(--on-primary-fixed);
-  --color-secondary-fixed: var(--secondary-fixed);
-  --color-on-secondary-fixed: var(--on-secondary-fixed);
-  --color-tertiary-fixed: var(--tertiary-fixed);
-  --color-on-tertiary-fixed: var(--on-tertiary-fixed);
 
   /* Fonts */
   --font-body: var(--font-inter);
@@ -181,11 +72,6 @@
   h1, h2, h3, h4, h5, h6 {
     @apply font-headline;
   }
-}
-
-.material-symbols-outlined {
-  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-  vertical-align: middle;
 }
 
 @media (prefers-reduced-motion: reduce) {

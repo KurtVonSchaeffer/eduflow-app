@@ -11,7 +11,7 @@ export function CreateSchoolForm({ defaultName }: { defaultName?: string }) {
   const [state, formAction, pending] = useActionState(createSchool, null);
   const error = state && !state.ok ? (state.fieldErrors ? Object.values(state.fieldErrors)[0]?.[0] : undefined) ?? state.error : null;
   return (
-    <form action={formAction} className="bg-surface-container-lowest rounded-xl border border-line p-6 space-y-4">
+    <form action={formAction} className="bg-surface rounded-xl border border-line p-6 space-y-4">
       <h2 className="font-headline font-bold text-lg text-ink">Add a school</h2>
       <div className="grid gap-4 md:grid-cols-3">
         <div>
