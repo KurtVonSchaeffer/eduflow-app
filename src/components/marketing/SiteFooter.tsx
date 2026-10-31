@@ -9,7 +9,7 @@ export function SiteFooter({ contact }: { contact: string | null }) {
           <Logo />
           <p className="text-sm text-ink-muted">© {new Date().getFullYear()} EduFlow</p>
         </div>
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-ink-muted">
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium text-ink-muted [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:px-1">
           <Link href="/security" className="hover:text-ink">Security &amp; POPIA</Link>
           <Link href="/privacy" className="hover:text-ink">Privacy</Link>
           <Link href="/terms" className="hover:text-ink">Terms</Link>

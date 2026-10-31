@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { ArrowRight, LockKeyhole, ShieldCheck, UserCheck, Users, type LucideIcon } from "lucide-react";
+import { ArrowRight, ChevronDown, ClipboardCheck, Database, History, LockKeyhole, Scale, ShieldCheck, UserCheck, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { FloatingObjects, Reveal } from "@/components/marketing/motion";
+import { FloatingObjects } from "@/components/marketing/motion";
 import { RoleCard } from "@/components/marketing/RoleCard";
 import { Screenshot } from "@/components/marketing/Screenshot";
 import { Button } from "@/components/ui/button";
@@ -62,6 +62,36 @@ const PRIVACY: { text: string; icon: LucideIcon }[] = [
   { text: "Key actions are recorded in an audit log that can't be edited.", icon: UserCheck },
 ];
 
+const PROOF: { text: string; icon: LucideIcon }[] = [
+  { text: "Every update reviewed before it goes home", icon: ClipboardCheck },
+  { text: "Row-level security on every table", icon: Database },
+  { text: "POPIA: your school stays the responsible party", icon: Scale },
+  { text: "An audit log that can't be edited", icon: History },
+];
+
+const FAQ: { q: string; a: string }[] = [
+  {
+    q: "Do parents need to install an app?",
+    a: "No. EduFlow runs in the browser on any phone or computer. Parents sign up with the link code their school sends home and confirm their email address.",
+  },
+  {
+    q: "Can teachers message parents directly?",
+    a: "No. Teachers write notes for staff. An administrator reviews each entry and writes the summary the family sees — or sends it back to the teacher with a note.",
+  },
+  {
+    q: "Who can see a learner's information?",
+    a: "Staff at the learner's own school, limited by role: teachers see only the classes they're assigned to, and parents see only the children linked to their account.",
+  },
+  {
+    q: "What happens if a link code ends up with the wrong person?",
+    a: "The school can revoke or replace a code at any time, attempts are rate-limited, and withdrawing a learner automatically cancels their code.",
+  },
+  {
+    q: "Where is our data hosted?",
+    a: "The application runs on Vercel, and the database and sign-in service run on Supabase. The hosting region is chosen when your school's deployment is set up.",
+  },
+];
+
 export default function HomePage() {
   return (
     <>
@@ -97,21 +127,29 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Proof strip */}
+      <section aria-label="Why schools trust EduFlow" className="mx-auto max-w-6xl px-6 pt-10">
+        <ul className="grid gap-x-8 gap-y-4 rounded-hero bg-surface px-6 py-5 sm:grid-cols-2 lg:grid-cols-4">
+          {PROOF.map(({ text, icon: Icon }) => (
+            <li key={text} className="flex items-start gap-3 text-sm font-semibold text-ink">
+              <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-mint-ink" />
+              {text}
+            </li>
+          ))}
+        </ul>
+      </section>
+
       {/* The problem */}
-      <section className="mx-auto max-w-6xl px-6 py-20">
-        <Reveal>
-          <h2 className="max-w-2xl font-headline text-3xl font-bold text-ink sm:text-4xl">Getting updates home shouldn&apos;t be this hard</h2>
-        </Reveal>
-        <ul className="mt-10 grid gap-4 md:grid-cols-3">
-          {PROBLEMS.map((p, i) => (
-            <li key={p.title}>
-              <Reveal delay={i * 0.08} className="h-full">
-                <div className="flex h-full flex-col gap-3 rounded-hero bg-surface p-6 shadow-card">
-                  <Illustration name={p.illustration} size={96} className="size-16" />
-                  <h3 className="font-headline text-lg font-bold text-ink">{p.title}</h3>
-                  <p className="text-sm leading-relaxed text-ink-muted">{p.body}</p>
-                </div>
-              </Reveal>
+      <section className="mx-auto grid max-w-6xl gap-10 px-6 py-20 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+        <h2 className="max-w-md font-headline text-3xl font-bold text-ink sm:text-4xl">Getting updates home shouldn&apos;t be this hard</h2>
+        <ul className="flex flex-col gap-2">
+          {PROBLEMS.map((p) => (
+            <li key={p.title} className="flex items-center gap-5 rounded-card bg-surface p-5">
+              <Illustration name={p.illustration} size={96} className="size-14 shrink-0 sm:size-16" />
+              <div>
+                <h3 className="font-headline text-lg font-bold text-ink">{p.title}</h3>
+                <p className="mt-1 leading-relaxed text-ink-muted">{p.body}</p>
+              </div>
             </li>
           ))}
         </ul>
@@ -119,15 +157,15 @@ export default function HomePage() {
 
       {/* How it works */}
       <section id="how-it-works" className="mx-auto max-w-6xl scroll-mt-28 px-6 pb-20">
-        <Reveal className="max-w-2xl">
+        <div className="max-w-2xl">
           <h2 className="font-headline text-3xl font-bold text-ink sm:text-4xl">How it works</h2>
           <p className="mt-3 text-ink-muted">One system, four views — each person sees exactly what their role needs.</p>
-        </Reveal>
+        </div>
         <div role="region" aria-label="EduFlow for each role" tabIndex={0} className="-mx-6 mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-4 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 md:pb-0">
-          {ROLES.map((r, i) => (
-            <Reveal key={r.title} delay={(i % 2) * 0.08} className="w-[85%] shrink-0 snap-center md:w-auto">
+          {ROLES.map((r) => (
+            <div key={r.title} className="w-[85%] shrink-0 snap-center md:w-auto">
               <RoleCard {...r} />
-            </Reveal>
+            </div>
           ))}
         </div>
       </section>
@@ -135,7 +173,7 @@ export default function HomePage() {
       {/* The review step */}
       <section className="mx-auto max-w-6xl px-6 pb-20">
         <div className="grid gap-10 rounded-hero bg-surface p-6 shadow-card sm:p-10 lg:grid-cols-2 lg:items-center">
-          <Reveal className="flex flex-col gap-5">
+          <div className="flex flex-col gap-5">
             <h2 className="font-headline text-3xl font-bold text-ink sm:text-4xl">Nothing reaches a family until it&apos;s been reviewed</h2>
             <ol className="flex flex-col gap-3">
               {[
@@ -156,10 +194,10 @@ export default function HomePage() {
               When an administrator approves the entry, they write the summary the family will see — so staff notes never leave the school.
               If something needs more detail, the administrator sends it back to the teacher with a note instead.
             </p>
-          </Reveal>
-          <Reveal delay={0.1}>
+          </div>
+          <div>
             <Screenshot src="/screenshots/admin-review.png" alt="The administrator's review panel with a parent-facing summary" />
-          </Reveal>
+          </div>
         </div>
       </section>
 
@@ -179,6 +217,27 @@ export default function HomePage() {
           <Link href="/security" className="mt-8 inline-flex items-center gap-2 font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">
             Read how EduFlow protects learner information <ArrowRight aria-hidden className="size-4" />
           </Link>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section aria-labelledby="faq-heading" className="mx-auto grid max-w-6xl gap-8 px-6 pt-20 lg:grid-cols-[1fr_1.6fr]">
+        <div className="space-y-3">
+          <h2 id="faq-heading" className="font-headline text-3xl font-bold text-ink sm:text-4xl">Questions schools ask</h2>
+          <p className="text-ink-muted">
+            More detail on our <Link href="/security" className="font-semibold text-ink underline underline-offset-2">security &amp; POPIA page</Link>.
+          </p>
+        </div>
+        <div className="flex flex-col gap-3">
+          {FAQ.map(({ q, a }) => (
+            <details key={q} className="group rounded-card bg-surface shadow-card">
+              <summary className="flex min-h-14 list-none items-center justify-between gap-4 px-5 py-4 font-semibold text-ink [&::-webkit-details-marker]:hidden">
+                {q}
+                <ChevronDown aria-hidden className="size-5 shrink-0 text-ink-muted transition-transform duration-200 group-open:rotate-180" />
+              </summary>
+              <p className="px-5 pb-5 leading-relaxed text-ink-muted">{a}</p>
+            </details>
+          ))}
         </div>
       </section>
 
