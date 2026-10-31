@@ -8,7 +8,7 @@ export default function WelcomeOnboarding() {
         <div className="flex items-center justify-between px-6 py-4 max-w-screen-xl mx-auto">
           <div className="flex items-center gap-3">
             <span className="material-symbols-outlined text-[#131b2e] text-2xl" style={{fontVariationSettings: "'FILL' 1"}}>school</span>
-            <span className="font-headline font-black text-slate-900 tracking-tighter text-lg">Saint Jude's Academy</span>
+            <span className="font-headline font-black text-slate-900 tracking-tighter text-lg">Saint Jude&apos;s Academy</span>
           </div>
           <div className="hidden md:block">
             <span className="text-[#54647a] font-label text-sm font-medium">Digital Campus Portal</span>
@@ -32,7 +32,7 @@ export default function WelcomeOnboarding() {
             Who is signing in today?
           </h1>
           <p className="text-lg text-[#54647a] leading-relaxed max-w-lg mx-auto font-medium">
-            Select your portal to connect, manage, and engage with the Saint Jude's Academy community.
+            Select your portal to connect, manage, and engage with the Saint Jude&apos;s Academy community.
           </p>
         </div>
 
@@ -75,7 +75,7 @@ export default function WelcomeOnboarding() {
                 </div>
                 
                 <h3 className="text-2xl font-headline font-bold text-slate-900 tracking-tight mb-4">I am a Parent</h3>
-                <p className="text-[#54647a] leading-relaxed font-body">Register with your Student Link Code to track your child's education, settle fees, and stay updated seamlessly.</p>
+                <p className="text-[#54647a] leading-relaxed font-body">Register with your Student Link Code to track your child&apos;s education, settle fees, and stay updated seamlessly.</p>
                 
                 <div className="mt-8 flex items-center gap-2 text-[#131b2e] font-bold group-hover:gap-4 transition-all uppercase tracking-wider text-sm">
                   <span>Sign Up / Access Portal</span>

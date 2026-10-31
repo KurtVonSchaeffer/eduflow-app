@@ -1,0 +1,15 @@
+import { defineConfig, devices } from "@playwright/test";
+
+export default defineConfig({
+  testDir: "tests/e2e",
+  workers: 1, // shared local DB
+  timeout: 60_000,
+  expect: { timeout: 30_000 }, // dev server compiles routes on first hit
+  use: { baseURL: "http://localhost:3100" },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: {
+    command: "npm run dev -- --port 3100",
+    url: "http://localhost:3100",
+    reuseExistingServer: true,
+  },
+});

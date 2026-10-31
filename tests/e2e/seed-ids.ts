@@ -1,0 +1,44 @@
+/**
+ * Fixed ids created by supabase/seed.sql (ruling R5). Keep in sync with the seed.
+ * All seed users sign in with email `<key>@stjude.test` and password `Password123!`.
+ */
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+export const SEED_PASSWORD = "Password123!";
+
+export const SEED = {
+  school: id(10),
+  users: {
+    superAdmin: id(1),
+    admin: id(2),
+    teacher: id(3),
+    teacher2: id(4),
+    parent: id(5),
+    parent2: id(6),
+  },
+  emails: {
+    superAdmin: "superadmin@stjude.test",
+    admin: "admin@stjude.test",
+    teacher: "teacher@stjude.test",
+    teacher2: "teacher2@stjude.test",
+    parent: "parent@stjude.test",
+    parent2: "parent2@stjude.test",
+  },
+  /** class1: teacher; class2: teacher2; class3: unassigned. */
+  classes: [id(11), id(12), id(13)] as const,
+  /** students[i] has admission number SJA-(i+1 padded to 3). 0-6 class1, 7-13 class2, 14-19 class3. */
+  students: Array.from({ length: 20 }, (_, i) => ({
+    id: id(21 + i),
+    admissionNumber: `SJA-${String(i + 1).padStart(3, "0")}`,
+    classId: i < 7 ? id(11) : i < 14 ? id(12) : id(13),
+  })),
+  /** `parent` guards students[0]; `parent2` guards students[7]. */
+  guardianships: { parent: id(21), parent2: id(28) },
+  incidents: {
+    draft: id(51), // students[0]
+    submitted: id(52), // students[1]
+    approved: id(53), // students[0], has parent_summary
+    rejected: id(54), // students[2], has review_note
+    withdrawn: id(55), // students[3]
+  },
+} as const;

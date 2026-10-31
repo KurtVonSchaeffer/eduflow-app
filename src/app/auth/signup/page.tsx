@@ -1,42 +1,32 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useAuth } from '@/hooks/useAuth';
+import React, { useActionState } from 'react';
 import Link from 'next/link';
+import { signUpParent } from '@/features/auth/actions';
 
 export default function SignupPage() {
-  const { signUp, loading, error } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [linkCode, setLinkCode] = useState('');
-  const [success, setSuccess] = useState(false);
+  const [state, formAction, loading] = useActionState(signUpParent, null);
+  const error = state && !state.ok ? state.error : null;
+  const fieldErrors = state && !state.ok ? state.fieldErrors : undefined;
+  const firstFieldError = fieldErrors ? Object.values(fieldErrors)[0]?.[0] : undefined;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const user = await signUp(email, password, fullName, linkCode);
-    if (user) {
-      setSuccess(true);
-    }
-  };
-
-  if (success) {
+  if (state?.ok) {
     return (
       <div className="min-h-screen bg-surface flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-surface-container-lowest p-10 rounded-xl shadow-lg border border-outline-variant/10 text-center animate-in fade-in duration-500">
           <div className="w-20 h-20 bg-primary-fixed rounded-full flex items-center justify-center mx-auto mb-6 text-on-primary-fixed">
             <span className="material-symbols-outlined text-4xl" style={{fontVariationSettings: "'FILL' 1"}}>check_circle</span>
           </div>
-          <h2 className="text-2xl font-headline font-bold text-on-surface mb-2 tracking-tight">Setup Complete!</h2>
+          <h2 className="text-2xl font-headline font-bold text-on-surface mb-2 tracking-tight">Check your email</h2>
           <p className="text-sm font-body text-on-surface-variant mb-8 leading-relaxed">
-            Your parent account has been successfully created and linked to your child. We've sent a confirmation to <span className="font-semibold text-primary">{email}</span>.
+            Your parent account has been created and linked to your child. We&apos;ve sent a confirmation link to <span className="font-semibold text-primary">{state.data.email}</span> &mdash; open it to activate your account, then sign in.
           </p>
-          <button 
-            onClick={() => window.location.href = '/auth/login'}
-            className="w-full bg-gradient-to-br from-black to-[#131b2e] text-white font-headline font-bold py-4 rounded-xl shadow-lg active:scale-[0.98] transition-transform duration-200"
+          <Link
+            href="/auth/login"
+            className="block w-full bg-gradient-to-br from-black to-[#131b2e] text-white font-headline font-bold py-4 rounded-xl shadow-lg active:scale-[0.98] transition-transform duration-200"
           >
-            Access Your Family Portal
-          </button>
+            Go to sign in
+          </Link>
         </div>
       </div>
     );
@@ -49,10 +39,10 @@ export default function SignupPage() {
         <div className="flex items-center justify-between px-6 py-4 max-w-screen-xl mx-auto">
           <div className="flex items-center gap-3">
             <span className="material-symbols-outlined text-primary-container">school</span>
-            <span className="font-headline font-black text-slate-900 tracking-tighter text-lg">Saint Jude's Academy</span>
+            <span className="font-headline font-black text-slate-900 tracking-tighter text-lg">Saint Jude&apos;s Academy</span>
           </div>
           <div className="hidden md:block">
-            <span className="text-on-secondary-container font-label text-sm font-medium">Admissions Office • 2024</span>
+            <span className="text-on-secondary-container font-label text-sm font-medium">Parent registration</span>
           </div>
         </div>
         <div className="bg-slate-200/20 h-[1px] w-full"></div>
@@ -76,13 +66,10 @@ export default function SignupPage() {
               </p>
             </div>
             <div className="z-10 mt-12">
-              <div className="flex -space-x-3 mb-4">
-                <img className="w-10 h-10 rounded-full border-2 border-primary-container object-cover" alt="Parent active" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDQ8u0nERkBwrChTxtn62Y1LR2a1drTAuFr_Make1Kiyq6v4ZotwjMxwnr9IJimUA7esp6u2QbeVUim5rO_r37LiP9r9BXhgHkz0YYGn-ejGX1OtjUe_wYoZx0Gt9LNmm3v6vyiE6HODXKfZd1T93N89y8uw5T1Imtdny3iSeA2GzPj1L4nVRvVa-AY3tnbli-r0l1qx8RwmhSCY0bFGIw6J2h4oOlso-hDfyPIZdyjmpxPn1M_xkFX4IB9DarD2Bp4I_a5bKJzDTA" />
-                <img className="w-10 h-10 rounded-full border-2 border-primary-container object-cover" alt="Parent active" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAhZlAU_gEC1OShQM349ZinBCBPk_GfNHfLqyFxV9Cu_nTRzltCwTmAIDQyPhAZQpToMQTkI9iS1oIj3jJu_ThMYj98ND8Sh96rq_44noMiUEipWfXKEHmee-daoig4yUGpXPzuznSQ2UsUqjkbcxG5znCA9X2i0oTTbSZ-zkbSuhVCFler0e_xoQj0oukqipZz_J-bhVO5KdDU0BCEojRO2kSuyVZXa4PyTQOv6xFrSezRfeCurlfw_ZDBrRPhdl9N9TcI56dhV_4" />
-                <img className="w-10 h-10 rounded-full border-2 border-primary-container object-cover" alt="Parent active" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDvY6veLSoEe1IcHfhxsOLPwMKXLUQ4moaOWL7328aQrcZf73CNqGOjJE19IVBzf0IrHtCCYADS49u0ioXeD_xVhws4CX8WMMA-v5u79Ei8WcrWgaS74B6OncBLKy45uRB_o1xLjG6P-32cj-JqvN3I-FDFunjgps4j6WxXuTBEeXyTd1hWYGEw_2kWWCRcr62YJJclnhSvD9KTsyj-TFt1ibuxrofSXdGRQHFr5y9fFujTp3Wq6G7yqO5a2kcAKbZr2jO7z5Y1YFg" />
-                <div className="w-10 h-10 rounded-full border-2 border-primary-container bg-[#505f76] flex items-center justify-center text-[10px] font-bold text-white tracking-widest">+4k</div>
-              </div>
-              <p className="text-xs text-[#7c839b] uppercase tracking-widest font-semibold">Verified Parents Active</p>
+              <p className="flex items-center gap-2 text-xs text-[#7c839b] font-semibold">
+                <span className="material-symbols-outlined text-base">lock</span>
+                Your link code connects you only to your own child.
+              </p>
             </div>
             {/* Abstract shape in background */}
             <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-white/5 rounded-full blur-3xl"></div>
@@ -95,17 +82,16 @@ export default function SignupPage() {
                 <h1 className="font-headline font-extrabold text-3xl text-on-surface tracking-tight mb-2">Join the Community</h1>
                 <p className="text-on-surface-variant font-body text-sm">Set up your secure parent account today.</p>
               </header>
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <form action={formAction} className="space-y-6">
                 <div className="grid grid-cols-1 gap-6">
                   {/* Full Name */}
                   <div className="group">
                     <label htmlFor="full_name" className="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider mb-2 transition-colors group-focus-within:text-black">Full Name</label>
                     <input 
                       id="full_name" 
+                      name="fullName"
                       type="text" 
                       required 
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
                       placeholder="E.g. Jonathan Edwards" 
                       className="w-full bg-[#f2f4f6] border-none rounded-lg px-4 py-3 text-on-surface placeholder:text-[#76777d]/50 focus:ring-1 focus:ring-black/20 focus:bg-white transition-all duration-200" 
                     />
@@ -116,10 +102,9 @@ export default function SignupPage() {
                     <label htmlFor="email" className="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider mb-2 transition-colors group-focus-within:text-black">Official Email</label>
                     <input 
                       id="email" 
+                      name="email"
                       type="email" 
                       required 
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
                       placeholder="name@example.com" 
                       className="w-full bg-[#f2f4f6] border-none rounded-lg px-4 py-3 text-on-surface placeholder:text-[#76777d]/50 focus:ring-1 focus:ring-black/20 focus:bg-white transition-all duration-200" 
                     />
@@ -131,10 +116,9 @@ export default function SignupPage() {
                     <div className="relative">
                       <input 
                         id="password" 
+                        name="password"
                         type="password" 
                         required 
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••" 
                         className="w-full bg-[#f2f4f6] border-none rounded-lg px-4 py-3 text-on-surface placeholder:text-[#76777d]/50 focus:ring-1 focus:ring-black/20 focus:bg-white transition-all duration-200" 
                       />
@@ -156,10 +140,9 @@ export default function SignupPage() {
                     </div>
                     <input 
                       id="link_code" 
+                      name="code"
                       type="text" 
                       required 
-                      value={linkCode}
-                      onChange={(e) => setLinkCode(e.target.value)}
                       placeholder="SJA-000-000" 
                       className="w-full bg-[#f2f4f6] border-none rounded-lg px-4 py-3 text-on-surface placeholder:text-[#76777d]/50 focus:ring-1 focus:ring-black/20 focus:bg-white transition-all duration-200 font-mono tracking-widest text-sm" 
                     />
@@ -167,8 +150,8 @@ export default function SignupPage() {
                 </div>
                 
                 {error && (
-                  <div className="p-4 mt-2 bg-[#ffdad6] text-[#93000a] text-xs font-bold rounded-lg animate-in fade-in duration-300">
-                    {error}
+                  <div role="alert" className="p-4 mt-2 bg-[#ffdad6] text-[#93000a] text-xs font-bold rounded-lg animate-in fade-in duration-300">
+                    {firstFieldError ?? error}
                   </div>
                 )}
 
