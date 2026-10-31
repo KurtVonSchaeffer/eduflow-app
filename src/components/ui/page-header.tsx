@@ -1,0 +1,16 @@
+import { ArrowLeft } from "lucide-react";
+import type { ReactNode } from "react";
+import { IconButton } from "./icon-button";
+
+export function PageHeader({ title, subtitle, backHref, actions }: { title: string; subtitle?: string; backHref?: string; actions?: ReactNode }) {
+  return (
+    <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+      {backHref && <IconButton href={backHref} label="Back" icon={ArrowLeft} />}
+      <div className="min-w-0 flex-1">
+        <h1 className="font-headline text-2xl font-bold break-words text-ink sm:text-3xl">{title}</h1>
+        {subtitle && <p className="mt-1 text-sm text-ink-muted">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </div>
+  );
+}

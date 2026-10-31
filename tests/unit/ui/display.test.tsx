@@ -37,9 +37,9 @@ test("AvatarStack shows overflow count", () => {
 });
 
 test("EmptyState shows title and action", () => {
-  render(<EmptyState illustration="folder" title="No learners yet" action={<a href="/admin/students/new">Add a learner</a>} />);
+  render(<EmptyState illustration="folder" title="No learners yet" action={<button type="button">Add a learner</button>} />);
   expect(screen.getByRole("heading", { name: "No learners yet" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Add a learner" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Add a learner" })).toBeInTheDocument();
 });
 
 test("StatCard with href is a link named by label and value", () => {
