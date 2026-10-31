@@ -1,14 +1,19 @@
-import { formatDate } from "@/lib/format";
-import Link from "next/link";
+import { ArrowLeft, CalendarDays } from "lucide-react";
 import { notFound } from "next/navigation";
+import { Chip } from "@/components/ui/chip";
+import { EmptyState } from "@/components/ui/empty-state";
+import { GradientCard } from "@/components/ui/gradient-card";
+import { IconButton } from "@/components/ui/icon-button";
 import { getChild, listChildUpdates } from "@/features/guardians/queries";
+import { formatDate } from "@/lib/format";
+import type { Tone } from "@/styles/tokens";
 
-const TYPE_LABEL: Record<string, string> = {
-  behavioural: "Behaviour",
-  academic: "Academic",
-  health: "Health",
-  positive: "Positive",
-  other: "Note",
+const TYPE: Record<string, { label: string; tone: Tone | "neutral" }> = {
+  behavioural: { label: "Behaviour", tone: "rose" },
+  academic: { label: "Academic", tone: "sky" },
+  health: { label: "Health", tone: "lavender" },
+  positive: { label: "Positive", tone: "mint" },
+  other: { label: "Note", tone: "neutral" },
 };
 
 export default async function ChildPage({ params }: { params: Promise<{ id: string }> }) {
@@ -17,31 +22,39 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
   if (!child) notFound();
   const updates = await listChildUpdates(child.id);
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      <Link href="/parent/dashboard" className="text-xs font-bold uppercase tracking-wider text-primary hover:underline">← Home</Link>
-      <header>
-        <h1 className="font-headline font-extrabold text-2xl text-on-surface tracking-tight">{child.firstName} {child.lastName}</h1>
-        <p className="text-sm text-on-surface-variant mt-1">
-          {child.className ?? "Class not assigned yet"}
-          {child.homeroomTeacher ? ` · Homeroom teacher: ${child.homeroomTeacher}` : ""}
-        </p>
-      </header>
-      <section className="space-y-3">
-        <h2 className="font-headline font-bold text-lg text-on-surface">Updates from school</h2>
+    <div className="flex flex-col gap-6">
+      <IconButton href="/parent/dashboard" label="Back" icon={ArrowLeft} />
+      <GradientCard
+        tone="peach"
+        titleAs="h1"
+        title={`${child.firstName} ${child.lastName}`}
+        illustration="book"
+        meta={<Chip tone="neutral" className="bg-surface/70 text-ink">{child.className ?? "Class not assigned yet"}</Chip>}
+      >
+        {child.homeroomTeacher && <p className="text-sm text-ink/80">Homeroom teacher: {child.homeroomTeacher}</p>}
+      </GradientCard>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="font-headline text-lg font-bold text-ink">Updates from school</h2>
         {updates.length === 0 ? (
-          <p className="text-sm text-on-surface-variant">No updates yet.</p>
+          <EmptyState illustration="chat" title="No updates yet" body="When the school shares an update about your child, it appears here." />
         ) : (
-          <ul className="space-y-3">
-            {updates.map((u) => (
-              <li key={u.id} className="bg-surface-container-lowest rounded-xl border border-outline-variant/10 p-5 space-y-1">
-                <p className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
-                  {TYPE_LABEL[u.type] ?? "Note"} · {formatDate(u.occurredAt)}
-                </p>
-                <p className="font-semibold text-on-surface">{u.title}</p>
-                <p className="whitespace-pre-wrap text-sm text-on-surface">{u.summary}</p>
-              </li>
-            ))}
-          </ul>
+          <ol className="relative flex flex-col gap-3 border-l-2 border-line pl-5">
+            {updates.map((u) => {
+              const t = TYPE[u.type] ?? TYPE.other;
+              return (
+                <li key={u.id} className="relative rounded-card bg-surface p-5 shadow-card">
+                  <span aria-hidden className="absolute top-6 -left-[27px] size-3 rounded-full bg-ink ring-4 ring-canvas" />
+                  <div className="flex flex-wrap gap-2">
+                    <Chip tone={t.tone}>{t.label}</Chip>
+                    <Chip icon={CalendarDays}>{formatDate(u.occurredAt)}</Chip>
+                  </div>
+                  <h3 className="mt-3 font-semibold text-ink">{u.title}</h3>
+                  <p className="mt-1 text-sm whitespace-pre-wrap text-ink">{u.summary}</p>
+                </li>
+              );
+            })}
+          </ol>
         )}
       </section>
     </div>
