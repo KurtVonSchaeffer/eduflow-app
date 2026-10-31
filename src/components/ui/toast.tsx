@@ -46,7 +46,7 @@ export function Toaster() {
           </RadixToast.Root>
         );
       })}
-      <RadixToast.Viewport className="fixed bottom-24 left-1/2 z-[60] flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 flex-col gap-2 outline-none md:bottom-6" />
+      <RadixToast.Viewport className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] left-1/2 z-[60] flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 flex-col gap-2 outline-none md:bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))]" />
     </RadixToast.Provider>
   );
 }

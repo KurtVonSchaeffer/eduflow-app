@@ -9,7 +9,7 @@ import { isActive, navIcons, type NavItem } from "./nav-types";
 export function BottomNav({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Primary" className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 md:hidden">
+    <nav aria-label="Primary" className="fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-40 flex justify-center px-4 md:hidden">
       <ul className="flex items-center gap-1 rounded-full bg-surface/95 p-1.5 shadow-float backdrop-blur">
         {items.map(({ label, href, icon, badge, exact }) => {
           const Icon = navIcons[icon];

@@ -2,7 +2,7 @@ import { cloneElement, useId, type ComponentProps, type ReactElement, type React
 import { cn } from "@/lib/cn";
 
 const control =
-  "w-full rounded-field bg-surface-muted px-4 text-[15px] text-ink placeholder:text-ink-muted/80 transition outline-none focus-visible:bg-surface focus-visible:ring-2 focus-visible:ring-ink aria-invalid:bg-danger-soft aria-invalid:ring-1 aria-invalid:ring-danger disabled:opacity-60";
+  "w-full rounded-field bg-surface-muted px-4 text-base text-ink placeholder:text-ink-muted/80 transition outline-none focus-visible:bg-surface focus-visible:ring-2 focus-visible:ring-ink aria-invalid:bg-danger-soft aria-invalid:ring-1 aria-invalid:ring-danger disabled:opacity-60";
 
 type ControlProps = { id?: string; "aria-describedby"?: string; "aria-invalid"?: boolean };
 

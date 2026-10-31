@@ -18,7 +18,7 @@ export function MobileShell({ nav, userName, roleLabel, children }: { nav: NavIt
         </div>
       </header>
       <NavRail items={nav} />
-      <main className="mx-auto w-full max-w-3xl px-4 pt-4 pb-32 md:pb-12 md:pl-28 lg:max-w-4xl">{children}</main>
+      <main className="mx-auto w-full max-w-3xl px-4 pt-4 pb-[calc(8rem+env(safe-area-inset-bottom,0px))] md:pb-12 md:pl-28 lg:max-w-4xl">{children}</main>
       <BottomNav items={nav} />
     </div>
   );

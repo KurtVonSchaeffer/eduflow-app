@@ -3,7 +3,7 @@
  * They match the kit (Field/Input/Button); prefer the kit components in new code.
  */
 export const fieldClass =
-  "w-full h-11 rounded-field bg-surface-muted px-4 text-[15px] text-ink placeholder:text-ink-muted/80 outline-none transition focus-visible:bg-surface focus-visible:ring-2 focus-visible:ring-ink [textarea&]:h-auto [textarea&]:py-3";
+  "w-full h-11 rounded-field bg-surface-muted px-4 text-base text-ink placeholder:text-ink-muted/80 outline-none transition focus-visible:bg-surface focus-visible:ring-2 focus-visible:ring-ink [textarea&]:h-auto [textarea&]:py-3";
 export const labelClass = "mb-1.5 block text-sm font-semibold text-ink";
 export const primaryButtonClass =
   "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-ink px-5 text-[15px] font-semibold text-white transition hover:bg-ink/90 active:scale-[0.98] disabled:opacity-50";

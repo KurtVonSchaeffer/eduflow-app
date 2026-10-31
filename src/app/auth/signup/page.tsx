@@ -48,7 +48,7 @@ export default function SignupPage() {
           <Input name="password" type="password" required autoComplete="new-password" placeholder="••••••••••" />
         </Field>
         <Field label="Learner link code" hint="Your school office gives each family a one-time code." error={fieldErrors?.code?.[0]}>
-          <Input name="code" required autoComplete="off" placeholder="ABC-123-456" className="font-mono tracking-widest" />
+          <Input name="code" required autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} enterKeyHint="done" placeholder="ABC-123-456" className="font-mono tracking-widest" />
         </Field>
         <FormError message={error} />
         <Button type="submit" fullWidth size="lg" loading={loading}>
