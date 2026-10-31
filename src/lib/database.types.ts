@@ -63,13 +63,13 @@ isOneToOne: false
                   ]
                 },"classes": {
                   Row: {
-                    "academic_year": string | null,"created_at": string,"homeroom_teacher_id": string | null,"id": string,"name": string,"school_id": string
+                    "academic_year": string | null,"created_at": string,"grade": number | null,"homeroom_teacher_id": string | null,"id": string,"name": string,"school_id": string
                   }
                   Insert: {
-                    "academic_year"?: string | null,"created_at"?: string,"homeroom_teacher_id"?: string | null,"id"?: string,"name": string,"school_id": string
+                    "academic_year"?: string | null,"created_at"?: string,"grade"?: number | null,"homeroom_teacher_id"?: string | null,"id"?: string,"name": string,"school_id": string
                   }
                   Update: {
-                    "academic_year"?: string | null,"created_at"?: string,"homeroom_teacher_id"?: string | null,"id"?: string,"name"?: string,"school_id"?: string
+                    "academic_year"?: string | null,"created_at"?: string,"grade"?: number | null,"homeroom_teacher_id"?: string | null,"id"?: string,"name"?: string,"school_id"?: string
                   }
                   Relationships: [
                     {
@@ -298,6 +298,9 @@ isOneToOne: false
                            },
 "guards_student":
 { Args: { "p_student": string }; Returns: boolean
+                           },
+"import_students":
+{ Args: { "payload": Json }; Returns: Json
                            },
 "is_privileged_session":
 { Args: Record<PropertyKey, never>; Returns: boolean
