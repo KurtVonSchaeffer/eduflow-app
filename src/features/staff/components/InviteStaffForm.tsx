@@ -4,8 +4,8 @@ import { useActionState } from "react";
 import { inviteStaff } from "@/features/staff/actions";
 
 const field =
-  "w-full bg-[#f2f4f6] border-none rounded-lg px-4 py-3 text-sm text-on-surface focus:ring-1 focus:ring-black/20 focus:bg-white";
-const label = "block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider mb-2";
+  "w-full bg-[#f2f4f6] border-none rounded-lg px-4 py-3 text-sm text-ink focus:ring-1 focus:ring-black/20 focus:bg-white";
+const label = "block text-[11px] font-semibold text-ink-muted uppercase tracking-wider mb-2";
 
 /** Invite a teacher or admin. `schoolId` is only sent by the super-admin school page; admins never send one. */
 export function InviteStaffForm({ schoolId, defaultRole = "teacher" }: { schoolId?: string; defaultRole?: "teacher" | "admin" }) {
@@ -13,8 +13,8 @@ export function InviteStaffForm({ schoolId, defaultRole = "teacher" }: { schoolI
   const error = state && !state.ok ? (state.fieldErrors ? Object.values(state.fieldErrors)[0]?.[0] : undefined) ?? state.error : null;
 
   return (
-    <form id="invite-staff" action={formAction} className="bg-surface-container-lowest rounded-xl border border-outline-variant/10 p-6 space-y-4">
-      <h2 className="font-headline font-bold text-lg text-on-surface">Invite staff</h2>
+    <form id="invite-staff" action={formAction} className="bg-surface-container-lowest rounded-xl border border-line p-6 space-y-4">
+      <h2 className="font-headline font-bold text-lg text-ink">Invite staff</h2>
       {schoolId && <input type="hidden" name="schoolId" value={schoolId} />}
       <div className="grid gap-4 md:grid-cols-3">
         <div>
@@ -33,8 +33,8 @@ export function InviteStaffForm({ schoolId, defaultRole = "teacher" }: { schoolI
           </select>
         </div>
       </div>
-      {error && <p role="alert" className="text-sm font-semibold text-[#93000a]">{error}</p>}
-      {state?.ok && <p role="status" className="text-sm font-semibold text-primary">Invitation sent to {state.data.email}.</p>}
+      {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
+      {state?.ok && <p role="status" className="text-sm font-semibold text-ink">Invitation sent to {state.data.email}.</p>}
       <button type="submit" disabled={pending} className="bg-gradient-to-br from-black to-[#131b2e] disabled:opacity-70 text-white font-headline font-bold py-3 px-6 rounded-xl">
         {pending ? "Sending…" : "Send invite"}
       </button>

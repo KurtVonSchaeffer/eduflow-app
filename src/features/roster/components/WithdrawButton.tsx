@@ -22,7 +22,7 @@ export function WithdrawButton({ studentId, status }: { studentId: string; statu
       >
         {withdraw ? "Withdraw student" : "Reinstate student"}
       </button>
-      {error && <span role="alert" className="text-xs font-semibold text-[#93000a]">{error}</span>}
+      {error && <span role="alert" className="text-xs font-semibold text-danger">{error}</span>}
     </span>
   );
 }

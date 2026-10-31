@@ -31,23 +31,23 @@ function DemoRequestItem({ r, when }: { r: DemoRequestRow; when: string }) {
     <li data-testid="demo-request" className={`${cardClass} space-y-3`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-headline font-bold text-on-surface">{r.school_name}</p>
-          <p className="text-sm text-on-surface-variant">
+          <p className="font-headline font-bold text-ink">{r.school_name}</p>
+          <p className="text-sm text-ink-muted">
             {r.full_name} · {r.role} · {LEARNER_BAND_LABEL[r.learner_band]} learners
           </p>
           <p className="text-sm">
-            <a href={`mailto:${r.email}`} className="text-primary hover:underline">{r.email}</a>
+            <a href={`mailto:${r.email}`} className="text-ink hover:underline">{r.email}</a>
             {r.phone ? ` · ${r.phone}` : ""}
           </p>
         </div>
         <div className="text-right space-y-1">
           <span className={`inline-block rounded-full px-3 py-1 text-xs font-bold ${STATUS_TONE[r.status]}`}>{STATUS_LABEL[r.status]}</span>
-          <p className="text-xs text-on-surface-variant">{when}</p>
+          <p className="text-xs text-ink-muted">{when}</p>
         </div>
       </div>
-      {r.message && <p className="whitespace-pre-wrap text-sm text-on-surface">{r.message}</p>}
+      {r.message && <p className="whitespace-pre-wrap text-sm text-ink">{r.message}</p>}
       <div className="space-y-2">
-        <label className="block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant" htmlFor={`note-${r.id}`}>
+        <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted" htmlFor={`note-${r.id}`}>
           Internal note
         </label>
         <textarea id={`note-${r.id}`} name="internalNote" rows={2} value={note} onChange={(e) => setNote(e.target.value)} className={fieldClass} />
@@ -64,14 +64,14 @@ function DemoRequestItem({ r, when }: { r: DemoRequestRow; when: string }) {
           <button className={linkButtonClass} disabled={pending} onClick={() => run({ status: "new" }, null)}>Reopen</button>
         )}
         <Link href={`/super-admin/dashboard?name=${encodeURIComponent(r.school_name)}`} className={linkButtonClass}>Create school</Link>
-        {message && <span role="status" className="text-xs font-semibold text-on-surface">{message}</span>}
+        {message && <span role="status" className="text-xs font-semibold text-ink">{message}</span>}
       </div>
     </li>
   );
 }
 
 export function DemoRequestTable({ requests, whenById }: { requests: DemoRequestRow[]; whenById: Record<string, string> }) {
-  if (requests.length === 0) return <p className="text-sm text-on-surface-variant">No demo requests yet.</p>;
+  if (requests.length === 0) return <p className="text-sm text-ink-muted">No demo requests yet.</p>;
   return (
     <ul className="space-y-4">
       {requests.map((r) => <DemoRequestItem key={r.id} r={r} when={whenById[r.id]} />)}

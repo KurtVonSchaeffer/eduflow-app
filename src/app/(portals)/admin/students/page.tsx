@@ -1,7 +1,12 @@
+import { Plus, Search } from "lucide-react";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Input } from "@/components/ui/field";
+import { FilterTabs } from "@/components/ui/filter-tabs";
+import { PageHeader } from "@/components/ui/page-header";
 import { StudentTable } from "@/features/roster/components/StudentTable";
 import { listStudents } from "@/features/roster/queries";
-import { fieldClass, primaryButtonClass } from "@/components/ui/form-styles";
 
 export default async function StudentsPage({
   searchParams,
@@ -11,33 +16,52 @@ export default async function StudentsPage({
   const { q, status: rawStatus } = await searchParams;
   const status = rawStatus === "withdrawn" ? "withdrawn" : "active";
   const students = await listStudents({ q, status });
-  const tab = (s: "active" | "withdrawn", label: string) => (
-    <Link
-      href={`/admin/students?status=${s}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
-      className={`text-xs font-bold uppercase tracking-wider px-3 py-2 rounded-lg ${status === s ? "bg-primary text-white" : "text-on-surface-variant"}`}
-    >
-      {label}
-    </Link>
+  const href = (s: "active" | "withdrawn") => `/admin/students?status=${s}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
+  const addButton = (
+    <Button asChild>
+      <Link href="/admin/students/new">
+        <Plus aria-hidden className="size-4" />
+        Add student
+      </Link>
+    </Button>
   );
+
+  const empty = q ? (
+    <EmptyState illustration="folder" title="No students match your search." />
+  ) : status === "withdrawn" ? (
+    <EmptyState illustration="folder" title="No withdrawn students." />
+  ) : (
+    <EmptyState
+      illustration="folder"
+      title="No learners yet"
+      body="Add your first learner to start linking parents."
+      action={
+        <Button asChild>
+          <Link href="/admin/students/new">Add a learner</Link>
+        </Button>
+      }
+    />
+  );
+
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
-      <header className="flex items-center justify-between">
-        <h1 className="font-headline font-extrabold text-2xl text-on-surface tracking-tight">Students</h1>
-        <Link href="/admin/students/new" className={primaryButtonClass}>Add student</Link>
-      </header>
-      <div className="flex flex-wrap items-center gap-3">
-        <form className="flex-1 min-w-64" action="/admin/students">
+    <div className="flex flex-col gap-5">
+      <PageHeader title="Students" actions={addButton} />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <form className="relative flex-1" action="/admin/students" role="search">
           <input type="hidden" name="status" value={status} />
-          <input name="q" defaultValue={q} placeholder="Search by name or admission number" aria-label="Search students" className={fieldClass} />
+          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-ink-muted" />
+          <Input name="q" defaultValue={q} placeholder="Search by name or admission number" aria-label="Search students" className="bg-surface pl-11 shadow-card" />
         </form>
-        {tab("active", "Active")}
-        {tab("withdrawn", "Withdrawn")}
+        <FilterTabs
+          label="Student status"
+          items={[
+            { href: href("active"), label: "Active", active: status === "active" },
+            { href: href("withdrawn"), label: "Withdrawn", active: status === "withdrawn" },
+          ]}
+        />
       </div>
-      <StudentTable
-        students={students}
-        emptyText={q ? "No students match your search." : status === "withdrawn" ? "No withdrawn students." : "No students yet. Add your first student."}
-      />
-      {students.length === 200 && <p className="text-xs text-on-surface-variant">Showing the first 200 — refine your search.</p>}
+      <StudentTable students={students} empty={empty} />
+      {students.length === 200 && <p className="text-xs text-ink-muted">Showing the first 200 — refine your search.</p>}
     </div>
   );
 }

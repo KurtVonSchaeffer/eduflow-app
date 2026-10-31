@@ -47,8 +47,8 @@ export function StudentForm({ classes, student }: { classes: ClassOption[]; stud
           </select>
         </div>
       </div>
-      {error && <p role="alert" className="text-sm font-semibold text-[#93000a]">{error}</p>}
-      {state?.ok && student && <p role="status" className="text-sm font-semibold text-primary">Saved.</p>}
+      {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
+      {state?.ok && student && <p role="status" className="text-sm font-semibold text-ink">Saved.</p>}
       <button type="submit" disabled={pending} className={primaryButtonClass}>
         {pending ? "Saving…" : "Save student"}
       </button>

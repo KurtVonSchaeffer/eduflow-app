@@ -40,13 +40,13 @@ export function LinkCodePanel({
 
   return (
     <section className={`${cardClass} space-y-3`}>
-      <h2 className="font-headline font-bold text-lg text-on-surface">Parent link code</h2>
+      <h2 className="font-headline font-bold text-lg text-ink">Parent link code</h2>
       {disabled ? (
-        <p className="text-sm text-on-surface-variant">Withdrawn students can&apos;t be linked to new parents.</p>
+        <p className="text-sm text-ink-muted">Withdrawn students can&apos;t be linked to new parents.</p>
       ) : code ? (
         <div className="space-y-2">
-          <p className="font-mono text-2xl tracking-widest text-on-surface" data-testid="link-code">{code}</p>
-          <p className="text-xs text-on-surface-variant">
+          <p className="font-mono text-2xl tracking-widest text-ink" data-testid="link-code">{code}</p>
+          <p className="text-xs text-ink-muted">
             Give this to the parent now — it won&apos;t be shown again. Parents can share one code until you regenerate it.
           </p>
           <button
@@ -58,14 +58,14 @@ export function LinkCodePanel({
           </button>
         </div>
       ) : active ? (
-        <p className="text-sm text-on-surface">
+        <p className="text-sm text-ink">
           Active code <span className="font-mono">•••• {active.last4}</span>
-          <span className="text-on-surface-variant"> · created {formatDate(active.createdAt)}</span>
+          <span className="text-ink-muted"> · created {formatDate(active.createdAt)}</span>
         </p>
       ) : (
-        <p className="text-sm text-on-surface-variant">No active code.</p>
+        <p className="text-sm text-ink-muted">No active code.</p>
       )}
-      {error && <p role="alert" className="text-sm font-semibold text-[#93000a]">{error}</p>}
+      {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
       {!disabled && (
         <div className="flex items-center gap-4">
           <button type="button" disabled={pending} onClick={generate} className={primaryButtonClass}>

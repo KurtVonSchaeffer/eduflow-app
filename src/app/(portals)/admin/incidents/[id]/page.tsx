@@ -1,36 +1,41 @@
-import { formatDate } from "@/lib/format";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PageHeader } from "@/components/ui/page-header";
 import { IncidentDetailView } from "@/features/incidents/components/IncidentDetailView";
 import { IncidentStatusBadge } from "@/features/incidents/components/IncidentStatusBadge";
 import { ReviewPanel } from "@/features/incidents/components/ReviewPanel";
 import { getIncident } from "@/features/incidents/queries";
+import { formatDate } from "@/lib/format";
+import { cn } from "@/lib/cn";
 
 export default async function AdminIncidentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const incident = await getIncident(id);
   if (!incident) notFound();
+  const reviewing = incident.status === "submitted";
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <Link href="/admin/incidents" className="text-xs font-bold uppercase tracking-wider text-primary hover:underline">← Incidents</Link>
-      <header className="space-y-2">
-        <IncidentStatusBadge status={incident.status} />
-        <h1 className="font-headline font-extrabold text-2xl text-on-surface tracking-tight">{incident.title}</h1>
-        <p className="text-sm text-on-surface-variant">
-          {incident.studentName}
-          {incident.reviewerName && incident.reviewed_at
-            ? ` · reviewed by ${incident.reviewerName} on ${formatDate(incident.reviewed_at)}`
-            : ""}
-        </p>
-      </header>
+    <div className="flex flex-col gap-4">
+      <div>
+        <PageHeader
+          title={incident.title}
+          subtitle={`${incident.studentName}${
+            incident.reviewerName && incident.reviewed_at ? ` · reviewed by ${incident.reviewerName} on ${formatDate(incident.reviewed_at)}` : ""
+          }`}
+          backHref="/admin/incidents"
+        />
+        <div className="-mt-3">
+          <IncidentStatusBadge status={incident.status} />
+        </div>
+      </div>
       {incident.status === "rejected" && incident.review_note && (
-        <section className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
-          <p className="text-xs font-bold uppercase tracking-wider text-red-800">Sent back with note</p>
-          <p className="mt-1 whitespace-pre-wrap">{incident.review_note}</p>
+        <section className="rounded-card bg-rose-from p-5">
+          <h2 className="text-xs font-bold tracking-wider text-rose-ink uppercase">Sent back with note</h2>
+          <p className="mt-1 text-sm whitespace-pre-wrap text-ink">{incident.review_note}</p>
         </section>
       )}
-      <IncidentDetailView incident={incident} />
-      <ReviewPanel id={incident.id} status={incident.status} title={incident.title} />
+      <div className={cn("grid gap-4", reviewing && "lg:grid-cols-2 lg:items-start")}>
+        <IncidentDetailView incident={incident} />
+        <ReviewPanel id={incident.id} status={incident.status} title={incident.title} />
+      </div>
     </div>
   );
 }

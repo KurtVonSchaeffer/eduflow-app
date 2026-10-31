@@ -13,12 +13,12 @@ export default async function SchoolDetailPage({ params }: { params: Promise<{ i
   const staff = await listStaff(school.id);
   return (
     <div className="max-w-5xl mx-auto px-6 py-10 space-y-8">
-      <Link href="/super-admin/dashboard" className="text-xs font-bold uppercase tracking-wider text-primary hover:underline">
+      <Link href="/super-admin/dashboard" className="text-xs font-bold uppercase tracking-wider text-ink hover:underline">
         ← All schools
       </Link>
       <header>
-        <h1 className="font-headline font-extrabold text-2xl text-on-surface tracking-tight">{school.name}</h1>
-        <p className="text-sm text-on-surface-variant mt-1">Link codes start with {school.link_code_prefix}.</p>
+        <h1 className="font-headline font-extrabold text-2xl text-ink tracking-tight">{school.name}</h1>
+        <p className="text-sm text-ink-muted mt-1">Link codes start with {school.link_code_prefix}.</p>
       </header>
       <InviteStaffForm schoolId={school.id} defaultRole="admin" />
       <StaffTable staff={staff} currentUserId={profile.id} canChangeStatus={false} />

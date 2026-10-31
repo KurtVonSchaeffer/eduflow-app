@@ -28,13 +28,13 @@ export function ClassStudentsEditor({
 
   return (
     <section className={`${cardClass} space-y-4`}>
-      <h2 className="font-headline font-bold text-lg text-on-surface">Students ({students.length})</h2>
-      <ul data-testid="class-students" className="divide-y divide-outline-variant/10">
-        {students.length === 0 && <li className="py-2 text-sm text-on-surface-variant">No students in this class yet.</li>}
+      <h2 className="font-headline font-bold text-lg text-ink">Students ({students.length})</h2>
+      <ul data-testid="class-students" className="divide-y divide-line">
+        {students.length === 0 && <li className="py-2 text-sm text-ink-muted">No students in this class yet.</li>}
         {students.map((s) => (
           <li key={s.id} className="flex items-center justify-between py-2 text-sm">
             <span>
-              {s.lastName}, {s.firstName} <span className="font-mono text-on-surface-variant">{s.admissionNumber}</span>
+              {s.lastName}, {s.firstName} <span className="font-mono text-ink-muted">{s.admissionNumber}</span>
             </span>
             <button className={linkButtonClass} disabled={pending} onClick={() => run(() => removeStudentFromClass(s.id))}>
               Remove
@@ -45,7 +45,7 @@ export function ClassStudentsEditor({
 
       {candidates.length > 0 && (
         <details open className="space-y-3">
-          <summary className="cursor-pointer text-sm font-semibold text-on-surface">Add students</summary>
+          <summary className="cursor-pointer text-sm font-semibold text-ink">Add students</summary>
           <ul className="max-h-72 overflow-y-auto space-y-1 pt-2">
             {candidates.map((s) => (
               <li key={s.id}>
@@ -75,7 +75,7 @@ export function ClassStudentsEditor({
           </button>
         </details>
       )}
-      {error && <p role="alert" className="text-sm font-semibold text-[#93000a]">{error}</p>}
+      {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
     </section>
   );
 }

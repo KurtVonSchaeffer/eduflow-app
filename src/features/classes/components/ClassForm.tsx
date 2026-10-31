@@ -11,7 +11,7 @@ export function ClassForm({ teachers, cls }: { teachers: TeacherOption[]; cls?: 
   const error = firstError(state);
   return (
     <form action={formAction} className={`${cardClass} space-y-4`}>
-      {!cls && <h2 className="font-headline font-bold text-lg text-on-surface">New class</h2>}
+      {!cls && <h2 className="font-headline font-bold text-lg text-ink">New class</h2>}
       <div className="grid gap-4 md:grid-cols-3">
         <div>
           <label htmlFor="class-name" className={labelClass}>Name</label>
@@ -31,8 +31,8 @@ export function ClassForm({ teachers, cls }: { teachers: TeacherOption[]; cls?: 
           </select>
         </div>
       </div>
-      {error && <p role="alert" className="text-sm font-semibold text-[#93000a]">{error}</p>}
-      {state?.ok && <p role="status" className="text-sm font-semibold text-primary">{cls ? "Saved." : "Class created."}</p>}
+      {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
+      {state?.ok && <p role="status" className="text-sm font-semibold text-ink">{cls ? "Saved." : "Class created."}</p>}
       <button type="submit" disabled={pending} className={primaryButtonClass}>
         {pending ? "Saving…" : cls ? "Save class" : "Create class"}
       </button>

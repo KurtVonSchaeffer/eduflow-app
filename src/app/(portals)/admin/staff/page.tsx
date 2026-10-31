@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { PageHeader } from "@/components/ui/page-header";
 import { InviteStaffForm } from "@/features/staff/components/InviteStaffForm";
 import { StaffTable } from "@/features/staff/components/StaffTable";
 import { listStaff } from "@/features/staff/queries";
@@ -9,8 +10,8 @@ export default async function AdminStaffPage() {
   if (!profile?.school_id) redirect("/auth/login?error=inactive");
   const staff = await listStaff(profile.school_id);
   return (
-    <div className="max-w-6xl mx-auto space-y-8">
-      <h1 className="font-headline font-extrabold text-2xl text-on-surface tracking-tight">Staff</h1>
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Staff" subtitle="Staff accounts are invitation-only." />
       <InviteStaffForm />
       <StaffTable staff={staff} currentUserId={profile.id} canChangeStatus />
     </div>

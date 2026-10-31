@@ -7,7 +7,7 @@ import type { Profile } from "@/lib/roles";
 
 const STATUS_LABEL: Record<Profile["status"], string> = { invited: "Invited", active: "Active", deactivated: "Deactivated" };
 const ROLE_LABEL: Record<Profile["role"], string> = { super_admin: "Super admin", admin: "Administrator", teacher: "Teacher", parent: "Parent" };
-const btn = "text-xs font-bold uppercase tracking-wider text-primary hover:underline disabled:opacity-50";
+const btn = "text-xs font-bold uppercase tracking-wider text-ink hover:underline disabled:opacity-50";
 
 export function StaffTable({
   staff,
@@ -29,13 +29,13 @@ export function StaffTable({
     });
   }
 
-  if (staff.length === 0) return <p className="text-sm text-on-surface-variant">No staff yet. Invite your first teacher above.</p>;
+  if (staff.length === 0) return <p className="text-sm text-ink-muted">No staff yet. Invite your first teacher above.</p>;
 
   return (
     <div className="space-y-3">
-      {message && <p role="status" className="text-sm font-semibold text-on-surface">{message}</p>}
+      {message && <p role="status" className="text-sm font-semibold text-ink">{message}</p>}
       <table className="w-full text-sm bg-surface-container-lowest rounded-xl overflow-hidden">
-        <thead className="text-left text-[11px] uppercase tracking-wider text-on-surface-variant">
+        <thead className="text-left text-[11px] uppercase tracking-wider text-ink-muted">
           <tr>
             <th className="p-3">Name</th>
             <th className="p-3">Email</th>
@@ -44,11 +44,11 @@ export function StaffTable({
             <th className="p-3"><span className="sr-only">Actions</span></th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-outline-variant/10">
+        <tbody className="divide-y divide-line">
           {staff.map((p) => (
             <tr key={p.id}>
-              <td className="p-3 font-medium text-on-surface">{p.full_name}</td>
-              <td className="p-3 text-on-surface-variant">{p.email}</td>
+              <td className="p-3 font-medium text-ink">{p.full_name}</td>
+              <td className="p-3 text-ink-muted">{p.email}</td>
               <td className="p-3">{ROLE_LABEL[p.role]}</td>
               <td className="p-3">{STATUS_LABEL[p.status]}</td>
               <td className="p-3 space-x-4 text-right whitespace-nowrap">

@@ -12,8 +12,8 @@ export function DemoRequestForm() {
   if (state?.ok) {
     return (
       <div className={`${cardClass} text-center space-y-2`} role="status">
-        <span className="material-symbols-outlined text-4xl text-primary">check_circle</span>
-        <p className="font-headline text-lg font-bold text-on-surface">Thanks — we&apos;ll be in touch within two working days.</p>
+        <span className="material-symbols-outlined text-4xl text-ink">check_circle</span>
+        <p className="font-headline text-lg font-bold text-ink">Thanks — we&apos;ll be in touch within two working days.</p>
       </div>
     );
   }
@@ -25,7 +25,7 @@ export function DemoRequestForm() {
     fieldError(name) ? { "aria-invalid": true as const, "aria-describedby": `${name}-error` } : {};
   const err = (name: string) => {
     const e = fieldError(name);
-    return e ? <p id={`${name}-error`} className="mt-1 text-xs font-semibold text-[#93000a]">{e}</p> : null;
+    return e ? <p id={`${name}-error`} className="mt-1 text-xs font-semibold text-danger">{e}</p> : null;
   };
 
   // Submitting through onSubmit (instead of <form action>) stops React resetting the fields when the
@@ -90,17 +90,17 @@ export function DemoRequestForm() {
       </div>
 
       <div>
-        <label className="flex items-start gap-3 text-sm text-on-surface">
+        <label className="flex items-start gap-3 text-sm text-ink">
           <input type="checkbox" name="consent" className="mt-1" {...a11y("consent")} />
           <span>
             I agree that EduFlow may use these details to contact me about a demo, as described in the{" "}
-            <Link href="/privacy" className="font-semibold text-primary hover:underline">privacy policy</Link>.
+            <Link href="/privacy" className="font-semibold text-ink hover:underline">privacy policy</Link>.
           </span>
         </label>
         {err("consent")}
       </div>
 
-      <p role="alert" className="text-sm font-semibold text-[#93000a] empty:hidden">{formError}</p>
+      <p role="alert" className="text-sm font-semibold text-danger empty:hidden">{formError}</p>
       <button type="submit" disabled={pending} className={`${primaryButtonClass} w-full`}>
         {pending ? "Sending…" : "Request a demo"}
       </button>
