@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { sendIncidentAlerts } from "@/features/notifications/send-incident-alerts";
 import { fail, fromDbError, fromZodError, isActionFailure, ok, type ActionResult } from "@/lib/action-result";
 import { requireActionRole } from "@/lib/auth";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -117,7 +119,10 @@ async function review(id: string, patch: { status: "approved" | "rejected" | "wi
 export async function approveIncident(id: string, _prev: ActionResult<null> | null, form: FormData): Promise<ActionResult<null>> {
   const parsed = approveSchema.safeParse({ parentSummary: form.get("parentSummary") });
   if (!parsed.success) return fromZodError(parsed.error);
-  return review(id, { status: "approved", parent_summary: parsed.data.parentSummary });
+  const result = await review(id, { status: "approved", parent_summary: parsed.data.parentSummary });
+  // The approval has committed; email parents once the response is sent.
+  if (result.ok) after(() => sendIncidentAlerts(id));
+  return result;
 }
 
 export async function rejectIncident(id: string, _prev: ActionResult<null> | null, form: FormData): Promise<ActionResult<null>> {
