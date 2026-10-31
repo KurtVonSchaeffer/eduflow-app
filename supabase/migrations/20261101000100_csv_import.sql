@@ -72,7 +72,7 @@ begin
       if r.dob !~ '^\d{4}-\d{2}-\d{2}$' then
         raise exception 'row %: date of birth must be YYYY-MM-DD', r.n using errcode = '22023';
       end if;
-      if r.dob::date > pg_catalog.current_date then  -- an impossible date raises 22008 here
+      if r.dob::date > current_date then  -- an impossible date raises 22008 here
         raise exception 'row %: date of birth is in the future', r.n using errcode = '22023';
       end if;
     end if;

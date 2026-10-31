@@ -1,6 +1,6 @@
 -- Bulk learner CSV import (feature 1): classes.grade and import_students(payload).
 begin;
-select plan(30);
+select plan(31);
 
 select tests.create_school('Alpha', 'SJA') as sa \gset
 select tests.create_school('Beta', 'BET') as sb \gset
@@ -146,7 +146,9 @@ select is((select count(*)::int from audit_log where action = 'students.imported
 -- Another school's admin only ever writes to their own school
 -- ---------------------------------------------------------------------------
 select tests.authenticate_as(:'admin_b');
-select public.import_students('[{"admission_number":"A-001","first_name":"Other","last_name":"School","class_name":"Grade 5A","grade":5}]');
+select lives_ok(
+  $$ select public.import_students('[{"admission_number":"A-001","first_name":"Other","last_name":"School","class_name":"Grade 5A","grade":5}]') $$,
+  'another school''s admin imports into their own school');
 select tests.clear_authentication();
 
 select results_eq(
