@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PageHeader } from "@/components/ui/page-header";
 import { IncidentDetailView } from "@/features/incidents/components/IncidentDetailView";
 import { IncidentForm } from "@/features/incidents/components/IncidentForm";
 import { IncidentStatusBadge } from "@/features/incidents/components/IncidentStatusBadge";
@@ -14,17 +14,17 @@ export default async function TeacherIncidentPage({ params }: { params: Promise<
   const mine = incident.reported_by === profile.id;
   const editable = mine && incident.status === "draft";
   return (
-    <div className="max-w-3xl mx-auto px-6 py-8 space-y-6">
-      <Link href="/teacher/incidents" className="text-xs font-bold uppercase tracking-wider text-primary hover:underline">← Incidents</Link>
-      <header className="space-y-2">
-        <IncidentStatusBadge status={incident.status} />
-        <h1 className="font-headline font-extrabold text-2xl text-on-surface tracking-tight">{incident.title}</h1>
-        <p className="text-sm text-on-surface-variant">{incident.studentName}</p>
-      </header>
+    <div className="flex flex-col gap-4">
+      <div>
+        <PageHeader title={incident.title} subtitle={incident.studentName} backHref="/teacher/incidents" />
+        <div className="-mt-3">
+          <IncidentStatusBadge status={incident.status} />
+        </div>
+      </div>
       {incident.status === "rejected" && incident.review_note && (
-        <section className="rounded-xl border border-red-200 bg-red-50 p-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-red-800">Administrator&apos;s note</p>
-          <p className="mt-1 whitespace-pre-wrap text-sm text-red-900">{incident.review_note}</p>
+        <section className="rounded-card bg-rose-from p-5">
+          <h2 className="text-xs font-bold tracking-wider text-rose-ink uppercase">Administrator&apos;s note</h2>
+          <p className="mt-1 text-sm whitespace-pre-wrap text-ink">{incident.review_note}</p>
         </section>
       )}
       {editable ? <IncidentForm incident={incident} /> : <IncidentDetailView incident={incident} />}

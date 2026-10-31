@@ -1,22 +1,28 @@
-import { formatDateTime } from "@/lib/format";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/empty-state";
 import type { IncidentRow } from "@/features/incidents/queries";
+import { formatDateTime } from "@/lib/format";
 import { IncidentStatusBadge } from "./IncidentStatusBadge";
 
 export function IncidentList({ incidents, hrefBase, emptyText }: { incidents: IncidentRow[]; hrefBase: string; emptyText: string }) {
-  if (incidents.length === 0) return <p className="text-sm text-on-surface-variant">{emptyText}</p>;
+  if (incidents.length === 0) return <EmptyState illustration="clipboard" title={emptyText} />;
   return (
-    <ul className="divide-y divide-outline-variant/10 bg-surface-container-lowest rounded-xl border border-outline-variant/10">
+    <ul className="flex flex-col gap-3">
       {incidents.map((i) => (
         <li key={i.id}>
-          <Link href={`${hrefBase}/${i.id}`} className="flex items-center justify-between gap-4 p-4 hover:bg-surface-container-low">
-            <div className="min-w-0">
-              <p className="font-semibold text-on-surface truncate">{i.title}</p>
-              <p className="text-xs text-on-surface-variant">
+          <Link
+            href={`${hrefBase}/${i.id}`}
+            className="flex items-center gap-4 rounded-card bg-surface p-4 shadow-card transition hover:-translate-y-0.5 sm:p-5"
+          >
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold text-ink" title={i.title}>{i.title}</p>
+              <p className="mt-0.5 truncate text-xs text-ink-muted">
                 {i.studentName} · {formatDateTime(i.occurred_at)}
               </p>
             </div>
             <IncidentStatusBadge status={i.status} />
+            <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-muted" />
           </Link>
         </li>
       ))}

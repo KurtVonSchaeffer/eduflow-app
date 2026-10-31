@@ -1,49 +1,94 @@
+import { ChevronRight, NotebookPen, Users } from "lucide-react";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { GradientCard } from "@/components/ui/gradient-card";
 import { listMyClasses } from "@/features/classes/queries";
 import { IncidentList } from "@/features/incidents/components/IncidentList";
 import { listTeacherIncidents } from "@/features/incidents/queries";
-import { getProfile } from "@/lib/auth";
-import { primaryButtonClass } from "@/components/ui/form-styles";
 
 export default async function TeacherDashboard() {
-  const [profile, classes, incidents, rejected] = await Promise.all([
-    getProfile(),
+  const [classes, incidents, rejected] = await Promise.all([
     listMyClasses(),
     listTeacherIncidents("all"),
     listTeacherIncidents("rejected"),
   ]);
+
   return (
-    <div className="max-w-4xl mx-auto px-6 py-8 space-y-8">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-headline font-extrabold text-2xl text-on-surface tracking-tight">
-          Good day{profile ? `, ${profile.full_name.split(" ")[0]}` : ""}
-        </h1>
-        <Link href="/teacher/incidents/new" className={primaryButtonClass}>Log incident</Link>
-      </header>
-      {rejected.length > 0 && (
-        <Link href="/teacher/incidents?status=rejected" className="block rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-900">
-          {rejected.length} {rejected.length === 1 ? "incident needs" : "incidents need"} changes requested by an administrator →
-        </Link>
+    <div className="flex flex-col gap-8">
+      <h1 className="sr-only">Teacher dashboard</h1>
+      {rejected.length > 0 ? (
+        <GradientCard
+          tone="rose"
+          eyebrow="Needs your attention"
+          title={`${rejected.length} ${rejected.length === 1 ? "entry" : "entries"} sent back for changes`}
+          illustration="bell"
+          action={
+            <Button asChild size="sm">
+              <Link href="/teacher/incidents?status=rejected">Review changes</Link>
+            </Button>
+          }
+        />
+      ) : (
+        <GradientCard
+          tone="mint"
+          eyebrow="Today"
+          title="All caught up"
+          illustration="check"
+          action={
+            classes.length > 0 && (
+              <Button asChild size="sm">
+                <Link href="/teacher/incidents/new">
+                  <NotebookPen aria-hidden className="size-4" />
+                  Log an observation
+                </Link>
+              </Button>
+            )
+          }
+        />
       )}
-      <section className="space-y-3">
-        <h2 className="font-headline font-bold text-lg text-on-surface">My classes</h2>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="font-headline text-lg font-bold text-ink">My classes</h2>
         {classes.length === 0 ? (
-          <p className="text-sm text-on-surface-variant">You haven&apos;t been assigned to a class yet.</p>
+          <EmptyState illustration="folder" title="No classes yet" body="Ask your school office to add you to a class." />
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid gap-3 sm:grid-cols-2">
             {classes.map((c) => (
-              <Link key={c.id} href={`/teacher/classes/${c.id}`} className="bg-surface-container-lowest rounded-xl border border-outline-variant/10 p-5 hover:bg-surface-container-low">
-                <p className="font-semibold text-on-surface">{c.name}</p>
-                <p className="text-xs text-on-surface-variant">{c.studentCount} students</p>
-              </Link>
+              <li key={c.id}>
+                <Link href={`/teacher/classes/${c.id}`} className="flex items-center gap-4 rounded-card bg-surface p-5 shadow-card transition hover:-translate-y-0.5">
+                  <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-lavender-from text-lavender-ink">
+                    <Users aria-hidden className="size-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-ink">{c.name}</span>
+                    <span className="text-xs text-ink-muted">{c.studentCount} students</span>
+                  </span>
+                  <ChevronRight aria-hidden className="size-4 text-ink-muted" />
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </section>
-      <section className="space-y-3">
-        <h2 className="font-headline font-bold text-lg text-on-surface">My recent incidents</h2>
-        <IncidentList incidents={incidents.slice(0, 5)} hrefBase="/teacher/incidents" emptyText="You haven't logged any incidents yet." />
-      </section>
+
+      {classes.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-headline text-lg font-bold text-ink">My recent incidents</h2>
+            <div className="flex gap-2">
+              <Button asChild variant="ghost" size="sm">
+                <Link href="/teacher/incidents">See all</Link>
+              </Button>
+              <Button asChild variant="soft" size="sm">
+                <Link href="/teacher/incidents/new">Log incident</Link>
+              </Button>
+            </div>
+          </div>
+          <IncidentList incidents={incidents.slice(0, 5)} hrefBase="/teacher/incidents" emptyText="You haven't logged any incidents yet." />
+        </section>
+      )}
+
     </div>
   );
 }

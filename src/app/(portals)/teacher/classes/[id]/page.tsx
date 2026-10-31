@@ -1,5 +1,9 @@
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Avatar } from "@/components/ui/avatar";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { getClassWithStudents } from "@/features/classes/queries";
 
 export default async function TeacherClassPage({ params }: { params: Promise<{ id: string }> }) {
@@ -7,18 +11,19 @@ export default async function TeacherClassPage({ params }: { params: Promise<{ i
   const cls = await getClassWithStudents(id); // RLS: only classes this teacher teaches
   if (!cls) notFound();
   return (
-    <div className="max-w-3xl mx-auto px-6 py-8 space-y-6">
-      <Link href="/teacher/classes" className="text-xs font-bold uppercase tracking-wider text-primary hover:underline">← My classes</Link>
-      <h1 className="font-headline font-extrabold text-2xl text-on-surface tracking-tight">{cls.name}</h1>
+    <div>
+      <PageHeader title={cls.name} subtitle={`${cls.students.length} students`} backHref="/teacher/classes" />
       {cls.students.length === 0 ? (
-        <p className="text-sm text-on-surface-variant">No students in this class yet.</p>
+        <EmptyState illustration="folder" title="No students in this class yet." />
       ) : (
-        <ul className="divide-y divide-outline-variant/10 bg-surface-container-lowest rounded-xl border border-outline-variant/10">
+        <ul className="flex flex-col gap-2">
           {cls.students.map((s) => (
             <li key={s.id}>
-              <Link href={`/teacher/students/${s.id}`} className="flex items-center justify-between p-4 hover:bg-surface-container-low">
-                <span className="font-medium text-on-surface">{s.lastName}, {s.firstName}</span>
-                <span className="font-mono text-xs text-on-surface-variant">{s.admissionNumber}</span>
+              <Link href={`/teacher/students/${s.id}`} className="flex items-center gap-3 rounded-card bg-surface p-3 pr-4 shadow-card transition hover:-translate-y-0.5">
+                <Avatar name={`${s.firstName} ${s.lastName}`} tone="peach" />
+                <span className="min-w-0 flex-1 truncate font-medium text-ink">{s.lastName}, {s.firstName}</span>
+                <span className="font-mono text-xs text-ink-muted">{s.admissionNumber}</span>
+                <ChevronRight aria-hidden className="size-4 text-ink-muted" />
               </Link>
             </li>
           ))}

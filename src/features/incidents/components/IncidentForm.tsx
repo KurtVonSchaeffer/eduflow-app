@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { createIncident, updateIncident } from "@/features/incidents/actions";
 import type { Incident } from "@/features/incidents/queries";
 import { INCIDENT_SEVERITIES, INCIDENT_TYPES } from "@/features/incidents/schemas";
-import { cardClass, fieldClass, firstError, labelClass, primaryButtonClass } from "@/components/ui/form-styles";
+import { Button } from "@/components/ui/button";
+import { Field, FormError, Input, Select, Textarea } from "@/components/ui/field";
 
 type StudentOption = { id: string; firstName: string; lastName: string; admissionNumber: string };
 
@@ -45,53 +46,74 @@ export function IncidentForm({ students, incident }: { students?: StudentOption[
     if (state?.ok && !incident) router.push(`/teacher/incidents/${state.data.id}`);
   }, [state, incident, router]);
 
-  const error = firstError(state);
+  const fe = state && !state.ok ? state.fieldErrors : undefined;
+  // Errors for fields shown inline stay there; anything else goes in the form-level alert.
+  const inline = ["studentId", "occurredAt", "title", "description"];
+  const stray = fe && Object.entries(fe).find(([k]) => !inline.includes(k))?.[1]?.[0];
+  const formError = state && !state.ok ? (stray ?? (fe ? undefined : state.error)) : undefined;
   return (
-    <form action={formAction} className={`${cardClass} space-y-4`}>
-      {students && (
-        <div>
-          <label htmlFor="studentId" className={labelClass}>Student</label>
-          <select id="studentId" name="studentId" required defaultValue="" className={fieldClass}>
-            <option value="" disabled>Choose a student</option>
-            {students.map((s) => (
-              <option key={s.id} value={s.id}>{s.lastName}, {s.firstName} ({s.admissionNumber})</option>
-            ))}
-          </select>
+    <form action={formAction} className="flex flex-col gap-4">
+      <Step n={1} title="Learner and type">
+        {students && (
+          <Field label="Learner" error={fe?.studentId?.[0]}>
+            <Select name="studentId" required defaultValue="">
+              <option value="" disabled>Choose a learner</option>
+              {students.map((s) => (
+                <option key={s.id} value={s.id}>{s.lastName}, {s.firstName} ({s.admissionNumber})</option>
+              ))}
+            </Select>
+          </Field>
+        )}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Type">
+            <Select name="type" defaultValue={incident?.type ?? "behavioural"}>
+              {INCIDENT_TYPES.map((t) => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}
+            </Select>
+          </Field>
+          <Field label="Severity">
+            <Select name="severity" defaultValue={incident?.severity ?? "low"}>
+              {INCIDENT_SEVERITIES.map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}
+            </Select>
+          </Field>
         </div>
+        <Field label="When" error={fe?.occurredAt?.[0]}>
+          <Input id="occurredLocal" type="datetime-local" required value={local} onChange={(e) => setLocal(e.target.value)} />
+        </Field>
+        <input type="hidden" name="occurredAt" value={occurredAt} />
+      </Step>
+
+      <Step n={2} title="Details">
+        <Field label="Title" hint="Parents see this if an administrator approves the entry." error={fe?.title?.[0]}>
+          <Input name="title" required defaultValue={incident?.title} />
+        </Field>
+        <Field
+          label="What happened (staff only)"
+          hint="Parents never see this text. An administrator writes the parent-facing summary when approving."
+          error={fe?.description?.[0]}
+        >
+          <Textarea name="description" required rows={6} defaultValue={incident?.description} />
+        </Field>
+      </Step>
+
+      <FormError message={formError} />
+      {state?.ok && incident && (
+        <p role="status" className="rounded-field bg-success-soft px-4 py-3 text-sm font-medium text-success">Saved.</p>
       )}
-      <div className="grid gap-4 md:grid-cols-3">
-        <div>
-          <label htmlFor="type" className={labelClass}>Type</label>
-          <select id="type" name="type" defaultValue={incident?.type ?? "behavioural"} className={fieldClass}>
-            {INCIDENT_TYPES.map((t) => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="severity" className={labelClass}>Severity</label>
-          <select id="severity" name="severity" defaultValue={incident?.severity ?? "low"} className={fieldClass}>
-            {INCIDENT_SEVERITIES.map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="occurredLocal" className={labelClass}>When</label>
-          <input id="occurredLocal" type="datetime-local" required value={local} onChange={(e) => setLocal(e.target.value)} className={fieldClass} />
-          <input type="hidden" name="occurredAt" value={occurredAt} />
-        </div>
-      </div>
-      <div>
-        <label htmlFor="title" className={labelClass}>Title (parents see this if the incident is approved)</label>
-        <input id="title" name="title" required defaultValue={incident?.title} className={fieldClass} />
-      </div>
-      <div>
-        <label htmlFor="description" className={labelClass}>What happened (staff only)</label>
-        <textarea id="description" name="description" required rows={6} defaultValue={incident?.description} className={fieldClass} />
-        <p className="mt-1 text-xs text-on-surface-variant">Parents never see this text. An administrator writes the parent-facing summary when approving.</p>
-      </div>
-      {error && <p role="alert" className="text-sm font-semibold text-[#93000a]">{error}</p>}
-      {state?.ok && incident && <p role="status" className="text-sm font-semibold text-primary">Saved.</p>}
-      <button type="submit" disabled={pending} className={primaryButtonClass}>
-        {pending ? "Saving…" : incident ? "Save changes" : "Save draft"}
-      </button>
+      <Button type="submit" size="lg" loading={pending} className="self-start">
+        {incident ? "Save changes" : "Save draft"}
+      </Button>
     </form>
+  );
+}
+
+function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-card sm:p-6">
+      <h2 className="flex items-center gap-3 font-headline text-lg font-bold text-ink">
+        <span aria-hidden className="inline-flex size-8 items-center justify-center rounded-full bg-ink text-sm text-white">{n}</span>
+        {title}
+      </h2>
+      {children}
+    </section>
   );
 }

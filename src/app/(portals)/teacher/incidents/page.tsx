@@ -1,7 +1,10 @@
+import { Plus } from "lucide-react";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { IncidentList } from "@/features/incidents/components/IncidentList";
 import { listTeacherIncidents, type IncidentStatus } from "@/features/incidents/queries";
-import { primaryButtonClass } from "@/components/ui/form-styles";
+import { cn } from "@/lib/cn";
 
 const FILTERS: Array<{ key: IncidentStatus | "all"; label: string }> = [
   { key: "all", label: "All" },
@@ -16,21 +19,35 @@ export default async function TeacherIncidentsPage({ searchParams }: { searchPar
   const filter = FILTERS.find((f) => f.key === status)?.key ?? "all";
   const incidents = await listTeacherIncidents(filter);
   return (
-    <div className="max-w-3xl mx-auto px-6 py-8 space-y-6">
-      <header className="flex items-center justify-between">
-        <h1 className="font-headline font-extrabold text-2xl text-on-surface tracking-tight">Incidents</h1>
-        <Link href="/teacher/incidents/new" className={primaryButtonClass}>Log incident</Link>
-      </header>
-      <nav className="flex flex-wrap gap-2">
-        {FILTERS.map((f) => (
-          <Link
-            key={f.key}
-            href={f.key === "all" ? "/teacher/incidents" : `/teacher/incidents?status=${f.key}`}
-            className={`text-xs font-bold uppercase tracking-wider px-3 py-2 rounded-lg ${filter === f.key ? "bg-primary text-white" : "text-on-surface-variant"}`}
-          >
-            {f.label}
-          </Link>
-        ))}
+    <div>
+      <PageHeader
+        title="Incidents"
+        actions={
+          <Button asChild size="sm">
+            <Link href="/teacher/incidents/new">
+              <Plus aria-hidden className="size-4" />
+              Log incident
+            </Link>
+          </Button>
+        }
+      />
+      <nav aria-label="Filter incidents" className="-mx-4 mb-5 overflow-x-auto px-4">
+        <ul className="flex w-max gap-2">
+          {FILTERS.map((f) => (
+            <li key={f.key}>
+              <Link
+                href={f.key === "all" ? "/teacher/incidents" : `/teacher/incidents?status=${f.key}`}
+                aria-current={filter === f.key ? "page" : undefined}
+                className={cn(
+                  "inline-flex h-10 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap transition",
+                  filter === f.key ? "bg-ink text-white" : "bg-surface text-ink-muted shadow-card hover:text-ink",
+                )}
+              >
+                {f.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </nav>
       <IncidentList incidents={incidents} hrefBase="/teacher/incidents" emptyText="Nothing here yet." />
     </div>
