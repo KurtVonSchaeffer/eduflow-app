@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { SEED } from "./seed-ids";
-import { login, resetDb, studentFirstName } from "./helpers";
+import { login, resetDb, sql, studentFirstName } from "./helpers";
 
 const CODE = /^SJA-[A-HJ-NP-Z2-9]{3}-[A-HJ-NP-Z2-9]{3}$/;
 
