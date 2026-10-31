@@ -14,8 +14,8 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "EduFlow - The Digital Curator for Educators",
-  description: "A premium, paperless school management ecosystem for teachers, admins, and parents.",
+  title: "EduFlow",
+  description: "School-to-home communication your staff can trust.",
 };
 
 export default function RootLayout({
