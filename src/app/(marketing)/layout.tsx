@@ -9,7 +9,7 @@ export default async function MarketingLayout({ children }: Readonly<{ children:
   const profile = await getProfile();
   const dashboardHref = profile?.status === "active" ? roleHome(profile.role) : null;
   return (
-    <div className="min-h-screen flex flex-col bg-surface text-on-surface">
+    <div className="flex min-h-dvh flex-col bg-canvas text-ink">
       <SiteHeader dashboardHref={dashboardHref} />
       <main className="flex-1">{children}</main>
       <SiteFooter contact={contactEmail()} />
