@@ -38,6 +38,8 @@ jobs:
             echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
             echo "LINK_CODE_PEPPER=$(openssl rand -hex 32)"
             echo "NEXT_PUBLIC_SITE_URL=http://localhost:3100"
+            echo "SMTP_URL=smtp://localhost:54325"
+            echo "MAIL_FROM=EduFlow <no-reply@eduflow.test>"
           } > .env.local
 
       - name: Database tests (pgTAP)

@@ -70,6 +70,16 @@ Optional environment variables (all can be left empty locally):
 | `DEMO_NOTIFY_EMAIL` | Who receives that email |
 | `EMAIL_FROM` | Sender, e.g. `EduFlow <no-reply@your-domain>` |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | Contact address shown in the site footer (hidden when empty) |
+| `SMTP_URL` | SMTP server for parent email alerts, e.g. `smtp://localhost:54325` (local Mailpit) or `smtps://user:pass@smtp.example.com:465`. Empty skips sending |
+| `MAIL_FROM` | Sender for parent email alerts, e.g. `EduFlow <no-reply@your-domain>` |
 
 Screenshots on the site are real app screens with the fictional seed data. To refresh them: `supabase db reset`, start the
 dev server on port 3100, then `npm run screenshots`.
+
+## Parent email alerts
+
+When an administrator approves an update, each linked parent gets a short email ("New update about {first name}")
+with a sign-in link and no incident details. Sent only when the school's setting (`/admin/settings`) and the parent's
+own setting (`/parent/settings`) are both on and the parent's account is active with a confirmed email. Sends run after
+the approval commits and are recorded in `incident_notifications`, one per incident and parent, so nobody is emailed
+twice. Locally, emails land in Mailpit at http://localhost:54324 when `SMTP_URL=smtp://localhost:54325`.
