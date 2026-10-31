@@ -28,7 +28,7 @@ test("GradientCard long title keeps the full text in title", () => {
 
 test("Avatar initials", () => {
   render(<Avatar name="thandi van der merwe" />);
-  expect(screen.getByText("TV")).toBeInTheDocument();
+  expect(screen.getByText("TM")).toBeInTheDocument();
 });
 
 test("AvatarStack shows overflow count", () => {

@@ -12,7 +12,7 @@ export function DataTable<T>({ columns, rows, rowKey, empty, caption }: { column
   if (rows.length === 0) return <>{empty}</>;
   return (
     <div className="md:overflow-hidden md:rounded-card md:bg-surface md:shadow-card">
-      <table className="w-full border-separate border-spacing-y-3 text-sm md:border-spacing-0">
+      <table className="block w-full border-separate md:table border-spacing-y-3 text-sm md:border-spacing-0">
         <caption className="sr-only">{caption}</caption>
         <thead className="sr-only md:not-sr-only">
           <tr>
@@ -23,7 +23,7 @@ export function DataTable<T>({ columns, rows, rowKey, empty, caption }: { column
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="block md:table-row-group">
           {rows.map((row) => (
             <tr key={rowKey(row)} role="row" className="block rounded-card bg-surface p-4 shadow-card md:table-row md:rounded-none md:p-0 md:shadow-none">
               {columns.map((c) => (
@@ -37,7 +37,7 @@ export function DataTable<T>({ columns, rows, rowKey, empty, caption }: { column
                     c.className,
                   )}
                 >
-                  <div className="min-w-0 text-right md:text-left">{c.cell(row)}</div>
+                  <div className="min-w-0 text-right [overflow-wrap:anywhere] md:text-left">{c.cell(row)}</div>
                 </td>
               ))}
             </tr>

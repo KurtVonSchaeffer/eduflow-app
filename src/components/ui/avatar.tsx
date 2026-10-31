@@ -5,12 +5,10 @@ import { softBg } from "./tone-classes";
 const sizes = { sm: "size-8 text-xs", md: "size-10 text-sm", lg: "size-14 text-lg" };
 
 export function initials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? "")
-    .join("");
+  // First and last word ("Johannes van der Westhuizen" → "JW"); Array.from keeps emoji and accents whole.
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const picked = words.length > 1 ? [words[0], words[words.length - 1]] : words;
+  return picked.map((w) => (Array.from(w)[0] ?? "").toUpperCase()).join("");
 }
 
 /** Decorative by default — it usually sits beside the visible name. Pass `labelled` when the name isn't shown. */

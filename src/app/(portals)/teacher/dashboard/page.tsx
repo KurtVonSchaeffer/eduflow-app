@@ -6,6 +6,7 @@ import { GradientCard } from "@/components/ui/gradient-card";
 import { listMyClasses } from "@/features/classes/queries";
 import { IncidentList } from "@/features/incidents/components/IncidentList";
 import { listTeacherIncidents } from "@/features/incidents/queries";
+import { plural } from "@/lib/format";
 
 export default async function TeacherDashboard() {
   const [classes, incidents, rejected] = await Promise.all([
@@ -62,7 +63,7 @@ export default async function TeacherDashboard() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-ink">{c.name}</span>
-                    <span className="text-xs text-ink-muted">{c.studentCount} students</span>
+                    <span className="text-xs text-ink-muted">{plural(c.studentCount, "student")}</span>
                   </span>
                   <ChevronRight aria-hidden className="size-4 text-ink-muted" />
                 </Link>

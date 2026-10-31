@@ -3,6 +3,7 @@ import Link from "next/link";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { listMyClasses } from "@/features/classes/queries";
+import { plural } from "@/lib/format";
 
 export default async function TeacherClassesPage() {
   const classes = await listMyClasses();
@@ -21,7 +22,7 @@ export default async function TeacherClassesPage() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold text-ink">{c.name}</span>
-                  <span className="text-xs text-ink-muted">{c.academic_year} · {c.studentCount} students</span>
+                  <span className="text-xs text-ink-muted">{c.academic_year} · {plural(c.studentCount, "student")}</span>
                 </span>
                 <ChevronRight aria-hidden className="size-4 text-ink-muted" />
               </Link>
