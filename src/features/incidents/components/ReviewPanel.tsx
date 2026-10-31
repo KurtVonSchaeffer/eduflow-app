@@ -1,5 +1,6 @@
 "use client";
 
+import { Mail } from "lucide-react";
 import { useActionState, useState, useTransition } from "react";
 import { approveIncident, rejectIncident, withdrawIncident } from "@/features/incidents/actions";
 import type { IncidentStatus } from "@/features/incidents/queries";
@@ -7,7 +8,18 @@ import { Button } from "@/components/ui/button";
 import { Field, FormError, Textarea } from "@/components/ui/field";
 import { firstError } from "@/components/ui/form-styles";
 
-export function ReviewPanel({ id, status, title }: { id: string; status: IncidentStatus; title: string }) {
+export function ReviewPanel({
+  id,
+  status,
+  title,
+  parentsEmailed,
+}: {
+  id: string;
+  status: IncidentStatus;
+  title: string;
+  /** Parents emailed about this update; shown once approved. */
+  parentsEmailed?: number;
+}) {
   const [approveState, approveAction, approving] = useActionState(approveIncident.bind(null, id), null);
   const [rejectState, rejectAction, rejecting] = useActionState(rejectIncident.bind(null, id), null);
   const [withdrawing, startWithdraw] = useTransition();
@@ -17,6 +29,12 @@ export function ReviewPanel({ id, status, title }: { id: string; status: Inciden
     return (
       <section className="flex flex-col items-start gap-3 rounded-card bg-surface p-5 shadow-card sm:p-6">
         <p className="text-sm text-ink-muted">Parents can see the summary above. Withdraw it if it was shared in error.</p>
+        {parentsEmailed !== undefined && (
+          <p className="inline-flex items-center gap-2 text-sm font-semibold text-ink" data-testid="parents-emailed">
+            <Mail className="size-4" aria-hidden />
+            Parents emailed: {parentsEmailed}
+          </p>
+        )}
         <Button
           variant="soft"
           loading={withdrawing}

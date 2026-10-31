@@ -124,6 +124,37 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"incident_notifications": {
+                  Row: {
+                    "created_at": string,"error": string | null,"guardian_id": string,"id": string,"incident_id": string,"school_id": string,"sent_at": string | null,"status": Database["public"]['Enums']["notification_status"]
+                  }
+                  Insert: {
+                    "created_at"?: string,"error"?: string | null,"guardian_id": string,"id"?: string,"incident_id": string,"school_id": string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"]
+                  }
+                  Update: {
+                    "created_at"?: string,"error"?: string | null,"guardian_id"?: string,"id"?: string,"incident_id"?: string,"school_id"?: string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "incident_notifications_guardian_id_fkey"
+      columns: ["guardian_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "incident_notifications_incident_id_fkey"
+      columns: ["incident_id"]
+isOneToOne: false
+      referencedRelation: "incidents"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "incident_notifications_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"incidents": {
                   Row: {
                     "created_at": string,"description": string,"id": string,"occurred_at": string,"parent_summary": string | null,"reported_by": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"school_id": string,"severity": Database["public"]['Enums']["incident_severity"],"status": Database["public"]['Enums']["incident_status"],"student_id": string,"title": string,"type": Database["public"]['Enums']["incident_type"],"updated_at": string
@@ -176,13 +207,13 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"email": string,"full_name": string,"id": string,"role": Database["public"]['Enums']["user_role"],"school_id": string | null,"status": Database["public"]['Enums']["profile_status"]
+                    "created_at": string,"email": string,"email_alerts": boolean,"full_name": string,"id": string,"role": Database["public"]['Enums']["user_role"],"school_id": string | null,"status": Database["public"]['Enums']["profile_status"]
                   }
                   Insert: {
-                    "created_at"?: string,"email": string,"full_name": string,"id": string,"role": Database["public"]['Enums']["user_role"],"school_id"?: string | null,"status"?: Database["public"]['Enums']["profile_status"]
+                    "created_at"?: string,"email": string,"email_alerts"?: boolean,"full_name": string,"id": string,"role": Database["public"]['Enums']["user_role"],"school_id"?: string | null,"status"?: Database["public"]['Enums']["profile_status"]
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"role"?: Database["public"]['Enums']["user_role"],"school_id"?: string | null,"status"?: Database["public"]['Enums']["profile_status"]
+                    "created_at"?: string,"email"?: string,"email_alerts"?: boolean,"full_name"?: string,"id"?: string,"role"?: Database["public"]['Enums']["user_role"],"school_id"?: string | null,"status"?: Database["public"]['Enums']["profile_status"]
                   }
                   Relationships: [
                     {
@@ -195,13 +226,13 @@ isOneToOne: false
                   ]
                 },"schools": {
                   Row: {
-                    "created_at": string,"id": string,"link_code_prefix": string,"name": string,"slug": string
+                    "created_at": string,"id": string,"link_code_prefix": string,"name": string,"parent_email_alerts": boolean,"slug": string
                   }
                   Insert: {
-                    "created_at"?: string,"id"?: string,"link_code_prefix": string,"name": string,"slug": string
+                    "created_at"?: string,"id"?: string,"link_code_prefix": string,"name": string,"parent_email_alerts"?: boolean,"slug": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"link_code_prefix"?: string,"name"?: string,"slug"?: string
+                    "created_at"?: string,"id"?: string,"link_code_prefix"?: string,"name"?: string,"parent_email_alerts"?: boolean,"slug"?: string
                   }
                   Relationships: [
                     
@@ -290,6 +321,9 @@ isOneToOne: false
 "auth_school":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"claim_incident_notifications":
+{ Args: { "p_guardians": string[],"p_incident": string }; Returns: string[]
+                           },
 "class_homeroom_name":
 { Args: { "p_class": string }; Returns: string
                            },
@@ -301,6 +335,11 @@ isOneToOne: false
                            },
 "import_students":
 { Args: { "payload": Json }; Returns: Json
+                           },
+"incident_alert_candidates":
+{ Args: { "p_incident": string }; Returns: {
+              "already_notified": boolean,"email": string,"email_alerts": boolean,"email_confirmed": boolean,"guardian_id": string,"incident_status": Database["public"]['Enums']["incident_status"],"profile_status": Database["public"]['Enums']["profile_status"],"school_alerts": boolean,"school_name": string,"student_first_name": string,"student_id": string
+            }[]
                            },
 "is_privileged_session":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -345,7 +384,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "demo_request_status": "new"|"contacted"|"closed","incident_severity": "low"|"medium"|"high","incident_status": "draft"|"submitted"|"approved"|"rejected"|"withdrawn","incident_type": "behavioural"|"academic"|"health"|"positive"|"other","learner_band": "under_200"|"200_500"|"500_1000"|"over_1000","profile_status": "invited"|"active"|"deactivated","student_status": "active"|"withdrawn","user_role": "super_admin"|"admin"|"teacher"|"parent"
+            "demo_request_status": "new"|"contacted"|"closed","incident_severity": "low"|"medium"|"high","incident_status": "draft"|"submitted"|"approved"|"rejected"|"withdrawn","incident_type": "behavioural"|"academic"|"health"|"positive"|"other","learner_band": "under_200"|"200_500"|"500_1000"|"over_1000","notification_status": "pending"|"sent"|"failed","profile_status": "invited"|"active"|"deactivated","student_status": "active"|"withdrawn","user_role": "super_admin"|"admin"|"teacher"|"parent"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -465,7 +504,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "demo_request_status": ["new", "contacted", "closed"],"incident_severity": ["low", "medium", "high"],"incident_status": ["draft", "submitted", "approved", "rejected", "withdrawn"],"incident_type": ["behavioural", "academic", "health", "positive", "other"],"learner_band": ["under_200", "200_500", "500_1000", "over_1000"],"profile_status": ["invited", "active", "deactivated"],"student_status": ["active", "withdrawn"],"user_role": ["super_admin", "admin", "teacher", "parent"]
+            "demo_request_status": ["new", "contacted", "closed"],"incident_severity": ["low", "medium", "high"],"incident_status": ["draft", "submitted", "approved", "rejected", "withdrawn"],"incident_type": ["behavioural", "academic", "health", "positive", "other"],"learner_band": ["under_200", "200_500", "500_1000", "over_1000"],"notification_status": ["pending", "sent", "failed"],"profile_status": ["invited", "active", "deactivated"],"student_status": ["active", "withdrawn"],"user_role": ["super_admin", "admin", "teacher", "parent"]
           }
         }
 } as const
