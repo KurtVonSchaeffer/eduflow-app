@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { getSchool } from "@/features/schools/queries";
 import { InviteStaffForm } from "@/features/staff/components/InviteStaffForm";
@@ -12,14 +12,8 @@ export default async function SchoolDetailPage({ params }: { params: Promise<{ i
   if (!school || !profile) notFound();
   const staff = await listStaff(school.id);
   return (
-    <div className="max-w-5xl mx-auto px-6 py-10 space-y-8">
-      <Link href="/super-admin/dashboard" className="text-xs font-bold uppercase tracking-wider text-ink hover:underline">
-        ← All schools
-      </Link>
-      <header>
-        <h1 className="font-headline font-extrabold text-2xl text-ink tracking-tight">{school.name}</h1>
-        <p className="text-sm text-ink-muted mt-1">Link codes start with {school.link_code_prefix}.</p>
-      </header>
+    <div className="flex flex-col gap-6">
+      <PageHeader title={school.name} subtitle={`Link codes start with ${school.link_code_prefix}.`} backHref="/super-admin/dashboard" />
       <InviteStaffForm schoolId={school.id} defaultRole="admin" />
       <StaffTable staff={staff} currentUserId={profile.id} canChangeStatus={false} />
     </div>
