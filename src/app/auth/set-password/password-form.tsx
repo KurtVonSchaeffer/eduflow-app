@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
+import { Button } from "@/components/ui/legacy-button";
+import { Input } from "@/components/ui/legacy-input";
 import { setPassword } from "@/features/auth/actions";
 
 export function PasswordForm({ title, blurb }: { title: string; blurb: string }) {

@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
+import { Button } from "@/components/ui/legacy-button";
+import { Input } from "@/components/ui/legacy-input";
 import { requestPasswordReset } from "@/features/auth/actions";
 
 export function ForgotForm() {

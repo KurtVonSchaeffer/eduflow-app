@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useActionState } from 'react';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/legacy-button';
+import { Input } from '@/components/ui/legacy-input';
 import { signIn } from '@/features/auth/actions';
 import Link from 'next/link';
 
