@@ -20,11 +20,11 @@ export const colors = {
 } as const;
 
 export const gradients: Record<Tone, { from: string; to: string; ink: string }> = {
-  mint: { from: "#DDF5E8", to: "#C6EBD9", ink: "#1F7A4D" },
-  rose: { from: "#FCE1EA", to: "#F7C9D8", ink: "#B4235A" },
-  peach: { from: "#FFE8D6", to: "#FFD3B5", ink: "#9A4512" },
-  lavender: { from: "#E9E4FB", to: "#D9D0F7", ink: "#5B3FC4" },
-  sky: { from: "#DDEFFC", to: "#C5E3FA", ink: "#1F64A8" },
+  mint: { from: "#C8F3DC", to: "#8BE4B6", ink: "#11633C" },
+  rose: { from: "#FFD6E5", to: "#FFA3C4", ink: "#9E1449" },
+  peach: { from: "#FFE2CB", to: "#FFB47F", ink: "#853709" },
+  lavender: { from: "#E3DBFF", to: "#BBA8FF", ink: "#4527B0" },
+  sky: { from: "#D4EDFF", to: "#8FCDFF", ink: "#13568F" },
 };
 
 type Pair = { fg: string; bg: string; min: number; label: string };
