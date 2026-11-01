@@ -17,7 +17,7 @@ export function DataTable<T>({ columns, rows, rowKey, empty, caption }: { column
         <thead className="sr-only md:not-sr-only">
           <tr>
             {columns.map((c) => (
-              <th key={c.key} scope="col" className={cn("bg-surface-muted px-5 py-3 text-left text-xs font-semibold tracking-wide text-ink-muted uppercase", c.className)}>
+              <th key={c.key} scope="col" className={cn("bg-surface-muted px-5 py-3.5 text-left text-xs font-semibold tracking-wide text-ink-muted uppercase", c.className)}>
                 {c.header}
               </th>
             ))}
@@ -25,7 +25,7 @@ export function DataTable<T>({ columns, rows, rowKey, empty, caption }: { column
         </thead>
         <tbody className="block md:table-row-group">
           {rows.map((row) => (
-            <tr key={rowKey(row)} role="row" className="block rounded-card bg-surface p-4 shadow-card md:table-row md:rounded-none md:p-0 md:shadow-none">
+            <tr key={rowKey(row)} role="row" className="block rounded-card bg-surface p-4 shadow-card transition-colors md:table-row md:rounded-none md:p-0 md:shadow-none md:hover:bg-surface-muted/60">
               {columns.map((c) => (
                 <td
                   key={c.key}
