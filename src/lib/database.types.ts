@@ -23,7 +23,38 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "audit_log": {
+            "announcements": {
+                  Row: {
+                    "audience": Database["public"]['Enums']["announcement_audience"],"body": string,"class_id": string | null,"created_at": string,"created_by": string | null,"grade": number | null,"id": string,"pinned": boolean,"school_id": string,"title": string,"updated_at": string
+                  }
+                  Insert: {
+                    "audience"?: Database["public"]['Enums']["announcement_audience"],"body": string,"class_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"grade"?: number | null,"id"?: string,"pinned"?: boolean,"school_id": string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "audience"?: Database["public"]['Enums']["announcement_audience"],"body"?: string,"class_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"grade"?: number | null,"id"?: string,"pinned"?: boolean,"school_id"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "announcements_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "classes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "announcements_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "announcements_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"audit_log": {
                   Row: {
                     "action": string,"actor_id": string | null,"created_at": string,"details": Json | null,"entity": string,"entity_id": string | null,"id": number,"school_id": string | null
                   }
@@ -312,7 +343,12 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "assert_link_code_admin":
+            "announcement_email_candidates":
+{ Args: { "p_announcement": string }; Returns: {
+              "email": string,"email_alerts": boolean,"email_confirmed": boolean,"guardian_id": string,"profile_status": Database["public"]['Enums']["profile_status"],"school_alerts": boolean,"school_name": string,"title": string
+            }[]
+                           },
+"assert_link_code_admin":
 { Args: { "p_student": string }; Returns: string
                            },
 "auth_role":
@@ -358,6 +394,9 @@ isOneToOne: false
 "normalize_link_code":
 { Args: { "code": string }; Returns: string
                            },
+"parent_reads_announcement":
+{ Args: { "p_audience": Database["public"]['Enums']["announcement_audience"],"p_class": string,"p_grade": number,"p_school": string }; Returns: boolean
+                           },
 "purge_demo_requests":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -373,6 +412,9 @@ isOneToOne: false
 "submit_demo_request":
 { Args: { "p_email": string,"p_full_name": string,"p_ip_hash": string,"p_learner_band": Database["public"]['Enums']["learner_band"],"p_message": string,"p_phone": string,"p_role": string,"p_school_name": string }; Returns: string
                            },
+"teacher_reads_announcement":
+{ Args: { "p_audience": Database["public"]['Enums']["announcement_audience"],"p_class": string,"p_grade": number,"p_school": string }; Returns: boolean
+                           },
 "teaches_class":
 { Args: { "p_class": string }; Returns: boolean
                            },
@@ -384,7 +426,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "demo_request_status": "new"|"contacted"|"closed","incident_severity": "low"|"medium"|"high","incident_status": "draft"|"submitted"|"approved"|"rejected"|"withdrawn","incident_type": "behavioural"|"academic"|"health"|"positive"|"other","learner_band": "under_200"|"200_500"|"500_1000"|"over_1000","notification_status": "pending"|"sent"|"failed","profile_status": "invited"|"active"|"deactivated","student_status": "active"|"withdrawn","user_role": "super_admin"|"admin"|"teacher"|"parent"
+            "announcement_audience": "school"|"grade"|"class","demo_request_status": "new"|"contacted"|"closed","incident_severity": "low"|"medium"|"high","incident_status": "draft"|"submitted"|"approved"|"rejected"|"withdrawn","incident_type": "behavioural"|"academic"|"health"|"positive"|"other","learner_band": "under_200"|"200_500"|"500_1000"|"over_1000","notification_status": "pending"|"sent"|"failed","profile_status": "invited"|"active"|"deactivated","student_status": "active"|"withdrawn","user_role": "super_admin"|"admin"|"teacher"|"parent"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -504,7 +546,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "demo_request_status": ["new", "contacted", "closed"],"incident_severity": ["low", "medium", "high"],"incident_status": ["draft", "submitted", "approved", "rejected", "withdrawn"],"incident_type": ["behavioural", "academic", "health", "positive", "other"],"learner_band": ["under_200", "200_500", "500_1000", "over_1000"],"notification_status": ["pending", "sent", "failed"],"profile_status": ["invited", "active", "deactivated"],"student_status": ["active", "withdrawn"],"user_role": ["super_admin", "admin", "teacher", "parent"]
+            "announcement_audience": ["school", "grade", "class"],"demo_request_status": ["new", "contacted", "closed"],"incident_severity": ["low", "medium", "high"],"incident_status": ["draft", "submitted", "approved", "rejected", "withdrawn"],"incident_type": ["behavioural", "academic", "health", "positive", "other"],"learner_band": ["under_200", "200_500", "500_1000", "over_1000"],"notification_status": ["pending", "sent", "failed"],"profile_status": ["invited", "active", "deactivated"],"student_status": ["active", "withdrawn"],"user_role": ["super_admin", "admin", "teacher", "parent"]
           }
         }
 } as const
