@@ -130,6 +130,31 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"grade_heads": {
+                  Row: {
+                    "created_at": string,"grade": number,"profile_id": string,"school_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"grade": number,"profile_id": string,"school_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"grade"?: number,"profile_id"?: string,"school_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "grade_heads_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "grade_heads_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"guardianships": {
                   Row: {
                     "created_at": string,"parent_id": string,"relationship": string | null,"student_id": string
@@ -188,16 +213,22 @@ isOneToOne: false
                   ]
                 },"incidents": {
                   Row: {
-                    "created_at": string,"description": string,"id": string,"occurred_at": string,"parent_summary": string | null,"reported_by": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"school_id": string,"severity": Database["public"]['Enums']["incident_severity"],"status": Database["public"]['Enums']["incident_status"],"student_id": string,"title": string,"type": Database["public"]['Enums']["incident_type"],"updated_at": string
+                    "created_at": string,"description": string,"id": string,"observation_type_id": string | null,"occurred_at": string,"parent_summary": string | null,"reported_by": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"school_id": string,"severity": Database["public"]['Enums']["incident_severity"],"status": Database["public"]['Enums']["incident_status"],"student_id": string,"title": string,"type": Database["public"]['Enums']["incident_type"],"updated_at": string
                   }
                   Insert: {
-                    "created_at"?: string,"description": string,"id"?: string,"occurred_at": string,"parent_summary"?: string | null,"reported_by": string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"school_id": string,"severity": Database["public"]['Enums']["incident_severity"],"status"?: Database["public"]['Enums']["incident_status"],"student_id": string,"title": string,"type": Database["public"]['Enums']["incident_type"],"updated_at"?: string
+                    "created_at"?: string,"description": string,"id"?: string,"observation_type_id"?: string | null,"occurred_at": string,"parent_summary"?: string | null,"reported_by": string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"school_id": string,"severity": Database["public"]['Enums']["incident_severity"],"status"?: Database["public"]['Enums']["incident_status"],"student_id": string,"title": string,"type": Database["public"]['Enums']["incident_type"],"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"description"?: string,"id"?: string,"occurred_at"?: string,"parent_summary"?: string | null,"reported_by"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"school_id"?: string,"severity"?: Database["public"]['Enums']["incident_severity"],"status"?: Database["public"]['Enums']["incident_status"],"student_id"?: string,"title"?: string,"type"?: Database["public"]['Enums']["incident_type"],"updated_at"?: string
+                    "created_at"?: string,"description"?: string,"id"?: string,"observation_type_id"?: string | null,"occurred_at"?: string,"parent_summary"?: string | null,"reported_by"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"school_id"?: string,"severity"?: Database["public"]['Enums']["incident_severity"],"status"?: Database["public"]['Enums']["incident_status"],"student_id"?: string,"title"?: string,"type"?: Database["public"]['Enums']["incident_type"],"updated_at"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "incidents_observation_type_id_fkey"
+      columns: ["observation_type_id"]
+isOneToOne: false
+      referencedRelation: "observation_types"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "incidents_reported_by_fkey"
       columns: ["reported_by"]
 isOneToOne: false
@@ -236,6 +267,31 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"observation_types": {
+                  Row: {
+                    "active": boolean,"category": Database["public"]['Enums']["incident_type"],"created_at": string,"id": string,"label": string,"phase_id": string | null,"position": number,"school_id": string
+                  }
+                  Insert: {
+                    "active"?: boolean,"category": Database["public"]['Enums']["incident_type"],"created_at"?: string,"id"?: string,"label": string,"phase_id"?: string | null,"position"?: number,"school_id": string
+                  }
+                  Update: {
+                    "active"?: boolean,"category"?: Database["public"]['Enums']["incident_type"],"created_at"?: string,"id"?: string,"label"?: string,"phase_id"?: string | null,"position"?: number,"school_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "observation_types_phase_id_fkey"
+      columns: ["phase_id"]
+isOneToOne: false
+      referencedRelation: "school_phases"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "observation_types_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"email": string,"email_alerts": boolean,"full_name": string,"id": string,"role": Database["public"]['Enums']["user_role"],"school_id": string | null,"status": Database["public"]['Enums']["profile_status"]
@@ -249,6 +305,25 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "profiles_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"school_phases": {
+                  Row: {
+                    "created_at": string,"id": string,"max_grade": number,"min_grade": number,"name": string,"parent_wording_guidance": string,"school_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"max_grade": number,"min_grade": number,"name": string,"parent_wording_guidance"?: string,"school_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"max_grade"?: number,"min_grade"?: number,"name"?: string,"parent_wording_guidance"?: string,"school_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "school_phases_school_id_fkey"
       columns: ["school_id"]
 isOneToOne: false
       referencedRelation: "schools"
@@ -369,6 +444,12 @@ isOneToOne: false
 "guards_student":
 { Args: { "p_student": string }; Returns: boolean
                            },
+"heads_grade":
+{ Args: { "p_grade": number }; Returns: boolean
+                           },
+"heads_student":
+{ Args: { "p_student": string }; Returns: boolean
+                           },
 "import_students":
 { Args: { "payload": Json }; Returns: Json
                            },
@@ -406,6 +487,9 @@ isOneToOne: false
 "revoke_link_code":
 { Args: { "p_student": string }; Returns: undefined
                            },
+"seed_school_grade_defaults":
+{ Args: { "p_school": string }; Returns: undefined
+                           },
 "staff_of_school":
 { Args: { "p_profile": string,"p_school": string }; Returns: boolean
                            },
@@ -420,6 +504,9 @@ isOneToOne: false
                            },
 "teaches_student":
 { Args: { "p_student": string }; Returns: boolean
+                           },
+"update_school_phases":
+{ Args: { "payload": Json }; Returns: undefined
                            },
 "verify_link_code":
 { Args: { "p_code": string,"p_ip_hash": string }; Returns: string

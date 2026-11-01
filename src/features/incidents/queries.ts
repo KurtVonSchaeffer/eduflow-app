@@ -9,7 +9,13 @@ export type IncidentStatus = Incident["status"];
 export type IncidentRow = Pick<Incident, "id" | "title" | "type" | "severity" | "status" | "occurred_at" | "updated_at"> & {
   studentName: string;
 };
-export type IncidentDetail = Incident & { studentName: string; reporterName: string | null; reviewerName: string | null };
+export type IncidentDetail = Incident & {
+  studentName: string;
+  reporterName: string | null;
+  reviewerName: string | null;
+  /** The school's observation type label, when one was chosen. */
+  observationTypeLabel: string | null;
+};
 
 const ROW_SELECT = "id, title, type, severity, status, occurred_at, updated_at, students(first_name, last_name)";
 
@@ -57,18 +63,19 @@ export async function getIncident(id: string): Promise<IncidentDetail | null> {
   const { data, error } = await supabase
     .from("incidents")
     .select(
-      "*, students(first_name, last_name), reporter:profiles!incidents_reported_by_fkey(full_name), reviewer:profiles!incidents_reviewed_by_fkey(full_name)",
+      "*, students(first_name, last_name), reporter:profiles!incidents_reported_by_fkey(full_name), reviewer:profiles!incidents_reviewed_by_fkey(full_name), observation_types(label)",
     )
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
-  const { students, reporter, reviewer, ...incident } = data;
+  const { students, reporter, reviewer, observation_types, ...incident } = data;
   return {
     ...incident,
     studentName: students ? `${students.first_name} ${students.last_name}` : "Unknown student",
     reporterName: reporter?.full_name ?? null,
     reviewerName: reviewer?.full_name ?? null,
+    observationTypeLabel: observation_types?.label ?? null,
   };
 }
 

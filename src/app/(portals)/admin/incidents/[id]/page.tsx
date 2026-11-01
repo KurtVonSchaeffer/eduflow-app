@@ -4,6 +4,7 @@ import { IncidentDetailView } from "@/features/incidents/components/IncidentDeta
 import { IncidentStatusBadge } from "@/features/incidents/components/IncidentStatusBadge";
 import { ReviewPanel } from "@/features/incidents/components/ReviewPanel";
 import { getIncident } from "@/features/incidents/queries";
+import { phaseForStudent } from "@/features/grade-views/queries";
 import { countParentsEmailed } from "@/features/notifications/queries";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -13,7 +14,11 @@ export default async function AdminIncidentPage({ params }: { params: Promise<{ 
   const incident = await getIncident(id);
   if (!incident) notFound();
   const reviewing = incident.status === "submitted";
-  const parentsEmailed = incident.status === "approved" ? await countParentsEmailed(incident.id) : undefined;
+  const [parentsEmailed, phase] = await Promise.all([
+    incident.status === "approved" ? countParentsEmailed(incident.id) : undefined,
+    reviewing ? phaseForStudent(incident.student_id) : null,
+  ]);
+  const guidance = phase ? { phaseName: phase.name, text: phase.guidance } : null;
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -36,7 +41,7 @@ export default async function AdminIncidentPage({ params }: { params: Promise<{ 
       )}
       <div className={cn("grid gap-4", reviewing && "lg:grid-cols-2 lg:items-start")}>
         <IncidentDetailView incident={incident} />
-        <ReviewPanel id={incident.id} status={incident.status} title={incident.title} parentsEmailed={parentsEmailed} />
+        <ReviewPanel id={incident.id} status={incident.status} title={incident.title} parentsEmailed={parentsEmailed} guidance={guidance} />
       </div>
     </div>
   );

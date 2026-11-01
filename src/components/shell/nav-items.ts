@@ -7,6 +7,9 @@ export const teacherNav: NavItem[] = [
   { label: "News", href: "/teacher/announcements", icon: "announcements" },
 ];
 
+/** Added to the teacher nav for grade heads only (see the teacher layout). */
+export const gradeHeadNavItem: NavItem = { label: "My grade", href: "/teacher/grade", icon: "grade" };
+
 export const parentNav: NavItem[] = [
   { label: "Home", href: "/parent/dashboard", icon: "home" },
   { label: "News", href: "/parent/announcements", icon: "announcements" },

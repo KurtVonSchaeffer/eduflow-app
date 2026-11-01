@@ -119,3 +119,8 @@ insert into public.announcements (id, school_id, title, body, audience, grade, c
   ('00000000-0000-4000-8000-000000000063', '00000000-0000-4000-8000-000000000010', 'Grade 6A library books',
    'Please return library books by Thursday so the class can choose new ones.', 'class', null, '00000000-0000-4000-8000-000000000013', false,
    '00000000-0000-4000-8000-000000000002', now() - interval '1 day');
+
+-- Grade heads: teacher2 (Tina, homeroom of Grade 5B) heads Grade 5, so she can read Grade 5A too.
+-- Phases and observation types are seeded for the school by the schools_seed_grade_defaults trigger.
+insert into public.grade_heads (school_id, profile_id, grade) values
+  ('00000000-0000-4000-8000-000000000010', '00000000-0000-4000-8000-000000000004', 5);
