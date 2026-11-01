@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { removeAnnouncementFiles } from "@/features/attachments/storage";
 import { fail, fromDbError, fromZodError, isActionFailure, ok, type ActionResult } from "@/lib/action-result";
 import { requireActionRole } from "@/lib/auth";
 import { isUuid } from "@/lib/ids";
@@ -79,6 +80,7 @@ export async function deleteAnnouncement(id: string): Promise<ActionResult<null>
   if (isActionFailure(caller)) return caller;
   if (!isUuid(id)) return fail(NO_PERMISSION);
   const supabase = await createServerSupabase();
+  await removeAnnouncementFiles(supabase, id);
   const { data, error } = await supabase.from("announcements").delete().eq("id", id).select("id");
   if (error) return fromDbError(error);
   if (!data?.length) return fail(NO_PERMISSION);

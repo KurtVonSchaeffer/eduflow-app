@@ -4,6 +4,8 @@ import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { GradientCard } from "@/components/ui/gradient-card";
 import { IconButton } from "@/components/ui/icon-button";
+import { AttachmentList } from "@/features/attachments/components/AttachmentList";
+import { listIncidentAttachments } from "@/features/attachments/queries";
 import { getChild, listChildUpdates } from "@/features/guardians/queries";
 import { ParentCareSection } from "@/features/learner-care/components/ParentCareSection";
 import { unreadIds } from "@/features/read-receipts/logic";
@@ -24,6 +26,8 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
   const child = await getChild(id); // RLS: only the parent's own children
   if (!child) notFound();
   const updates = await listChildUpdates(child.id);
+  // RLS: only files an administrator shared, on approved updates.
+  const files = await listIncidentAttachments(updates.map((u) => u.id));
   // Work out what is new BEFORE recording this visit, so the "New" chip shows on the visit that reads them.
   const fresh = unreadIds(updates.map((u) => u.id), await readIncidentIds(updates.map((u) => u.id)));
   await markIncidentsRead(fresh);
@@ -63,6 +67,11 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
                   </div>
                   <h3 className="mt-3 font-semibold text-ink">{u.title}</h3>
                   <p className="mt-1 text-sm whitespace-pre-wrap text-ink">{u.summary}</p>
+                  {(files.get(u.id)?.length ?? 0) > 0 && (
+                    <div className="mt-4">
+                      <AttachmentList attachments={files.get(u.id) ?? []} />
+                    </div>
+                  )}
                 </li>
               );
             })}

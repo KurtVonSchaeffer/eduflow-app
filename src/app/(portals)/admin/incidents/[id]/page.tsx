@@ -1,5 +1,8 @@
 import { notFound } from "next/navigation";
+import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
+import { AttachmentManager } from "@/features/attachments/components/AttachmentManager";
+import { listAttachments } from "@/features/attachments/queries";
 import { IncidentDetailView } from "@/features/incidents/components/IncidentDetailView";
 import { IncidentStatusBadge } from "@/features/incidents/components/IncidentStatusBadge";
 import { ReviewPanel } from "@/features/incidents/components/ReviewPanel";
@@ -17,10 +20,11 @@ export default async function AdminIncidentPage({ params }: { params: Promise<{ 
   if (!incident) notFound();
   const reviewing = incident.status === "submitted";
   const approved = incident.status === "approved";
-  const [parentsEmailed, phase, reads] = await Promise.all([
+  const [parentsEmailed, phase, reads, attachments] = await Promise.all([
     approved ? countParentsEmailed(incident.id) : undefined,
     reviewing ? phaseForStudent(incident.student_id) : null,
     approved ? getIncidentReadSummary(incident.id) : null,
+    listAttachments({ incidentId: incident.id }),
   ]);
   const guidance = phase ? { phaseName: phase.name, text: phase.guidance } : null;
   return (
@@ -47,6 +51,21 @@ export default async function AdminIncidentPage({ params }: { params: Promise<{ 
         <IncidentDetailView incident={incident} />
         <ReviewPanel id={incident.id} status={incident.status} title={incident.title} parentsEmailed={parentsEmailed} guidance={guidance} />
       </div>
+      {attachments.length > 0 && (
+        <Card title="Photos and files">
+          <p className="mb-3 text-sm text-ink-muted">
+            Files stay staff-only unless you tick &ldquo;Share with parents&rdquo;. Parents see shared files once the update is
+            approved.
+          </p>
+          <AttachmentManager
+            target={{ kind: "incident", id: incident.id }}
+            initial={attachments}
+            canUpload={false}
+            canShare
+            removableBy="all"
+          />
+        </Card>
+      )}
       {reads && <IncidentReadReceipts reads={reads} />}
     </div>
   );

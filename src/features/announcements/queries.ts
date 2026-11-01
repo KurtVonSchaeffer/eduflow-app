@@ -1,4 +1,5 @@
 import "server-only";
+import { sortAttachments, type Attachment, type AttachmentRow } from "@/features/attachments/queries";
 import { isUuid } from "@/lib/ids";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { gradesInUse } from "./audience";
@@ -16,9 +17,12 @@ export type Announcement = {
   pinned: boolean;
   createdAt: string;
   updatedAt: string;
+  /** Files the caller may see (RLS), oldest first. */
+  attachments: Attachment[];
 };
 
-const COLUMNS = "id, title, body, audience, grade, class_id, pinned, created_at, updated_at, classes(name)";
+const COLUMNS =
+  "id, title, body, audience, grade, class_id, pinned, created_at, updated_at, classes(name), attachments(id, file_name, mime_type, size_bytes, shared_with_parents, uploaded_by, created_at)";
 
 type Row = {
   id: string;
@@ -31,6 +35,7 @@ type Row = {
   created_at: string;
   updated_at: string;
   classes: { name: string } | null;
+  attachments: AttachmentRow[] | null;
 };
 
 function toAnnouncement(r: Row): Announcement {
@@ -45,6 +50,7 @@ function toAnnouncement(r: Row): Announcement {
     pinned: r.pinned,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
+    attachments: sortAttachments(r.attachments),
   };
 }
 

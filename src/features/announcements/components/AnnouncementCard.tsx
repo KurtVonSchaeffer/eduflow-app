@@ -2,6 +2,7 @@ import { Pin } from "lucide-react";
 import type { ReactNode } from "react";
 import { Chip } from "@/components/ui/chip";
 import { audienceLabel } from "@/features/announcements/audience";
+import { AttachmentList } from "@/features/attachments/components/AttachmentList";
 import type { Announcement } from "@/features/announcements/queries";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
@@ -43,6 +44,7 @@ export function AnnouncementCard({
       </div>
       <Heading className="font-headline text-lg leading-snug font-extrabold break-words text-ink">{a.title}</Heading>
       <p className={cn("text-sm leading-relaxed break-words whitespace-pre-line text-ink", clamp && "line-clamp-4")}>{a.body}</p>
+      <AttachmentList attachments={a.attachments} />
       {meta && <div className="flex flex-wrap items-center gap-2">{meta}</div>}
       {actions && <div className="flex flex-wrap gap-2 pt-1">{actions}</div>}
     </article>
