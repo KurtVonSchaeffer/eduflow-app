@@ -120,6 +120,7 @@ export function AnnouncementForm({
             </>
           )}
         </div>
+        {!announcement && <p className="text-xs text-ink-muted">To add photos or PDFs, post the announcement and then choose Edit.</p>}
         <FormError message={formError} />
         <div className="flex flex-wrap gap-2">
           <Button type="submit" loading={pending}>

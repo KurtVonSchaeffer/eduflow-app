@@ -79,6 +79,43 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"attachments": {
+                  Row: {
+                    "announcement_id": string | null,"created_at": string,"file_name": string,"id": string,"incident_id": string | null,"mime_type": string,"path": string,"school_id": string,"shared_with_parents": boolean,"size_bytes": number,"uploaded_by": string | null
+                  }
+                  Insert: {
+                    "announcement_id"?: string | null,"created_at"?: string,"file_name": string,"id"?: string,"incident_id"?: string | null,"mime_type": string,"path": string,"school_id": string,"shared_with_parents"?: boolean,"size_bytes": number,"uploaded_by"?: string | null
+                  }
+                  Update: {
+                    "announcement_id"?: string | null,"created_at"?: string,"file_name"?: string,"id"?: string,"incident_id"?: string | null,"mime_type"?: string,"path"?: string,"school_id"?: string,"shared_with_parents"?: boolean,"size_bytes"?: number,"uploaded_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "attachments_announcement_id_fkey"
+      columns: ["announcement_id"]
+isOneToOne: false
+      referencedRelation: "announcements"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attachments_incident_id_fkey"
+      columns: ["incident_id"]
+isOneToOne: false
+      referencedRelation: "incidents"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attachments_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attachments_uploaded_by_fkey"
+      columns: ["uploaded_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"audit_log": {
                   Row: {
                     "action": string,"actor_id": string | null,"created_at": string,"details": Json | null,"entity": string,"entity_id": string | null,"id": number,"school_id": string | null
@@ -580,6 +617,15 @@ isOneToOne: false
 "assert_link_code_admin":
 { Args: { "p_student": string }; Returns: string
                            },
+"attachment_path_deletable":
+{ Args: { "p_path": string }; Returns: boolean
+                           },
+"attachment_path_registered":
+{ Args: { "p_path": string }; Returns: boolean
+                           },
+"attachment_upload_allowed":
+{ Args: { "p_path": string }; Returns: boolean
+                           },
 "audit_incident_export":
 { Args: { "filters": Json,"rows": number }; Returns: undefined
                            },
@@ -636,6 +682,9 @@ isOneToOne: false
 { Args: { "p_student": string }; Returns: {
               "created_at": string,"last4": string
             }[]
+                           },
+"manages_attachments_of":
+{ Args: { "p_announcement": string,"p_incident": string }; Returns: boolean
                            },
 "mark_announcements_read":
 { Args: { "p_announcements": string[] }; Returns: number
