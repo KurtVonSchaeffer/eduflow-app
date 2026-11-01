@@ -128,14 +128,14 @@ declare
 begin
   if tg_op = 'DELETE' then v_row := old; else v_row := new; end if;
   if tg_op = 'UPDATE' then
-    if new.name is distinct from old.name then v_changed := v_changed || 'name'; end if;
-    if new.relationship is distinct from old.relationship then v_changed := v_changed || 'relationship'; end if;
-    if new.phone is distinct from old.phone then v_changed := v_changed || 'phone'; end if;
-    if new.alt_phone is distinct from old.alt_phone then v_changed := v_changed || 'alt_phone'; end if;
-    if new.email is distinct from old.email then v_changed := v_changed || 'email'; end if;
-    if new.is_emergency is distinct from old.is_emergency then v_changed := v_changed || 'is_emergency'; end if;
-    if new.priority is distinct from old.priority then v_changed := v_changed || 'priority'; end if;
-    if new.notes is distinct from old.notes then v_changed := v_changed || 'notes'; end if;
+    if new.name is distinct from old.name then v_changed := pg_catalog.array_append(v_changed, 'name'::text); end if;
+    if new.relationship is distinct from old.relationship then v_changed := pg_catalog.array_append(v_changed, 'relationship'::text); end if;
+    if new.phone is distinct from old.phone then v_changed := pg_catalog.array_append(v_changed, 'phone'::text); end if;
+    if new.alt_phone is distinct from old.alt_phone then v_changed := pg_catalog.array_append(v_changed, 'alt_phone'::text); end if;
+    if new.email is distinct from old.email then v_changed := pg_catalog.array_append(v_changed, 'email'::text); end if;
+    if new.is_emergency is distinct from old.is_emergency then v_changed := pg_catalog.array_append(v_changed, 'is_emergency'::text); end if;
+    if new.priority is distinct from old.priority then v_changed := pg_catalog.array_append(v_changed, 'priority'::text); end if;
+    if new.notes is distinct from old.notes then v_changed := pg_catalog.array_append(v_changed, 'notes'::text); end if;
     if pg_catalog.cardinality(v_changed) = 0 then
       return null;
     end if;
@@ -170,19 +170,19 @@ begin
   end if;
   v_row := new;
   if tg_op = 'INSERT' then
-    if new.allergies <> '' then v_changed := v_changed || 'allergies'; end if;
-    if new.conditions <> '' then v_changed := v_changed || 'conditions'; end if;
-    if new.medication <> '' then v_changed := v_changed || 'medication'; end if;
-    if new.doctor_name <> '' then v_changed := v_changed || 'doctor_name'; end if;
-    if new.doctor_phone <> '' then v_changed := v_changed || 'doctor_phone'; end if;
-    if new.notes <> '' then v_changed := v_changed || 'notes'; end if;
+    if new.allergies <> '' then v_changed := pg_catalog.array_append(v_changed, 'allergies'::text); end if;
+    if new.conditions <> '' then v_changed := pg_catalog.array_append(v_changed, 'conditions'::text); end if;
+    if new.medication <> '' then v_changed := pg_catalog.array_append(v_changed, 'medication'::text); end if;
+    if new.doctor_name <> '' then v_changed := pg_catalog.array_append(v_changed, 'doctor_name'::text); end if;
+    if new.doctor_phone <> '' then v_changed := pg_catalog.array_append(v_changed, 'doctor_phone'::text); end if;
+    if new.notes <> '' then v_changed := pg_catalog.array_append(v_changed, 'notes'::text); end if;
   else
-    if new.allergies is distinct from old.allergies then v_changed := v_changed || 'allergies'; end if;
-    if new.conditions is distinct from old.conditions then v_changed := v_changed || 'conditions'; end if;
-    if new.medication is distinct from old.medication then v_changed := v_changed || 'medication'; end if;
-    if new.doctor_name is distinct from old.doctor_name then v_changed := v_changed || 'doctor_name'; end if;
-    if new.doctor_phone is distinct from old.doctor_phone then v_changed := v_changed || 'doctor_phone'; end if;
-    if new.notes is distinct from old.notes then v_changed := v_changed || 'notes'; end if;
+    if new.allergies is distinct from old.allergies then v_changed := pg_catalog.array_append(v_changed, 'allergies'::text); end if;
+    if new.conditions is distinct from old.conditions then v_changed := pg_catalog.array_append(v_changed, 'conditions'::text); end if;
+    if new.medication is distinct from old.medication then v_changed := pg_catalog.array_append(v_changed, 'medication'::text); end if;
+    if new.doctor_name is distinct from old.doctor_name then v_changed := pg_catalog.array_append(v_changed, 'doctor_name'::text); end if;
+    if new.doctor_phone is distinct from old.doctor_phone then v_changed := pg_catalog.array_append(v_changed, 'doctor_phone'::text); end if;
+    if new.notes is distinct from old.notes then v_changed := pg_catalog.array_append(v_changed, 'notes'::text); end if;
     if pg_catalog.cardinality(v_changed) = 0 then
       return null;
     end if;
