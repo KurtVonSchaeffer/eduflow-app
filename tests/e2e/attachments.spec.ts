@@ -60,6 +60,12 @@ test("teacher attaches files, admin shares one, only that one reaches the parent
   const admin = await signedIn(browser, SEED.emails.admin, /\/admin\/dashboard/);
   await admin.goto(`/admin/incidents/${INCIDENT}`);
   await admin.waitForLoadState("networkidle");
+  // The admin can read both files (RLS), and the page lists them before approval.
+  expect(sql(`begin; set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"${SEED.users.admin}","role":"authenticated"}', true);
+select count(*) from public.attachments where incident_id = '${INCIDENT}'; commit;`).split("\n").pop()).toBe("2");
+  await expect(admin.getByRole("heading", { name: "Photos and files" })).toBeVisible();
+  await expect(admin.getByRole("checkbox", { name: /share with parents: photo\.png/i })).toBeVisible();
   await admin.locator('textarea[name="parentSummary"]').fill("Homework has been missed three times this month. Please check the homework diary.");
   await admin.getByRole("button", { name: /approve and share/i }).click();
   await expect(admin.getByText("Shared with parents", { exact: true })).toBeVisible();

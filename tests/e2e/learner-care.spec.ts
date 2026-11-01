@@ -92,8 +92,11 @@ test("admin deletes a contact after confirming", async ({ page }) => {
   await page.goto(`/admin/students/${learner.id}`);
   const card = page.locator("section", { has: page.getByRole("heading", { name: "Contacts and medical" }) });
   await card.getByRole("button", { name: "Delete Ngozi Adeyemi" }).click();
-  await page.getByRole("dialog", { name: "Delete this contact?" }).getByRole("button", { name: "Yes, delete" }).click();
+  const dialog = page.getByRole("dialog", { name: "Delete this contact?" });
+  await dialog.getByRole("button", { name: "Yes, delete" }).click();
+  // While the dialog is open the page is aria-hidden, so `card` (found by heading role) matches nothing; wait for it to close.
+  await expect(dialog).toHaveCount(0);
   await expect(card.getByText("Ngozi Adeyemi")).toHaveCount(0);
-  expect(sql(`select count(*) from public.student_contacts where id = '${SEED.contacts.amaraAunt}';`)).toBe("0");
+  await expect.poll(() => sql(`select count(*) from public.student_contacts where id = '${SEED.contacts.amaraAunt}';`)).toBe("0");
   expect(sql(`select count(*) from public.audit_log where action = 'student_contact.deleted' and entity_id = '${SEED.contacts.amaraAunt}';`)).toBe("1");
 });
