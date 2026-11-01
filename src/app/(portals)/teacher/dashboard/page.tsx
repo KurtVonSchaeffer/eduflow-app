@@ -1,12 +1,18 @@
-import { ChevronRight, NotebookPen, Users } from "lucide-react";
+import { ArrowUpRight, NotebookPen } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { GradientCard } from "@/components/ui/gradient-card";
+import { StatCard } from "@/components/ui/stat-card";
+import { gradientBg } from "@/components/ui/tone-classes";
 import { listMyClasses } from "@/features/classes/queries";
 import { IncidentList } from "@/features/incidents/components/IncidentList";
 import { listTeacherIncidents } from "@/features/incidents/queries";
+import { cn } from "@/lib/cn";
 import { plural } from "@/lib/format";
+import type { Tone } from "@/styles/tokens";
+
+const CLASS_TONES: Tone[] = ["lavender", "sky", "mint", "peach"];
 
 export default async function TeacherDashboard() {
   const [classes, incidents, rejected] = await Promise.all([
@@ -49,23 +55,29 @@ export default async function TeacherDashboard() {
         />
       )}
 
+      {classes.length > 0 && (
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          <StatCard tone="sky" label="Learners" value={classes.reduce((n, c) => n + c.studentCount, 0)} />
+          <StatCard tone={rejected.length > 0 ? "rose" : "peach"} label="Sent back" value={rejected.length} href="/teacher/incidents?status=rejected" />
+        </div>
+      )}
+
       <section className="flex flex-col gap-3">
-        <h2 className="font-headline text-lg font-bold text-ink">My classes</h2>
+        <h2 className="font-headline text-xl font-extrabold text-ink">My classes</h2>
         {classes.length === 0 ? (
           <EmptyState illustration="folder" title="No classes yet" body="Ask your school office to add you to a class." />
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
-            {classes.map((c) => (
+            {classes.map((c, i) => (
               <li key={c.id}>
-                <Link href={`/teacher/classes/${c.id}`} className="flex items-center gap-4 rounded-card bg-surface p-5 shadow-card transition duration-150 hover:-translate-y-0.5 active:scale-[0.99]">
-                  <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-lavender-from text-lavender-ink">
-                    <Users aria-hidden className="size-5" />
+                <Link href={`/teacher/classes/${c.id}`} className={cn("group flex min-h-32 flex-col justify-between gap-4 rounded-card p-5 transition duration-150 hover:-translate-y-0.5 hover:shadow-card active:scale-[0.99]", gradientBg[CLASS_TONES[i % CLASS_TONES.length]])}>
+                  <span className="flex items-start justify-between gap-3">
+                    <span className="min-w-0 font-headline text-xl leading-tight font-extrabold break-words text-ink">{c.name}</span>
+                    <span aria-hidden className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-ink text-white transition-transform duration-150 group-hover:rotate-45">
+                      <ArrowUpRight className="size-4" />
+                    </span>
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold text-ink">{c.name}</span>
-                    <span className="text-xs text-ink-muted">{plural(c.studentCount, "student")}</span>
-                  </span>
-                  <ChevronRight aria-hidden className="size-4 text-ink-muted" />
+                  <span className="w-fit rounded-full bg-surface/70 px-3 py-1 text-xs font-semibold text-ink">{plural(c.studentCount, "student")}</span>
                 </Link>
               </li>
             ))}
@@ -76,7 +88,7 @@ export default async function TeacherDashboard() {
       {classes.length > 0 && (
         <section className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-headline text-lg font-bold text-ink">My recent incidents</h2>
+            <h2 className="font-headline text-xl font-extrabold text-ink">My recent incidents</h2>
             <div className="flex gap-2">
               <Button asChild variant="ghost" size="sm">
                 <Link href="/teacher/incidents">See all</Link>

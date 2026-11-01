@@ -1,33 +1,62 @@
-import { CalendarDays, ChevronRight } from "lucide-react";
+import { ArrowUpRight, CalendarDays } from "lucide-react";
 import Link from "next/link";
+import { initials } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
-import { Illustration } from "@/components/ui/illustration";
+import { Illustration, type IllustrationName } from "@/components/ui/illustration";
+import { heroBg } from "@/components/ui/tone-classes";
 import type { ChildSummary } from "@/features/guardians/queries";
 import { formatDate } from "@/lib/format";
+import { cn } from "@/lib/cn";
+import type { Tone } from "@/styles/tokens";
 
-export function ChildCard({ child }: { child: ChildSummary }) {
+const LOOKS: { tone: Tone; illustration: IllustrationName }[] = [
+  { tone: "peach", illustration: "book" },
+  { tone: "sky", illustration: "pencil" },
+  { tone: "mint", illustration: "star" },
+  { tone: "lavender", illustration: "calendar" },
+];
+
+/** A child's hero card on the parent dashboard; `index` picks the colour so siblings look distinct. */
+export function ChildCard({ child, index = 0 }: { child: ChildSummary; index?: number }) {
+  const look = LOOKS[index % LOOKS.length];
   return (
     <Link
       href={`/parent/children/${child.id}`}
-      className="relative block overflow-hidden rounded-hero bg-gradient-to-br from-peach-from to-peach-to p-6 pr-28 transition duration-150 hover:-translate-y-0.5 active:scale-[0.99] hover:shadow-card sm:pr-36"
+      className={cn("group relative isolate flex flex-col overflow-hidden rounded-hero p-6 transition duration-150 hover:-translate-y-0.5 hover:shadow-card active:scale-[0.99] sm:p-7", heroBg[look.tone])}
     >
-      <p className="font-headline text-2xl font-bold break-words text-ink">{child.firstName} {child.lastName}</p>
+      <div aria-hidden className="pointer-events-none absolute -top-16 -right-12 -z-10 size-56 rounded-full bg-white/35 blur-3xl" />
+      <div className="flex items-start justify-between gap-3 pr-24 sm:pr-32">
+        <span aria-hidden className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-surface/80 font-headline text-base font-bold text-ink">
+          {initials(`${child.firstName} ${child.lastName}`)}
+        </span>
+      </div>
+      <p title={`${child.firstName} ${child.lastName}`} className="mt-4 line-clamp-3 pr-24 font-headline text-[1.75rem] leading-[1.08] font-extrabold tracking-[-0.02em] break-words text-ink sm:pr-32 sm:text-3xl">
+        {child.firstName} {child.lastName}
+      </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Chip tone="neutral" className="bg-surface/70 text-ink">{child.className ?? "Class not assigned yet"}</Chip>
         {child.homeroomTeacher && <Chip tone="neutral" className="bg-surface/70 text-ink">{child.homeroomTeacher}</Chip>}
       </div>
-      <p className="mt-4 flex items-center gap-2 text-sm text-ink/80">
-        <CalendarDays aria-hidden className="size-4 shrink-0" />
-        <span className="line-clamp-2">
-          {child.latestUpdate
-            ? `Latest update: ${child.latestUpdate.title} (${formatDate(child.latestUpdate.occurredAt)})`
-            : "No updates yet"}
+      <div className="relative z-10 mt-5 flex items-center gap-3 rounded-[20px] bg-surface/90 p-3 pr-2 shadow-card backdrop-blur">
+        <span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-muted text-ink">
+          <CalendarDays className="size-4" />
         </span>
-      </p>
-      <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-ink">
-        View updates <ChevronRight aria-hidden className="size-4" />
-      </span>
-      <Illustration name="book" size={140} className="absolute -right-1 -bottom-2 size-24 max-[359px]:hidden sm:size-32" />
+        <span className="min-w-0 flex-1 text-sm">
+          {child.latestUpdate ? (
+            <>
+              <span className="block truncate font-semibold text-ink">Latest update: {child.latestUpdate.title}</span>
+              <span className="text-xs text-ink-muted">{formatDate(child.latestUpdate.occurredAt)}</span>
+            </>
+          ) : (
+            <span className="font-semibold text-ink">No updates yet</span>
+          )}
+        </span>
+        <span className="sr-only">View updates</span>
+        <span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-ink text-white transition-transform duration-150 group-hover:rotate-45">
+          <ArrowUpRight className="size-4" />
+        </span>
+      </div>
+      <Illustration name={look.illustration} size={200} className="absolute top-4 -right-3 size-28 rotate-6 drop-shadow-[0_18px_24px_rgb(14_17_22/0.18)] max-[359px]:hidden sm:size-36" />
     </Link>
   );
 }

@@ -49,8 +49,8 @@
   --color-sky-from: var(--sky-from); --color-sky-to: var(--sky-to); --color-sky-ink: var(--sky-ink);
   --shadow-card: var(--shadow-card);
   --shadow-float: var(--shadow-float);
-  --radius-hero: 28px;
-  --radius-card: 20px;
+  --radius-hero: 36px;
+  --radius-card: 24px;
   --radius-field: 14px;
 
 

@@ -9,7 +9,7 @@ export default async function ParentDashboard() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="font-headline text-2xl font-bold text-ink sm:text-3xl">Your children</h1>
+        <h1 className="font-headline text-3xl font-extrabold tracking-[-0.02em] text-ink sm:text-4xl">Your children</h1>
         <p className="mt-1 text-sm text-ink-muted">Updates from school about your children.</p>
       </header>
       {children.length === 0 ? (
@@ -25,7 +25,7 @@ export default async function ParentDashboard() {
         />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
-          {children.map((c) => <ChildCard key={c.id} child={c} />)}
+          {children.map((c, i) => <ChildCard key={c.id} child={c} index={i} />)}
         </div>
       )}
     </div>

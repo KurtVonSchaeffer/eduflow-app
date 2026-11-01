@@ -28,7 +28,7 @@ export default async function BreakPage({ searchParams }: { searchParams: Promis
       <section className="flex flex-col gap-3"><h2 className="font-bold">Teacher class roster</h2><ClassRoster students={data.roster} /></section>
       <section className="flex flex-col gap-3"><h2 className="font-bold">Incident list</h2><IncidentList incidents={data.incidents} hrefBase="/admin/incidents" emptyText="No incidents awaiting review." /></section>
       <section className="flex flex-col gap-3"><h2 className="font-bold">Admin student table</h2><StudentTable students={data.students} empty={<EmptyState illustration="folder" title="No learners yet" />} /></section>
-      <section className="flex flex-col gap-3"><h2 className="font-bold">Parent child cards</h2>{data.children.map((c) => <ChildCard key={c.id} child={c} />)}</section>
+      <section className="flex flex-col gap-3"><h2 className="font-bold">Parent child cards</h2>{data.children.map((c, i) => <ChildCard key={c.id} child={c} index={i} />)}</section>
       <section className="flex flex-col gap-3"><h2 className="font-bold">Demo requests</h2><DemoRequestTable requests={data.demo} whenById={whenById} /></section>
       <nav aria-label="Data" className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 gap-1 rounded-full bg-neutral-200 p-1 font-sans text-xs">
         {Object.entries(STATES).map(([k, s]) => (
