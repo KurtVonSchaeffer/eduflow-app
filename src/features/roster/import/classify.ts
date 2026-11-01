@@ -2,7 +2,7 @@ import type { ImportRow } from "./validate";
 
 /**
  * Preview classification. Mirrors import_students() in the database:
- * - classes match by name (case-insensitive), newest academic year first; a missing class is created;
+ * - active (not archived) classes match by name (case-insensitive), newest academic year first; a missing class is created;
  * - learners match by admission number; a blank date of birth or class keeps the current value;
  * - status is never changed (withdrawn learners stay withdrawn).
  */

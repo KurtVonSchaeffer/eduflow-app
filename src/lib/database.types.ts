@@ -119,13 +119,13 @@ isOneToOne: false
                   ]
                 },"classes": {
                   Row: {
-                    "academic_year": string | null,"created_at": string,"grade": number | null,"homeroom_teacher_id": string | null,"id": string,"name": string,"school_id": string
+                    "academic_year": string | null,"archived_at": string | null,"created_at": string,"grade": number | null,"homeroom_teacher_id": string | null,"id": string,"name": string,"school_id": string
                   }
                   Insert: {
-                    "academic_year"?: string | null,"created_at"?: string,"grade"?: number | null,"homeroom_teacher_id"?: string | null,"id"?: string,"name": string,"school_id": string
+                    "academic_year"?: string | null,"archived_at"?: string | null,"created_at"?: string,"grade"?: number | null,"homeroom_teacher_id"?: string | null,"id"?: string,"name": string,"school_id": string
                   }
                   Update: {
-                    "academic_year"?: string | null,"created_at"?: string,"grade"?: number | null,"homeroom_teacher_id"?: string | null,"id"?: string,"name"?: string,"school_id"?: string
+                    "academic_year"?: string | null,"archived_at"?: string | null,"created_at"?: string,"grade"?: number | null,"homeroom_teacher_id"?: string | null,"id"?: string,"name"?: string,"school_id"?: string
                   }
                   Relationships: [
                     {
@@ -603,6 +603,9 @@ isOneToOne: false
                            },
 "revoke_link_code":
 { Args: { "p_student": string }; Returns: undefined
+                           },
+"rollover_year":
+{ Args: { "payload": Json }; Returns: Json
                            },
 "seed_school_grade_defaults":
 { Args: { "p_school": string }; Returns: undefined

@@ -34,6 +34,7 @@ export async function loadImportContext(admissionNumbers: string[]): Promise<{ s
     const { data, error } = await supabase
       .from("classes")
       .select("id, name, academic_year, created_at")
+      .is("archived_at", null)
       .order("id")
       .range(from, from + PAGE - 1);
     if (error) throw error;
