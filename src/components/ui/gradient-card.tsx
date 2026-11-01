@@ -41,6 +41,7 @@ export function GradientCard({
         <Illustration
           name={illustration}
           size={200}
+          eager
           className="absolute -right-3 -bottom-4 size-32 rotate-6 drop-shadow-[0_18px_24px_rgb(14_17_22/0.18)] max-[359px]:hidden sm:-right-2 sm:size-44"
         />
       )}

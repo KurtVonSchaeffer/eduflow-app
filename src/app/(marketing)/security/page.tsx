@@ -61,7 +61,7 @@ export default function SecurityPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-10 sm:px-6 sm:py-16">
       <header className="relative overflow-hidden rounded-hero bg-gradient-to-br from-mint-from to-mint-to p-6 sm:p-10">
-        <Illustration name="shield" size={140} priority className="pointer-events-none absolute hidden sm:block -right-4 -bottom-6 opacity-90 sm:right-8 sm:bottom-4" />
+        <Illustration name="shield" size={140} eager className="pointer-events-none absolute hidden sm:block -right-4 -bottom-6 opacity-90 sm:right-8 sm:bottom-4" />
         <div className="relative max-w-2xl space-y-4 sm:pr-32">
           <h1 className="font-headline text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">Security &amp; POPIA</h1>
           <p className="text-lg leading-relaxed text-ink/80">

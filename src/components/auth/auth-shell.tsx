@@ -61,7 +61,7 @@ export function AuthShell({
             ))}
           </ul>
         </div>
-        <Illustration name={illustration} size={280} priority className="absolute top-8 right-8 size-48 rotate-6 drop-shadow-[0_24px_32px_rgb(14_17_22/0.2)] xl:size-64" />
+        <Illustration name={illustration} size={280} eager className="absolute top-8 right-8 size-48 rotate-6 drop-shadow-[0_24px_32px_rgb(14_17_22/0.2)] xl:size-64" />
       </aside>
 
       <main id="main" tabIndex={-1} className="flex flex-col focus:outline-none items-center justify-center gap-8 px-4 py-10 sm:px-8">

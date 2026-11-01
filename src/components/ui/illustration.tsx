@@ -5,8 +5,8 @@ export type IllustrationName =
   | "book" | "pencil" | "bell" | "calendar" | "chat" | "shield"
   | "lock" | "clipboard" | "star" | "megaphone" | "folder" | "check";
 
-/** Decorative 3D object (CC0, see public/illustrations/LICENSE.md). */
-export function Illustration({ name, size = 120, className, priority }: { name: IllustrationName; size?: number; className?: string; priority?: boolean }) {
+/** Decorative 3D object (CC0, see public/illustrations/LICENSE.md). `eager` for above-the-fold art, often the LCP image. */
+export function Illustration({ name, size = 120, className, eager }: { name: IllustrationName; size?: number; className?: string; eager?: boolean }) {
   return (
     <Image
       src={`/illustrations/${name}.webp`}
@@ -14,7 +14,7 @@ export function Illustration({ name, size = 120, className, priority }: { name: 
       aria-hidden
       width={size}
       height={size}
-      priority={priority}
+      loading={eager ? "eager" : undefined}
       className={cn("pointer-events-none select-none", className)}
     />
   );

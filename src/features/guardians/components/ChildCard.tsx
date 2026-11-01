@@ -63,7 +63,7 @@ export function ChildCard({ child, index = 0 }: { child: ChildSummary; index?: n
           <ArrowUpRight className="size-4" />
         </span>
       </div>
-      <Illustration name={look.illustration} size={200} className="absolute top-4 -right-3 size-28 rotate-6 drop-shadow-[0_18px_24px_rgb(14_17_22/0.18)] max-[359px]:hidden sm:size-36" />
+      <Illustration name={look.illustration} size={200} eager={index === 0} className="absolute top-4 -right-3 size-28 rotate-6 drop-shadow-[0_18px_24px_rgb(14_17_22/0.18)] max-[359px]:hidden sm:size-36" />
     </Link>
   );
 }
