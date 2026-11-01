@@ -3,7 +3,7 @@ import { ObservationTypesEditor } from "@/features/grade-views/components/Observ
 import { PhasesForm } from "@/features/grade-views/components/PhasesForm";
 import { listObservationTypes, listPhases } from "@/features/grade-views/queries";
 import { getSchool } from "@/features/schools/queries";
-import { updateMyEmailAlerts, updateSchoolEmailAlerts } from "@/features/settings/actions";
+import { updateMyEmailAlerts, updateSchoolAbsenceAlerts, updateSchoolEmailAlerts } from "@/features/settings/actions";
 import { EmailAlertsForm } from "@/features/settings/components/EmailAlertsForm";
 import { requireRole } from "@/lib/auth";
 
@@ -38,6 +38,17 @@ export default async function AdminSettingsPage() {
         onMessage="Saved. Parents will be emailed when you approve an update."
         offMessage="Saved. Parents will not be emailed. They can still read updates when they sign in."
         testId="school-email-alerts"
+      />
+      <EmailAlertsForm
+        action={updateSchoolAbsenceAlerts}
+        name="parentAbsenceAlerts"
+        title="Absence emails"
+        label="Email parents when a learner is marked absent"
+        hint="When a teacher saves today's register, parents of learners marked absent get a short email saying so, with a link to sign in. Notes are never included. Each parent can also turn these emails off for themselves."
+        enabled={school?.parent_absence_alerts ?? false}
+        onMessage="Saved. Parents will be emailed when their child is marked absent."
+        offMessage="Saved. Parents will not be emailed about absences. They can still see attendance when they sign in."
+        testId="school-absence-alerts"
       />
       {phases.length > 0 && <PhasesForm phases={phases} />}
       <ObservationTypesEditor phases={phases} types={types} />

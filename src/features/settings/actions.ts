@@ -35,6 +35,28 @@ export async function updateSchoolEmailAlerts(
   return ok({ enabled });
 }
 
+/** School admins only: email parents when their child is marked absent (default off). */
+export async function updateSchoolAbsenceAlerts(
+  _prev: ActionResult<{ enabled: boolean }> | null,
+  form: FormData,
+): Promise<ActionResult<{ enabled: boolean }>> {
+  const caller = await requireActionRole("admin");
+  if (isActionFailure(caller)) return caller;
+  if (!caller.school_id) return fail(NO_PERMISSION);
+  const enabled = checked(form, "parentAbsenceAlerts");
+
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase
+    .from("schools")
+    .update({ parent_absence_alerts: enabled })
+    .eq("id", caller.school_id)
+    .select("id");
+  if (error) return fromDbError(error);
+  if (!data?.length) return fail(NO_PERMISSION);
+  revalidatePath("/admin/settings");
+  return ok({ enabled });
+}
+
 /**
  * The caller's own email alerts (profiles_guard: only the account holder may change them).
  * One switch covers every email EduFlow sends them: parent updates, or staff review emails.

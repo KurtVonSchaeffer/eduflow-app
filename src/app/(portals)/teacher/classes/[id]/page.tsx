@@ -1,4 +1,7 @@
+import { CalendarCheck } from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { ClassRoster } from "@/features/classes/components/ClassRoster";
 import { getClassWithStudents } from "@/features/classes/queries";
@@ -10,7 +13,19 @@ export default async function TeacherClassPage({ params }: { params: Promise<{ i
   if (!cls) notFound();
   return (
     <div>
-      <PageHeader title={cls.name} subtitle={cls.archived_at ? "Archived class" : plural(cls.students.length, "student")} backHref="/teacher/classes" />
+      <PageHeader
+        title={cls.name}
+        subtitle={cls.archived_at ? "Archived class" : plural(cls.students.length, "student")}
+        backHref="/teacher/classes"
+        actions={
+          <Button asChild size="md">
+            <Link href={`/teacher/classes/${cls.id}/register`}>
+              <CalendarCheck aria-hidden className="size-4" />
+              {cls.archived_at ? "Past registers" : "Take register"}
+            </Link>
+          </Button>
+        }
+      />
       <ClassRoster students={cls.students} />
     </div>
   );

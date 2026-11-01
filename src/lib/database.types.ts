@@ -116,6 +116,43 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"attendance": {
+                  Row: {
+                    "class_id": string,"date": string,"id": string,"note": string | null,"recorded_at": string,"recorded_by": string | null,"school_id": string,"status": Database["public"]['Enums']["attendance_status"],"student_id": string
+                  }
+                  Insert: {
+                    "class_id": string,"date": string,"id"?: string,"note"?: string | null,"recorded_at"?: string,"recorded_by"?: string | null,"school_id": string,"status": Database["public"]['Enums']["attendance_status"],"student_id": string
+                  }
+                  Update: {
+                    "class_id"?: string,"date"?: string,"id"?: string,"note"?: string | null,"recorded_at"?: string,"recorded_by"?: string | null,"school_id"?: string,"status"?: Database["public"]['Enums']["attendance_status"],"student_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "attendance_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "classes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_recorded_by_fkey"
+      columns: ["recorded_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"audit_log": {
                   Row: {
                     "action": string,"actor_id": string | null,"created_at": string,"details": Json | null,"entity": string,"entity_id": string | null,"id": number,"school_id": string | null
@@ -419,13 +456,13 @@ isOneToOne: false
                   ]
                 },"schools": {
                   Row: {
-                    "created_at": string,"id": string,"link_code_prefix": string,"name": string,"parent_email_alerts": boolean,"slug": string
+                    "created_at": string,"id": string,"link_code_prefix": string,"name": string,"parent_absence_alerts": boolean,"parent_email_alerts": boolean,"slug": string
                   }
                   Insert: {
-                    "created_at"?: string,"id"?: string,"link_code_prefix": string,"name": string,"parent_email_alerts"?: boolean,"slug": string
+                    "created_at"?: string,"id"?: string,"link_code_prefix": string,"name": string,"parent_absence_alerts"?: boolean,"parent_email_alerts"?: boolean,"slug": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"link_code_prefix"?: string,"name"?: string,"parent_email_alerts"?: boolean,"slug"?: string
+                    "created_at"?: string,"id"?: string,"link_code_prefix"?: string,"name"?: string,"parent_absence_alerts"?: boolean,"parent_email_alerts"?: boolean,"slug"?: string
                   }
                   Relationships: [
                     
@@ -598,7 +635,12 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "admin_of_announcement":
+            "absence_alert_candidates":
+{ Args: { "p_class": string,"p_date": string,"p_students": string[] }; Returns: {
+              "attendance_status": Database["public"]['Enums']["attendance_status"],"email": string,"email_alerts": boolean,"email_confirmed": boolean,"guardian_id": string,"profile_status": Database["public"]['Enums']["profile_status"],"school_alerts": boolean,"school_name": string,"student_first_name": string,"student_id": string
+            }[]
+                           },
+"admin_of_announcement":
 { Args: { "p_announcement": string }; Returns: boolean
                            },
 "admin_of_incident":
@@ -626,6 +668,9 @@ isOneToOne: false
 "attachment_upload_allowed":
 { Args: { "p_path": string }; Returns: boolean
                            },
+"audit_attendance_export":
+{ Args: { "filters": Json,"rows": number }; Returns: undefined
+                           },
 "audit_incident_export":
 { Args: { "filters": Json,"rows": number }; Returns: undefined
                            },
@@ -649,6 +694,9 @@ isOneToOne: false
                            },
 "guards_student":
 { Args: { "p_student": string }; Returns: boolean
+                           },
+"heads_class":
+{ Args: { "p_class": string }; Returns: boolean
                            },
 "heads_grade":
 { Args: { "p_grade": number }; Returns: boolean
@@ -721,6 +769,9 @@ isOneToOne: false
 "rollover_year":
 { Args: { "payload": Json }; Returns: Json
                            },
+"save_register":
+{ Args: { "p_class": string,"p_date": string,"p_rows": Json }; Returns: string[]
+                           },
 "seed_school_grade_defaults":
 { Args: { "p_school": string }; Returns: undefined
                            },
@@ -755,7 +806,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "announcement_audience": "school"|"grade"|"class","demo_request_status": "new"|"contacted"|"closed","incident_severity": "low"|"medium"|"high","incident_status": "draft"|"submitted"|"approved"|"rejected"|"withdrawn","incident_type": "behavioural"|"academic"|"health"|"positive"|"other","learner_band": "under_200"|"200_500"|"500_1000"|"over_1000","notification_status": "pending"|"sent"|"failed","profile_status": "invited"|"active"|"deactivated","staff_notification_kind": "submitted"|"changes_requested"|"approved","student_status": "active"|"withdrawn","user_role": "super_admin"|"admin"|"teacher"|"parent"
+            "announcement_audience": "school"|"grade"|"class","attendance_status": "present"|"absent"|"late"|"excused","demo_request_status": "new"|"contacted"|"closed","incident_severity": "low"|"medium"|"high","incident_status": "draft"|"submitted"|"approved"|"rejected"|"withdrawn","incident_type": "behavioural"|"academic"|"health"|"positive"|"other","learner_band": "under_200"|"200_500"|"500_1000"|"over_1000","notification_status": "pending"|"sent"|"failed","profile_status": "invited"|"active"|"deactivated","staff_notification_kind": "submitted"|"changes_requested"|"approved","student_status": "active"|"withdrawn","user_role": "super_admin"|"admin"|"teacher"|"parent"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -875,7 +926,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "announcement_audience": ["school", "grade", "class"],"demo_request_status": ["new", "contacted", "closed"],"incident_severity": ["low", "medium", "high"],"incident_status": ["draft", "submitted", "approved", "rejected", "withdrawn"],"incident_type": ["behavioural", "academic", "health", "positive", "other"],"learner_band": ["under_200", "200_500", "500_1000", "over_1000"],"notification_status": ["pending", "sent", "failed"],"profile_status": ["invited", "active", "deactivated"],"staff_notification_kind": ["submitted", "changes_requested", "approved"],"student_status": ["active", "withdrawn"],"user_role": ["super_admin", "admin", "teacher", "parent"]
+            "announcement_audience": ["school", "grade", "class"],"attendance_status": ["present", "absent", "late", "excused"],"demo_request_status": ["new", "contacted", "closed"],"incident_severity": ["low", "medium", "high"],"incident_status": ["draft", "submitted", "approved", "rejected", "withdrawn"],"incident_type": ["behavioural", "academic", "health", "positive", "other"],"learner_band": ["under_200", "200_500", "500_1000", "over_1000"],"notification_status": ["pending", "sent", "failed"],"profile_status": ["invited", "active", "deactivated"],"staff_notification_kind": ["submitted", "changes_requested", "approved"],"student_status": ["active", "withdrawn"],"user_role": ["super_admin", "admin", "teacher", "parent"]
           }
         }
 } as const

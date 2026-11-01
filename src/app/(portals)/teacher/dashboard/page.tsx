@@ -1,4 +1,4 @@
-import { ArrowUpRight, NotebookPen } from "lucide-react";
+import { ArrowUpRight, CalendarCheck, NotebookPen } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -11,6 +11,8 @@ import { markAnnouncementsRead } from "@/features/read-receipts/queries";
 import { listMyClasses } from "@/features/classes/queries";
 import { IncidentList } from "@/features/incidents/components/IncidentList";
 import { listTeacherIncidents } from "@/features/incidents/queries";
+import { sastToday } from "@/features/attendance/logic";
+import { takenClassIds } from "@/features/attendance/queries";
 import { cn } from "@/lib/cn";
 import { plural } from "@/lib/format";
 import type { Tone } from "@/styles/tokens";
@@ -25,6 +27,9 @@ export default async function TeacherDashboard() {
     listAnnouncements({ limit: 3, pinnedFirst: true }),
   ]);
   await markAnnouncementsRead(announcements.map((a) => a.id)); // shown in full here, so seen (spec §4)
+  const today = sastToday(new Date());
+  const taken = await takenClassIds(classes.map((c) => c.id), today);
+  const registersDue = classes.filter((c) => c.studentCount > 0 && !taken.has(c.id));
 
   return (
     <div className="flex flex-col gap-8">
@@ -59,6 +64,27 @@ export default async function TeacherDashboard() {
             )
           }
         />
+      )}
+
+      {registersDue.length > 0 && (
+        <section className="flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card sm:p-6" data-testid="registers-due">
+          <div className="flex items-center gap-3">
+            <span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-peach-from text-peach-ink">
+              <CalendarCheck className="size-5" />
+            </span>
+            <h2 className="font-headline text-lg font-extrabold text-ink">Register not taken</h2>
+          </div>
+          <ul className="flex flex-col gap-2">
+            {registersDue.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2">
+                <span className="min-w-0 truncate font-medium text-ink" title={c.name}>{c.name}</span>
+                <Button asChild size="md" variant="soft">
+                  <Link href={`/teacher/classes/${c.id}/register`} aria-label={`Take register for ${c.name}`}>Take register</Link>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {classes.length > 0 && (
