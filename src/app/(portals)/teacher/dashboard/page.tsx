@@ -7,6 +7,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { gradientBg } from "@/components/ui/tone-classes";
 import { LatestAnnouncements } from "@/features/announcements/components/LatestAnnouncements";
 import { listAnnouncements } from "@/features/announcements/queries";
+import { markAnnouncementsRead } from "@/features/read-receipts/queries";
 import { listMyClasses } from "@/features/classes/queries";
 import { IncidentList } from "@/features/incidents/components/IncidentList";
 import { listTeacherIncidents } from "@/features/incidents/queries";
@@ -23,6 +24,7 @@ export default async function TeacherDashboard() {
     listTeacherIncidents("rejected"),
     listAnnouncements({ limit: 3, pinnedFirst: true }),
   ]);
+  await markAnnouncementsRead(announcements.map((a) => a.id)); // shown in full here, so seen (spec §4)
 
   return (
     <div className="flex flex-col gap-8">
