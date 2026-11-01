@@ -1,5 +1,5 @@
 import {
-  BookOpen, ClipboardList, Home, Inbox, LayoutDashboard, NotebookPen, PlusCircle, School, ScrollText, Settings, ShieldCheck, UserPlus, Users,
+  BookOpen, ClipboardList, Home, Inbox, Layers, LayoutDashboard, NotebookPen, PlusCircle, School, ScrollText, Settings, ShieldCheck, UserPlus, Users,
   type LucideIcon,
 } from "lucide-react";
 
@@ -8,6 +8,7 @@ export const navIcons = {
   home: Home,
   dashboard: LayoutDashboard,
   classes: Users,
+  grade: Layers,
   learners: BookOpen,
   staff: ShieldCheck,
   incidents: ClipboardList,

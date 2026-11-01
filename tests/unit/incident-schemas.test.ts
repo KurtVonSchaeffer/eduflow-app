@@ -29,3 +29,15 @@ describe("incidentSchema", () => {
     expect(incidentSchema.safeParse({ ...valid, type: "gossip" }).success).toBe(false);
   });
 });
+
+describe("incidentSchema observationTypeId", () => {
+  it("treats a missing or blank observation type as none", () => {
+    expect(incidentSchema.parse(valid).observationTypeId).toBeNull();
+    expect(incidentSchema.parse({ ...valid, observationTypeId: "" }).observationTypeId).toBeNull();
+  });
+  it("keeps a valid id and rejects anything else", () => {
+    const id = "00000000-0000-4000-8000-000000000099";
+    expect(incidentSchema.parse({ ...valid, observationTypeId: id }).observationTypeId).toBe(id);
+    expect(incidentSchema.safeParse({ ...valid, observationTypeId: "not-an-id" }).success).toBe(false);
+  });
+});

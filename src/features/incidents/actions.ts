@@ -3,10 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { sendIncidentAlerts } from "@/features/notifications/send-incident-alerts";
-import { fail, fromDbError, fromZodError, isActionFailure, ok, type ActionResult } from "@/lib/action-result";
+import { fail, fromDbError, fromZodError, isActionFailure, ok, type ActionFailure, type ActionResult } from "@/lib/action-result";
 import { requireActionRole } from "@/lib/auth";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { approveSchema, incidentSchema, rejectSchema } from "./schemas";
+import { approveSchema, incidentSchema, rejectSchema, type IncidentInput } from "./schemas";
 
 const NO_PERMISSION = "You do not have permission to do that.";
 
@@ -14,11 +14,42 @@ function fields(form: FormData) {
   return {
     studentId: form.get("studentId"),
     type: form.get("type"),
+    observationTypeId: form.get("observationTypeId") ?? "",
     severity: form.get("severity"),
     title: form.get("title"),
     description: form.get("description"),
     occurredAt: form.get("occurredAt"),
   };
+}
+
+type SupabaseClient = Awaited<ReturnType<typeof createServerSupabase>>;
+
+/**
+ * The category to save: an observation type's own category (the client's `type` is only a
+ * hint), or the chosen category when there is no type. The database checks the pair again.
+ */
+async function resolveCategory(
+  supabase: SupabaseClient,
+  v: { type: IncidentInput["type"]; observationTypeId: string | null },
+): Promise<IncidentInput["type"] | ActionFailure> {
+  if (!v.observationTypeId) return v.type;
+  const { data } = await supabase
+    .from("observation_types")
+    .select("category")
+    .eq("id", v.observationTypeId)
+    .maybeSingle();
+  if (!data) return fail("Please check the highlighted fields.", { observationTypeId: ["Choose a type."] });
+  return data.category;
+}
+
+/** Observation-type rules broken in the database (wrong phase, switched off, mismatched category) point at the Type field. */
+function incidentDbError(error: { code?: string; message: string }) {
+  if (error.code === "P0001" && error.message.includes("observation type")) {
+    return fail("Please check the highlighted fields.", {
+      observationTypeId: ["That type can't be used for this learner. Choose another."],
+    });
+  }
+  return fromDbError(error);
 }
 
 function refresh(id?: string) {
@@ -39,13 +70,16 @@ export async function createIncident(
   const v = parsed.data;
 
   const supabase = await createServerSupabase();
+  const type = await resolveCategory(supabase, v);
+  if (isActionFailure(type)) return type;
   const { data, error } = await supabase
     .from("incidents")
     .insert({
       school_id: caller.school_id!,
       student_id: v.studentId,
       reported_by: caller.id,
-      type: v.type,
+      type,
+      observation_type_id: v.observationTypeId,
       severity: v.severity,
       title: v.title,
       description: v.description,
@@ -53,7 +87,7 @@ export async function createIncident(
     })
     .select("id")
     .single();
-  if (error) return fromDbError(error);
+  if (error) return incidentDbError(error);
   refresh();
   return ok({ id: data.id });
 }
@@ -70,12 +104,21 @@ export async function updateIncident(
   const v = parsed.data;
 
   const supabase = await createServerSupabase();
+  const type = await resolveCategory(supabase, v);
+  if (isActionFailure(type)) return type;
   const { data, error } = await supabase
     .from("incidents")
-    .update({ type: v.type, severity: v.severity, title: v.title, description: v.description, occurred_at: v.occurredAt })
+    .update({
+      type,
+      observation_type_id: v.observationTypeId,
+      severity: v.severity,
+      title: v.title,
+      description: v.description,
+      occurred_at: v.occurredAt,
+    })
     .eq("id", id)
     .select("id");
-  if (error) return fromDbError(error);
+  if (error) return incidentDbError(error);
   if (!data?.length) return fail(NO_PERMISSION);
   refresh(id);
   return ok({ id });

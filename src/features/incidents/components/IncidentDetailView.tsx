@@ -10,7 +10,11 @@ export function IncidentDetailView({ incident }: { incident: IncidentDetail }) {
     <div className="flex flex-col gap-4">
       <Card title="What happened (staff only)">
         <div className="mb-4 flex flex-wrap gap-2">
-          <Chip icon={Tag} className="capitalize">{incident.type}</Chip>
+          {incident.observationTypeLabel ? (
+            <Chip icon={Tag}>{incident.observationTypeLabel}</Chip>
+          ) : (
+            <Chip icon={Tag} className="capitalize">{incident.type}</Chip>
+          )}
           <Chip icon={Gauge} className="capitalize">{`${incident.severity} severity`}</Chip>
           <Chip icon={CalendarDays}>{formatDateTime(incident.occurred_at)}</Chip>
         </div>

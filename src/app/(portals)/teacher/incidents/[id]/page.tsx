@@ -4,6 +4,7 @@ import { IncidentDetailView } from "@/features/incidents/components/IncidentDeta
 import { IncidentForm } from "@/features/incidents/components/IncidentForm";
 import { IncidentStatusBadge } from "@/features/incidents/components/IncidentStatusBadge";
 import { TeacherIncidentActions } from "@/features/incidents/components/TeacherIncidentActions";
+import { listObservationTypes, phaseForStudent } from "@/features/grade-views/queries";
 import { getIncident } from "@/features/incidents/queries";
 import { getProfile } from "@/lib/auth";
 
@@ -13,6 +14,9 @@ export default async function TeacherIncidentPage({ params }: { params: Promise<
   if (!incident || !profile) notFound();
   const mine = incident.reported_by === profile.id;
   const editable = mine && incident.status === "draft";
+  const [phase, observationTypes] = editable
+    ? await Promise.all([phaseForStudent(incident.student_id), listObservationTypes()])
+    : [null, []];
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -27,7 +31,11 @@ export default async function TeacherIncidentPage({ params }: { params: Promise<
           <p className="mt-1 text-sm whitespace-pre-wrap text-ink">{incident.review_note}</p>
         </section>
       )}
-      {editable ? <IncidentForm incident={incident} /> : <IncidentDetailView incident={incident} />}
+      {editable ? (
+        <IncidentForm incident={incident} observationTypes={observationTypes} phaseId={phase?.id ?? null} />
+      ) : (
+        <IncidentDetailView incident={incident} />
+      )}
       {mine && <TeacherIncidentActions id={incident.id} status={incident.status} />}
     </div>
   );

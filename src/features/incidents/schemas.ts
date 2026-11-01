@@ -9,6 +9,11 @@ const ONE_YEAR = 365 * 86_400_000;
 export const incidentSchema = z.object({
   studentId: z.string().uuid("Choose a student."),
   type: z.enum(INCIDENT_TYPES, { message: "Choose a type." }),
+  /** The school's observation type, when the learner's phase has any; blank means none. */
+  observationTypeId: z
+    .union([z.literal(""), z.string().uuid("Choose a type.")])
+    .optional()
+    .transform((v) => v || null),
   severity: z.enum(INCIDENT_SEVERITIES, { message: "Choose a severity." }),
   title: z.string().trim().min(3, "Give it a short title (3+ characters).").max(120, "Title is too long."),
   description: z.string().trim().min(10, "Describe what happened (10+ characters).").max(5000, "Description is too long."),

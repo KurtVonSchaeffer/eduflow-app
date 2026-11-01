@@ -28,8 +28,29 @@ export async function listClasses(): Promise<ClassRow[]> {
   }));
 }
 
-/** A teacher's classes — same query; RLS limits rows to classes they teach. */
-export const listMyClasses = listClasses;
+/**
+ * Ids of the classes the signed-in teacher teaches (class_teachers or homeroom).
+ * Grade heads can also read other classes in their grade, so "my" views filter by these.
+ */
+async function taughtClassIds(): Promise<string[]> {
+  const supabase = await createServerSupabase();
+  const { data: userData } = await supabase.auth.getUser();
+  const uid = userData.user?.id;
+  if (!uid) return [];
+  const [assigned, homeroom] = await Promise.all([
+    supabase.from("class_teachers").select("class_id").eq("teacher_id", uid),
+    supabase.from("classes").select("id").eq("homeroom_teacher_id", uid),
+  ]);
+  if (assigned.error) throw assigned.error;
+  if (homeroom.error) throw homeroom.error;
+  return [...new Set([...(assigned.data ?? []).map((r) => r.class_id), ...(homeroom.data ?? []).map((r) => r.id)])];
+}
+
+/** A teacher's own classes (not the wider grade a grade head can also read). */
+export async function listMyClasses(): Promise<ClassRow[]> {
+  const ids = new Set(await taughtClassIds());
+  return (await listClasses()).filter((c) => ids.has(c.id));
+}
 
 export async function getClassWithStudents(
   id: string,
@@ -79,17 +100,20 @@ export async function listStudentsNotInClass(classId: string): Promise<StudentSu
   return (data ?? []).filter((s) => s.class_id !== classId).map(toSummary);
 }
 
-/** Active students the signed-in teacher can see (RLS: teaches_student), by last name. */
-export async function listMyStudents(): Promise<StudentSummary[]> {
+/** Active students in the signed-in teacher's own classes, by last name, with their class's grade. */
+export async function listMyStudents(): Promise<(StudentSummary & { grade: number | null })[]> {
+  const classIds = await taughtClassIds();
+  if (classIds.length === 0) return [];
   const supabase = await createServerSupabase();
   const { data, error } = await supabase
     .from("students")
-    .select("id, first_name, last_name, admission_number, class_id")
+    .select("id, first_name, last_name, admission_number, class_id, classes(grade)")
     .eq("status", "active")
+    .in("class_id", classIds)
     .order("last_name")
     .order("first_name");
   if (error) throw error;
-  return (data ?? []).map(toSummary);
+  return (data ?? []).map((s) => ({ ...toSummary(s), grade: s.classes?.grade ?? null }));
 }
 
 export async function getVisibleStudent(id: string) {
