@@ -2,6 +2,7 @@ import { Check, GraduationCap } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Illustration, type IllustrationName } from "@/components/ui/illustration";
+import { SkipLink } from "@/components/ui/skip-link";
 import { heroBg } from "@/components/ui/tone-classes";
 import { cn } from "@/lib/cn";
 import type { Tone } from "@/styles/tokens";
@@ -41,6 +42,7 @@ export function AuthShell({
 }) {
   return (
     <div className="grid min-h-dvh bg-canvas lg:grid-cols-2">
+      <SkipLink />
       <aside className={cn("relative isolate m-4 hidden flex-col justify-between overflow-hidden rounded-[40px] p-10 lg:flex xl:p-14", heroBg[tone])}>
         <div aria-hidden className="pointer-events-none absolute -top-32 -right-24 -z-10 size-[28rem] rounded-full bg-white/35 blur-3xl" />
         <Logo />
@@ -62,7 +64,7 @@ export function AuthShell({
         <Illustration name={illustration} size={280} priority className="absolute top-8 right-8 size-48 rotate-6 drop-shadow-[0_24px_32px_rgb(14_17_22/0.2)] xl:size-64" />
       </aside>
 
-      <main className="flex flex-col items-center justify-center gap-8 px-4 py-10 sm:px-8">
+      <main id="main" tabIndex={-1} className="flex flex-col focus:outline-none items-center justify-center gap-8 px-4 py-10 sm:px-8">
         <Logo className="lg:hidden" />
         <div className="w-full max-w-md rounded-hero bg-surface p-6 shadow-card sm:p-8">
           <h1 className="font-headline text-3xl font-extrabold tracking-[-0.02em] text-ink sm:text-4xl">{title}</h1>

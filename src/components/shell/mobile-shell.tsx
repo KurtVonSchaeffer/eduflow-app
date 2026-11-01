@@ -5,6 +5,7 @@ import { BottomNav } from "@/components/ui/bottom-nav";
 import { IconButton } from "@/components/ui/icon-button";
 import { NavRail } from "@/components/ui/nav-rail";
 import type { NavItem } from "@/components/ui/nav-types";
+import { SkipLink } from "@/components/ui/skip-link";
 import { Greeting } from "./greeting";
 import { SignOut } from "./sign-out";
 
@@ -27,6 +28,7 @@ export function MobileShell({
 }) {
   return (
     <div className="min-h-dvh bg-canvas">
+      <SkipLink />
       <header className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-5 pb-2 md:max-w-none md:pr-8 md:pl-28">
         <Greeting userName={userName} roleLabel={roleLabel} />
         <div className="flex items-center gap-2">
@@ -36,7 +38,7 @@ export function MobileShell({
         </div>
       </header>
       <NavRail items={nav} />
-      <main className="mx-auto w-full max-w-3xl px-4 pt-4 pb-[calc(8rem+env(safe-area-inset-bottom,0px))] md:pb-12 md:pl-28 lg:max-w-4xl">{children}</main>
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-3xl focus:outline-none px-4 pt-4 pb-[calc(8rem+env(safe-area-inset-bottom,0px))] md:pb-12 md:pl-28 lg:max-w-4xl">{children}</main>
       <BottomNav items={nav} />
     </div>
   );

@@ -3,6 +3,7 @@ import { Logo } from "@/components/auth/auth-shell";
 import { Avatar } from "@/components/ui/avatar";
 import type { NavItem } from "@/components/ui/nav-types";
 import { SideNav } from "@/components/ui/side-nav";
+import { SkipLink } from "@/components/ui/skip-link";
 import { SignOut } from "./sign-out";
 
 /**
@@ -13,6 +14,7 @@ import { SignOut } from "./sign-out";
 export function AdminShell({ nav, schoolName, userName, children }: { nav: NavItem[]; schoolName: string; userName: string; children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-canvas">
+      <SkipLink />
       <div className="lg:pl-72">
         <header className="sticky top-0 z-20 flex items-center gap-3 bg-canvas/95 px-4 py-4 sm:px-8">
           <SideNav
@@ -35,7 +37,7 @@ export function AdminShell({ nav, schoolName, userName, children }: { nav: NavIt
             <Avatar name={userName} labelled />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-6xl px-4 pt-2 pb-16 sm:px-8">{children}</main>
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl focus:outline-none px-4 pt-2 pb-16 sm:px-8">{children}</main>
       </div>
     </div>
   );

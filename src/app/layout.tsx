@@ -21,6 +21,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
   themeColor: "#F6F7F9",
+  colorScheme: "light",
 };
 
 export const metadata: Metadata = {
