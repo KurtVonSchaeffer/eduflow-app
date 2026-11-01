@@ -4,8 +4,20 @@ import { SEED } from "./seed-ids";
 
 export const MAILPIT = "http://localhost:54324/api/v1";
 
+/** Resets the local database to migrations + seed. Retries once: the CLI occasionally fails while
+ * restarting containers; a second failure throws with the CLI's own output. */
 export function resetDb() {
-  execSync("supabase db reset", { stdio: "ignore", timeout: 240_000 });
+  for (let attempt = 1; ; attempt++) {
+    try {
+      execSync("supabase db reset", { stdio: "pipe", timeout: 240_000 });
+      return;
+    } catch (error) {
+      if (attempt >= 2) {
+        const e = error as { stdout?: Buffer; stderr?: Buffer };
+        throw new Error(`supabase db reset failed twice:\n${e.stderr?.toString() ?? ""}${e.stdout?.toString() ?? ""}`.slice(0, 4000));
+      }
+    }
+  }
 }
 
 export async function login(page: Page, email: string, password = "Password123!") {
