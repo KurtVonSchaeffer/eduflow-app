@@ -98,6 +98,24 @@ test("the review panel shows the learner's phase wording guidance above an empty
   await expect(page.locator('textarea[name="parentSummary"]')).toHaveValue("");
 });
 
+test("admin sees every grade grouped by phase and opens one grade", async ({ page }) => {
+  await signIn(page, SEED.emails.admin, /\/admin\/dashboard/);
+  await page.goto("/admin/grades");
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("heading", { level: 2, name: "Intermediate Phase" })).toBeVisible();
+  const five = page.getByTestId("grade-card-5");
+  await expect(five).toContainText("2 classes");
+  await expect(five).toContainText("Grade head: Tina Teacher");
+  await expect(page.getByTestId("grade-card-6")).toContainText("1 class");
+  await expect(page.getByTestId("grade-card-6")).toContainText("No grade head");
+
+  await five.click();
+  await expect(page).toHaveURL(/\/admin\/grades\/5$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Grade 5" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Grade 5A/ })).toHaveAttribute("href", `/admin/classes/${SEED.classes[0]}`);
+  await expect(page.getByRole("link", { name: /Grade 6A/ })).toHaveCount(0);
+});
+
 test("admin edits phase guidance, adds an observation type and assigns a grade head", async ({ page, browser }) => {
   await signIn(page, SEED.emails.admin, /\/admin\/dashboard/);
   await page.goto("/admin/settings");

@@ -114,3 +114,66 @@ export function startOfSchoolWeek(now: Date): string {
   const monday = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() - daysSinceMonday);
   return new Date(monday - SAST_OFFSET_MS).toISOString();
 }
+
+export type GradeSummary = {
+  grade: number;
+  classCount: number;
+  learnerCount: number;
+  awaitingReview: number;
+  approvedThisWeek: number;
+  heads: string[];
+};
+
+export type PhaseGroup<P> = { phase: P | null; grades: GradeSummary[] };
+
+/**
+ * The admin grades overview: one summary per grade that has classes, grouped by phase in grade
+ * order. Grades no phase covers go in a final group with `phase: null`. Classes without a grade
+ * are counted separately so the page can point at them.
+ */
+export function summariseGrades<P extends Pick<Phase, "minGrade" | "maxGrade">>(input: {
+  phases: P[];
+  classes: { id: string; grade: number | null; learnerCount: number }[];
+  awaitingClassIds: string[];
+  approvedClassIds: string[];
+  heads: { grade: number; fullName: string }[];
+}): { groups: PhaseGroup<P>[]; ungradedClasses: number } {
+  const byGrade = new Map<number, GradeSummary>();
+  const gradeOfClass = new Map<string, number>();
+  let ungradedClasses = 0;
+  for (const c of input.classes) {
+    if (c.grade === null) {
+      ungradedClasses++;
+      continue;
+    }
+    gradeOfClass.set(c.id, c.grade);
+    const s = byGrade.get(c.grade) ?? { grade: c.grade, classCount: 0, learnerCount: 0, awaitingReview: 0, approvedThisWeek: 0, heads: [] };
+    s.classCount++;
+    s.learnerCount += c.learnerCount;
+    byGrade.set(c.grade, s);
+  }
+  const bump = (ids: string[], key: "awaitingReview" | "approvedThisWeek") => {
+    for (const id of ids) {
+      const g = gradeOfClass.get(id);
+      if (g !== undefined) byGrade.get(g)![key]++;
+    }
+  };
+  bump(input.awaitingClassIds, "awaitingReview");
+  bump(input.approvedClassIds, "approvedThisWeek");
+  for (const h of input.heads) byGrade.get(h.grade)?.heads.push(h.fullName);
+
+  const groups: PhaseGroup<P>[] = [];
+  const uncovered: GradeSummary[] = [];
+  for (const s of [...byGrade.values()].sort((a, b) => a.grade - b.grade)) {
+    const phase = phaseForGrade(input.phases, s.grade);
+    if (!phase) {
+      uncovered.push(s);
+      continue;
+    }
+    const group = groups.find((g) => g.phase === phase);
+    if (group) group.grades.push(s);
+    else groups.push({ phase, grades: [s] });
+  }
+  if (uncovered.length > 0) groups.push({ phase: null, grades: uncovered });
+  return { groups, ungradedClasses };
+}

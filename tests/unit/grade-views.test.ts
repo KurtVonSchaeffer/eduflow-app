@@ -5,6 +5,7 @@ import {
   phaseForGrade,
   rangesOverlap,
   startOfSchoolWeek,
+  summariseGrades,
   typeChoices,
   typesForPhase,
   validatePhases,
@@ -127,5 +128,50 @@ describe("startOfSchoolWeek", () => {
   it("treats Sunday night as the end of the week and Monday 00:30 SAST as the new week", () => {
     expect(startOfSchoolWeek(new Date("2026-11-08T21:59:00Z"))).toBe("2026-11-01T22:00:00.000Z");
     expect(startOfSchoolWeek(new Date("2026-11-08T22:30:00Z"))).toBe("2026-11-08T22:00:00.000Z");
+  });
+});
+
+describe("summariseGrades", () => {
+  const classes = [
+    { id: "r1", grade: 0, learnerCount: 20 },
+    { id: "5a", grade: 5, learnerCount: 30 },
+    { id: "5b", grade: 5, learnerCount: 28 },
+    { id: "6a", grade: 6, learnerCount: 25 },
+    { id: "none", grade: null, learnerCount: 12 },
+  ];
+
+  it("groups graded classes by phase in grade order and counts ungraded classes", () => {
+    const { groups, ungradedClasses } = summariseGrades({ phases: PHASES, classes, awaitingClassIds: [], approvedClassIds: [], heads: [] });
+    expect(ungradedClasses).toBe(1);
+    expect(groups.map((g) => [g.phase?.name, g.grades.map((s) => s.grade)])).toEqual([
+      [PHASES[0].name, [0]],
+      [PHASES[1].name, [5, 6]],
+    ]);
+    expect(groups[1].grades[0]).toMatchObject({ grade: 5, classCount: 2, learnerCount: 58 });
+  });
+
+  it("counts incidents per grade through their class and lists grade heads", () => {
+    const { groups } = summariseGrades({
+      phases: PHASES,
+      classes,
+      awaitingClassIds: ["5a", "5b", "5a", "none", "gone"],
+      approvedClassIds: ["6a"],
+      heads: [{ grade: 5, fullName: "Tina Teacher" }, { grade: 9, fullName: "No classes" }],
+    });
+    const five = groups[1].grades[0];
+    const six = groups[1].grades[1];
+    expect(five).toMatchObject({ awaitingReview: 3, approvedThisWeek: 0, heads: ["Tina Teacher"] });
+    expect(six).toMatchObject({ awaitingReview: 0, approvedThisWeek: 1, heads: [] });
+  });
+
+  it("puts grades no phase covers in a last group without a phase", () => {
+    const { groups } = summariseGrades({
+      phases: PHASES.filter((p) => p.minGrade > 0),
+      classes,
+      awaitingClassIds: [],
+      approvedClassIds: [],
+      heads: [],
+    });
+    expect(groups.at(-1)).toMatchObject({ phase: null, grades: [{ grade: 0 }] });
   });
 });

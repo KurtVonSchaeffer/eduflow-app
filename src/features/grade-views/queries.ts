@@ -2,7 +2,7 @@ import "server-only";
 import type { IncidentRow } from "@/features/incidents/queries";
 import { isUuid } from "@/lib/ids";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { phaseForGrade, startOfSchoolWeek, type ObservationType, type Phase } from "./logic";
+import { phaseForGrade, startOfSchoolWeek, summariseGrades, type ObservationType, type Phase } from "./logic";
 
 /** The caller's school phases (RLS: admins and teachers of that school), by first grade. */
 export async function listPhases(): Promise<Phase[]> {
@@ -125,4 +125,28 @@ export async function getGradeDashboard(grade: number, now = new Date()): Promis
     awaitingReview,
     approvedThisWeek,
   };
+}
+
+/** Everything the admin grades overview needs, summarised per grade (RLS: the admin's school). */
+export async function getGradesOverview(now = new Date()) {
+  const supabase = await createServerSupabase();
+  const [classes, awaiting, approved, phases, heads] = await Promise.all([
+    supabase.from("classes").select("id, grade, students(count)").eq("students.status", "active"),
+    supabase.from("incidents").select("students!inner(class_id)").eq("status", "submitted"),
+    supabase.from("incidents").select("students!inner(class_id)").eq("status", "approved").gte("reviewed_at", startOfSchoolWeek(now)),
+    listPhases(),
+    listGradeHeads(),
+  ]);
+  if (classes.error) throw classes.error;
+  if (awaiting.error) throw awaiting.error;
+  if (approved.error) throw approved.error;
+  const classIds = (rows: { students: { class_id: string | null } }[] | null) =>
+    (rows ?? []).flatMap((r) => (r.students.class_id ? [r.students.class_id] : []));
+  return summariseGrades({
+    phases,
+    classes: (classes.data ?? []).map((c) => ({ id: c.id, grade: c.grade, learnerCount: c.students?.[0]?.count ?? 0 })),
+    awaitingClassIds: classIds(awaiting.data),
+    approvedClassIds: classIds(approved.data),
+    heads,
+  });
 }

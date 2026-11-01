@@ -21,6 +21,7 @@ export const adminNav: NavItem[] = [
   { label: "Dashboard", href: "/admin/dashboard", icon: "dashboard" },
   { label: "Students", href: "/admin/students", icon: "learners" },
   { label: "Classes", href: "/admin/classes", icon: "classes" },
+  { label: "Grades", href: "/admin/grades", icon: "grade" },
   { label: "Staff", href: "/admin/staff", icon: "staff" },
   { label: "Incidents", href: "/admin/incidents", icon: "incidents" },
   { label: "Announcements", href: "/admin/announcements", icon: "announcements" },
