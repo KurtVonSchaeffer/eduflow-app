@@ -41,4 +41,6 @@ export const SEED = {
     rejected: id(54), // students[2], has review_note
     withdrawn: id(55), // students[3]
   },
+  /** school: pinned, whole school; grade5: Grade 5 (class1 + class2); class3: Grade 6A only. */
+  announcements: { school: id(61), grade5: id(62), class3: id(63) },
 } as const;

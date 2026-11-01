@@ -2,7 +2,7 @@
 -- a known link-code pepper). Applied by `supabase db reset`. Prints nothing.
 -- Fixed ids (ruling R5) are mirrored in tests/e2e/seed-ids.ts; keep the two in sync.
 --   users      ...0001-0009   school ...0010   classes ...0011-0013
---   students   ...0021-0040   incidents ...0051-0055
+--   students   ...0021-0040   incidents ...0051-0055   announcements ...0061-0063
 
 -- Link-code pepper (idempotent).
 select vault.create_secret('local-dev-pepper-not-for-production', 'link_code_pepper')
@@ -107,3 +107,15 @@ values
    '00000000-0000-4000-8000-000000000003', 'other', 'low', 'Withdrawn: wrong student',
    'Logged against the wrong student; withdrawn by the reporter.', now() - interval '6 days', 'withdrawn',
    null, null, null, null);
+
+-- Announcements (fictional): one pinned school-wide, one for Grade 5, one for Grade 6A.
+insert into public.announcements (id, school_id, title, body, audience, grade, class_id, pinned, created_by, created_at) values
+  ('00000000-0000-4000-8000-000000000061', '00000000-0000-4000-8000-000000000010', 'Term 4 starts on Tuesday',
+   E'School opens at 07:30 on Tuesday.\nAftercare runs as usual from the first day.', 'school', null, null, true,
+   '00000000-0000-4000-8000-000000000002', now() - interval '6 days'),
+  ('00000000-0000-4000-8000-000000000062', '00000000-0000-4000-8000-000000000010', 'Grade 5 museum outing',
+   E'Grade 5 visits the science museum next Friday.\nPlease send a packed lunch and a water bottle.', 'grade', 5, null, false,
+   '00000000-0000-4000-8000-000000000002', now() - interval '3 days'),
+  ('00000000-0000-4000-8000-000000000063', '00000000-0000-4000-8000-000000000010', 'Grade 6A library books',
+   'Please return library books by Thursday so the class can choose new ones.', 'class', null, '00000000-0000-4000-8000-000000000013', false,
+   '00000000-0000-4000-8000-000000000002', now() - interval '1 day');
