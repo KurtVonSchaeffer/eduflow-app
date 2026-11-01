@@ -45,4 +45,6 @@ export const SEED = {
   },
   /** school: pinned, whole school; grade5: Grade 5 (class1 + class2); class3: Grade 6A only. */
   announcements: { school: id(61), grade5: id(62), class3: id(63) },
+  /** students[0] has one emergency contact (Ngozi Adeyemi, aunt) and medical notes (mild asthma, no allergies). */
+  contacts: { amaraAunt: id(71) },
 } as const;

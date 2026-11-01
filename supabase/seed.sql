@@ -3,6 +3,7 @@
 -- Fixed ids (ruling R5) are mirrored in tests/e2e/seed-ids.ts; keep the two in sync.
 --   users      ...0001-0009   school ...0010   classes ...0011-0013
 --   students   ...0021-0040   incidents ...0051-0055   announcements ...0061-0063
+--   student contacts ...0071
 
 -- Link-code pepper (idempotent).
 select vault.create_secret('local-dev-pepper-not-for-production', 'link_code_pepper')
@@ -124,3 +125,11 @@ insert into public.announcements (id, school_id, title, body, audience, grade, c
 -- Phases and observation types are seeded for the school by the schools_seed_grade_defaults trigger.
 insert into public.grade_heads (school_id, profile_id, grade) values
   ('00000000-0000-4000-8000-000000000010', '00000000-0000-4000-8000-000000000004', 5);
+
+-- Learner care (fictional): one emergency contact and medical notes for Amara (students[0]).
+insert into public.student_contacts (id, school_id, student_id, name, relationship, phone, alt_phone, email, is_emergency, priority, notes) values
+  ('00000000-0000-4000-8000-000000000071', '00000000-0000-4000-8000-000000000010', '00000000-0000-4000-8000-000000000021',
+   'Ngozi Adeyemi', 'Aunt', '082 555 0101', null, null, true, 1, 'Works nearby; can collect within 20 minutes.');
+insert into public.student_medical (student_id, school_id, conditions, medication, doctor_name, doctor_phone) values
+  ('00000000-0000-4000-8000-000000000021', '00000000-0000-4000-8000-000000000010',
+   'Mild asthma.', 'Asthma pump, kept in the school bag.', 'Dr P. Naidoo', '021 555 0199');

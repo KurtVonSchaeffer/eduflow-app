@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { GradientCard } from "@/components/ui/gradient-card";
 import { IconButton } from "@/components/ui/icon-button";
 import { getChild, listChildUpdates } from "@/features/guardians/queries";
+import { ParentCareSection } from "@/features/learner-care/components/ParentCareSection";
 import { unreadIds } from "@/features/read-receipts/logic";
 import { markIncidentsRead, readIncidentIds } from "@/features/read-receipts/queries";
 import { formatDate } from "@/lib/format";
@@ -68,6 +69,8 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
           </ol>
         )}
       </section>
+
+      <ParentCareSection studentId={child.id} firstName={child.firstName} />
     </div>
   );
 }
