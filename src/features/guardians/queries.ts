@@ -1,6 +1,8 @@
 import "server-only";
 import { isUuid } from "@/lib/ids";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { unreadIds } from "@/features/read-receipts/logic";
+import { readIncidentIds } from "@/features/read-receipts/queries";
 
 export type LinkedChild = { id: string; firstName: string; lastName: string };
 
@@ -41,6 +43,8 @@ export type ChildSummary = {
   className: string | null;
   homeroomTeacher: string | null;
   latestUpdate: { title: string; occurredAt: string } | null;
+  /** Approved updates the signed-in parent has not opened yet (0 when not worked out). */
+  newUpdates: number;
 };
 
 /** Approved, parent-facing updates for a child. Reads ONLY the parent_incidents view (no staff-only fields). */
@@ -61,28 +65,39 @@ export async function listChildUpdates(studentId: string): Promise<ChildUpdate[]
   }));
 }
 
-async function toChildSummary(s: { id: string; first_name: string; last_name: string; class_id: string | null; classes: { name: string } | null }): Promise<ChildSummary> {
+type StudentRow = { id: string; first_name: string; last_name: string; class_id: string | null; classes: { name: string } | null };
+
+async function toChildSummary(s: StudentRow): Promise<{ summary: ChildSummary; updateIds: string[] }> {
   const supabase = await createServerSupabase();
   const [teacher, updates] = await Promise.all([
     s.class_id ? supabase.rpc("class_homeroom_name", { p_class: s.class_id }) : Promise.resolve({ data: null }),
     listChildUpdates(s.id),
   ]);
   return {
-    id: s.id,
-    firstName: s.first_name,
-    lastName: s.last_name,
-    className: s.classes?.name ?? null,
-    homeroomTeacher: (teacher.data as string | null) ?? null,
-    latestUpdate: updates[0] ? { title: updates[0].title, occurredAt: updates[0].occurredAt } : null,
+    summary: {
+      id: s.id,
+      firstName: s.first_name,
+      lastName: s.last_name,
+      className: s.classes?.name ?? null,
+      homeroomTeacher: (teacher.data as string | null) ?? null,
+      latestUpdate: updates[0] ? { title: updates[0].title, occurredAt: updates[0].occurredAt } : null,
+      newUpdates: 0,
+    },
+    updateIds: updates.map((u) => u.id),
   };
 }
 
-/** The signed-in parent's children (RLS: guardianships), with class, homeroom teacher and latest update. */
+/**
+ * The signed-in parent's children (RLS: guardianships), with class, homeroom teacher, latest
+ * update and how many approved updates the parent has not opened yet.
+ */
 export async function listMyChildren(): Promise<ChildSummary[]> {
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.from("students").select("id, first_name, last_name, class_id, classes(name)").order("first_name");
   if (error) throw error;
-  return Promise.all((data ?? []).map(toChildSummary));
+  const children = await Promise.all((data ?? []).map(toChildSummary));
+  const read = await readIncidentIds(children.flatMap((c) => c.updateIds));
+  return children.map(({ summary, updateIds }) => ({ ...summary, newUpdates: unreadIds(updateIds, read).length }));
 }
 
 export async function getChild(id: string): Promise<ChildSummary | null> {
@@ -90,5 +105,5 @@ export async function getChild(id: string): Promise<ChildSummary | null> {
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.from("students").select("id, first_name, last_name, class_id, classes(name)").eq("id", id).maybeSingle();
   if (error) throw error;
-  return data ? toChildSummary(data) : null;
+  return data ? (await toChildSummary(data)).summary : null;
 }

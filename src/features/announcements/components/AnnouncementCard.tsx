@@ -14,12 +14,15 @@ export function AnnouncementCard({
   announcement: a,
   headingAs: Heading = "h3",
   clamp = false,
+  meta,
   actions,
 }: {
   announcement: Announcement;
   headingAs?: "h2" | "h3";
   /** Shorten long bodies (dashboards); the full text is on the announcements page. */
   clamp?: boolean;
+  /** Extra facts for staff, shown under the body (e.g. how many parents have seen it). */
+  meta?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
@@ -40,6 +43,7 @@ export function AnnouncementCard({
       </div>
       <Heading className="font-headline text-lg leading-snug font-extrabold break-words text-ink">{a.title}</Heading>
       <p className={cn("text-sm leading-relaxed break-words whitespace-pre-line text-ink", clamp && "line-clamp-4")}>{a.body}</p>
+      {meta && <div className="flex flex-wrap items-center gap-2">{meta}</div>}
       {actions && <div className="flex flex-wrap gap-2 pt-1">{actions}</div>}
     </article>
   );

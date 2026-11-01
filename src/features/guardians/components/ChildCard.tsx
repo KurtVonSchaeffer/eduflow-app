@@ -1,10 +1,11 @@
-import { ArrowUpRight, CalendarDays } from "lucide-react";
+import { ArrowUpRight, BellDot, CalendarDays } from "lucide-react";
 import Link from "next/link";
 import { initials } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
 import { Illustration, type IllustrationName } from "@/components/ui/illustration";
 import { heroBg } from "@/components/ui/tone-classes";
 import type { ChildSummary } from "@/features/guardians/queries";
+import { newUpdatesLabel } from "@/features/read-receipts/logic";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import type { Tone } from "@/styles/tokens";
@@ -19,6 +20,7 @@ const LOOKS: { tone: Tone; illustration: IllustrationName }[] = [
 /** A child's hero card on the parent dashboard; `index` picks the colour so siblings look distinct. */
 export function ChildCard({ child, index = 0 }: { child: ChildSummary; index?: number }) {
   const look = LOOKS[index % LOOKS.length];
+  const fresh = newUpdatesLabel(child.newUpdates);
   return (
     <Link
       href={`/parent/children/${child.id}`}
@@ -36,6 +38,11 @@ export function ChildCard({ child, index = 0 }: { child: ChildSummary; index?: n
       <div className="mt-3 flex flex-wrap gap-2">
         <Chip tone="neutral" className="bg-surface/70 text-ink">{child.className ?? "Class not assigned yet"}</Chip>
         {child.homeroomTeacher && <Chip tone="neutral" className="bg-surface/70 text-ink">{child.homeroomTeacher}</Chip>}
+        {fresh && (
+          <Chip icon={BellDot} className="bg-ink text-white" title={fresh}>
+            <span data-testid="child-new-updates">{fresh}</span>
+          </Chip>
+        )}
       </div>
       <div className="relative z-10 mt-5 flex items-center gap-3 rounded-[20px] bg-surface/90 p-3 pr-2 shadow-card backdrop-blur">
         <span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-muted text-ink">

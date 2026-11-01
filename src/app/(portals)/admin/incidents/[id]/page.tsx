@@ -6,6 +6,8 @@ import { ReviewPanel } from "@/features/incidents/components/ReviewPanel";
 import { getIncident } from "@/features/incidents/queries";
 import { phaseForStudent } from "@/features/grade-views/queries";
 import { countParentsEmailed } from "@/features/notifications/queries";
+import { IncidentReadReceipts } from "@/features/read-receipts/components/IncidentReadReceipts";
+import { getIncidentReadSummary } from "@/features/read-receipts/queries";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
@@ -14,9 +16,11 @@ export default async function AdminIncidentPage({ params }: { params: Promise<{ 
   const incident = await getIncident(id);
   if (!incident) notFound();
   const reviewing = incident.status === "submitted";
-  const [parentsEmailed, phase] = await Promise.all([
-    incident.status === "approved" ? countParentsEmailed(incident.id) : undefined,
+  const approved = incident.status === "approved";
+  const [parentsEmailed, phase, reads] = await Promise.all([
+    approved ? countParentsEmailed(incident.id) : undefined,
     reviewing ? phaseForStudent(incident.student_id) : null,
+    approved ? getIncidentReadSummary(incident.id) : null,
   ]);
   const guidance = phase ? { phaseName: phase.name, text: phase.guidance } : null;
   return (
@@ -43,6 +47,7 @@ export default async function AdminIncidentPage({ params }: { params: Promise<{ 
         <IncidentDetailView incident={incident} />
         <ReviewPanel id={incident.id} status={incident.status} title={incident.title} parentsEmailed={parentsEmailed} guidance={guidance} />
       </div>
+      {reads && <IncidentReadReceipts reads={reads} />}
     </div>
   );
 }
