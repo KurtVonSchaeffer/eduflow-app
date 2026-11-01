@@ -1,5 +1,5 @@
 import {
-  BookOpen, ClipboardList, Home, Inbox, LayoutDashboard, NotebookPen, PlusCircle, School, ScrollText, Settings, ShieldCheck, UserPlus, Users,
+  BookOpen, ClipboardList, Home, Inbox, LayoutDashboard, Megaphone, NotebookPen, PlusCircle, School, ScrollText, Settings, ShieldCheck, UserPlus, Users,
   type LucideIcon,
 } from "lucide-react";
 
@@ -18,6 +18,7 @@ export const navIcons = {
   inbox: Inbox,
   addChild: UserPlus,
   settings: Settings,
+  announcements: Megaphone,
 } satisfies Record<string, LucideIcon>;
 
 export type NavIconName = keyof typeof navIcons;

@@ -5,6 +5,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { GradientCard } from "@/components/ui/gradient-card";
 import { StatCard } from "@/components/ui/stat-card";
 import { gradientBg } from "@/components/ui/tone-classes";
+import { LatestAnnouncements } from "@/features/announcements/components/LatestAnnouncements";
+import { listAnnouncements } from "@/features/announcements/queries";
 import { listMyClasses } from "@/features/classes/queries";
 import { IncidentList } from "@/features/incidents/components/IncidentList";
 import { listTeacherIncidents } from "@/features/incidents/queries";
@@ -15,15 +17,17 @@ import type { Tone } from "@/styles/tokens";
 const CLASS_TONES: Tone[] = ["lavender", "sky", "mint", "peach"];
 
 export default async function TeacherDashboard() {
-  const [classes, incidents, rejected] = await Promise.all([
+  const [classes, incidents, rejected, announcements] = await Promise.all([
     listMyClasses(),
     listTeacherIncidents("all"),
     listTeacherIncidents("rejected"),
+    listAnnouncements({ limit: 3, pinnedFirst: true }),
   ]);
 
   return (
     <div className="flex flex-col gap-8">
       <h1 className="sr-only">Teacher dashboard</h1>
+      <LatestAnnouncements announcements={announcements} href="/teacher/announcements" />
       {rejected.length > 0 ? (
         <GradientCard
           tone="rose"
