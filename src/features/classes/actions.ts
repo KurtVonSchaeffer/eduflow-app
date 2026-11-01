@@ -110,6 +110,19 @@ export async function assignStudents(classId: string, studentIds: string[]): Pro
   return ok(null);
 }
 
+/** Restores an archived class (the database allows nothing else on an archived class). */
+export async function unarchiveClass(classId: string): Promise<ActionResult<null>> {
+  const caller = await requireActionRole("admin");
+  if (isActionFailure(caller)) return caller;
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.from("classes").update({ archived_at: null }).eq("id", classId).select("id");
+  if (error) return fromDbError(error);
+  if (!data?.length) return fail(NO_PERMISSION);
+  refresh(classId);
+  revalidatePath("/admin", "layout");
+  return ok(null);
+}
+
 export async function removeStudentFromClass(studentId: string): Promise<ActionResult<null>> {
   const caller = await requireActionRole("admin");
   if (isActionFailure(caller)) return caller;

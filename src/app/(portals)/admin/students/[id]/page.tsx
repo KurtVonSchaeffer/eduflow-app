@@ -17,7 +17,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const student = await getStudent(id);
   if (!student) notFound();
-  const [classes, guardians, code, care] = await Promise.all([listClassOptions(), listGuardians(id), getLinkCodeStatus(id), getLearnerCare(id)]);
+  const [classes, guardians, code, care] = await Promise.all([listClassOptions(student.class_id), listGuardians(id), getLinkCodeStatus(id), getLearnerCare(id)]);
   const withdrawn = student.status === "withdrawn";
   return (
     <div className="flex flex-col gap-5">

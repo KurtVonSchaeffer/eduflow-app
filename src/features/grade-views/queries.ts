@@ -85,6 +85,7 @@ export async function getGradeDashboard(grade: number, now = new Date()): Promis
     .from("classes")
     .select("id, name, academic_year, students(count)")
     .eq("grade", grade)
+    .is("archived_at", null)
     .eq("students.status", "active")
     .order("name");
   if (error) throw error;
@@ -131,7 +132,7 @@ export async function getGradeDashboard(grade: number, now = new Date()): Promis
 export async function getGradesOverview(now = new Date()) {
   const supabase = await createServerSupabase();
   const [classes, awaiting, approved, phases, heads] = await Promise.all([
-    supabase.from("classes").select("id, grade, students(count)").eq("students.status", "active"),
+    supabase.from("classes").select("id, grade, students(count)").is("archived_at", null).eq("students.status", "active"),
     supabase.from("incidents").select("students!inner(class_id)").eq("status", "submitted"),
     supabase.from("incidents").select("students!inner(class_id)").eq("status", "approved").gte("reviewed_at", startOfSchoolWeek(now)),
     listPhases(),

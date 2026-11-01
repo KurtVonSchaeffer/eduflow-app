@@ -128,7 +128,7 @@ export type IncidentFilterOptions = {
 export async function listIncidentFilterOptions(): Promise<IncidentFilterOptions> {
   const supabase = await createServerSupabase();
   const [classes, types] = await Promise.all([
-    supabase.from("classes").select("id, name").order("name"),
+    supabase.from("classes").select("id, name").is("archived_at", null).order("name"),
     supabase.from("observation_types").select("id, label").order("position").order("label"),
   ]);
   if (classes.error) throw classes.error;

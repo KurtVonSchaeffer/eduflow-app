@@ -10,7 +10,7 @@ export default async function TeacherClassPage({ params }: { params: Promise<{ i
   if (!cls) notFound();
   return (
     <div>
-      <PageHeader title={cls.name} subtitle={plural(cls.students.length, "student")} backHref="/teacher/classes" />
+      <PageHeader title={cls.name} subtitle={cls.archived_at ? "Archived class" : plural(cls.students.length, "student")} backHref="/teacher/classes" />
       <ClassRoster students={cls.students} />
     </div>
   );

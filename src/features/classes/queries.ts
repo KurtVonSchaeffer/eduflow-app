@@ -12,12 +12,18 @@ function toSummary(s: { id: string; first_name: string; last_name: string; admis
   return { id: s.id, firstName: s.first_name, lastName: s.last_name, admissionNumber: s.admission_number, classId: s.class_id };
 }
 
-/** Classes visible to the caller (admins: whole school; teachers: their own, via RLS). */
-export async function listClasses(): Promise<ClassRow[]> {
+/**
+ * Classes visible to the caller (admins: whole school; teachers: their own, via RLS).
+ * Active classes by default; `archived: true` lists only archived ones (after a year-end rollover).
+ * Student counts are active learners only.
+ */
+export async function listClasses({ archived = false }: { archived?: boolean } = {}): Promise<ClassRow[]> {
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase
+  const base = supabase
     .from("classes")
     .select("*, class_teachers(profiles(full_name)), students(count)")
+    .eq("students.status", "active");
+  const { data, error } = await (archived ? base.not("archived_at", "is", null) : base.is("archived_at", null))
     .order("academic_year", { ascending: false })
     .order("name");
   if (error) throw error;
@@ -39,14 +45,14 @@ async function taughtClassIds(): Promise<string[]> {
   if (!uid) return [];
   const [assigned, homeroom] = await Promise.all([
     supabase.from("class_teachers").select("class_id").eq("teacher_id", uid),
-    supabase.from("classes").select("id").eq("homeroom_teacher_id", uid),
+    supabase.from("classes").select("id").eq("homeroom_teacher_id", uid).is("archived_at", null),
   ]);
   if (assigned.error) throw assigned.error;
   if (homeroom.error) throw homeroom.error;
   return [...new Set([...(assigned.data ?? []).map((r) => r.class_id), ...(homeroom.data ?? []).map((r) => r.id)])];
 }
 
-/** A teacher's own classes (not the wider grade a grade head can also read). */
+/** A teacher's own active classes (not the wider grade a grade head can also read). */
 export async function listMyClasses(): Promise<ClassRow[]> {
   const ids = new Set(await taughtClassIds());
   return (await listClasses()).filter((c) => ids.has(c.id));
@@ -114,6 +120,18 @@ export async function listMyStudents(): Promise<(StudentSummary & { grade: numbe
     .order("first_name");
   if (error) throw error;
   return (data ?? []).map((s) => ({ ...toSummary(s), grade: s.classes?.grade ?? null }));
+}
+
+/** Active classes of the admin's school without a homeroom teacher (e.g. new classes after a rollover). */
+export async function countClassesWithoutHomeroom(): Promise<number> {
+  const supabase = await createServerSupabase();
+  const { count, error } = await supabase
+    .from("classes")
+    .select("id", { count: "exact", head: true })
+    .is("archived_at", null)
+    .is("homeroom_teacher_id", null);
+  if (error) throw error;
+  return count ?? 0;
 }
 
 export async function getVisibleStudent(id: string) {

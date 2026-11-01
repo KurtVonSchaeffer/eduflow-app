@@ -73,12 +73,13 @@ export async function getAnnouncement(id: string): Promise<Announcement | null> 
 
 export type AudienceOptions = { grades: number[]; classes: { id: string; name: string }[] };
 
-/** Grades present in the school's classes, and the classes themselves, for the audience picker (admins). */
+/** Grades present in the school's active classes, and those classes, for the audience picker (admins). */
 export async function listAudienceOptions(): Promise<AudienceOptions> {
   const supabase = await createServerSupabase();
   const { data, error } = await supabase
     .from("classes")
     .select("id, name, grade")
+    .is("archived_at", null)
     .order("academic_year", { ascending: false })
     .order("name");
   if (error) throw error;
