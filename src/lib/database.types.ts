@@ -457,6 +457,9 @@ isOneToOne: false
 "assert_link_code_admin":
 { Args: { "p_student": string }; Returns: string
                            },
+"audit_incident_export":
+{ Args: { "filters": Json,"rows": number }; Returns: undefined
+                           },
 "auth_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["user_role"]
                            },
