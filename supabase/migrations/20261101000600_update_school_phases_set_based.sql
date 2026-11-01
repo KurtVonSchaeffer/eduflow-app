@@ -1,6 +1,30 @@
--- Save all phases in one UPDATE. Row-by-row updates fired the overlap check against a
--- half-saved state (moving Intermediate to 3-6 before Foundation shrank to 0-2 looked like an
--- overlap). In one statement every row has its new range before any check runs.
+-- Phase overlap check, made robust to deferred firing.
+-- A deferred constraint trigger fires with NEW as the row was when the event was queued. If a
+-- phase was inserted and then edited in the same transaction (a new school's default phases,
+-- then an admin edit), the queued insert event still carries the old range and reported a false
+-- overlap. The check now reads the row's current range, and skips rows that no longer exist.
+create or replace function public.school_phases_no_overlap() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  cur public.school_phases;
+begin
+  select * into cur from public.school_phases where id = new.id;
+  if not found then
+    return null;
+  end if;
+  if exists (
+    select 1 from public.school_phases p
+    where p.school_id = cur.school_id
+      and p.id <> cur.id
+      and p.min_grade <= cur.max_grade
+      and cur.min_grade <= p.max_grade
+  ) then
+    raise exception 'phase grade ranges must not overlap';
+  end if;
+  return null;
+end $$;
+
+-- Save all phases in one UPDATE so every row has its new range before any check runs.
 create or replace function public.update_school_phases(payload jsonb) returns void
 language plpgsql volatile set search_path = '' as $$
 declare
