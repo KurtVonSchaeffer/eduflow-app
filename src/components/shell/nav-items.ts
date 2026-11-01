@@ -29,6 +29,11 @@ export const adminNav: NavItem[] = [
   { label: "Settings", href: "/admin/settings", icon: "settings" },
 ];
 
+/** A copy of `nav` with `badge` set on the item linking to `href` (0 shows no badge). */
+export function withBadge(nav: readonly NavItem[], href: string, badge: number): NavItem[] {
+  return nav.map((item) => (item.href === href ? { ...item, badge } : item));
+}
+
 export function superAdminNav(newDemoRequests: number): NavItem[] {
   return [
     { label: "Schools", href: "/super-admin/dashboard", icon: "schools" },

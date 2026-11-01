@@ -117,7 +117,8 @@ test("no parent is emailed when the school switches alerts off", async ({ browse
   const box = admin.getByRole("checkbox", { name: /email parents when an update is approved/i });
   await expect(box).toBeChecked();
   await box.uncheck();
-  await admin.getByRole("button", { name: "Save", exact: true }).click();
+  // The admin's own alerts form above has a Save button too.
+  await admin.getByTestId("school-email-alerts").getByRole("button", { name: "Save", exact: true }).click();
   await expect(admin.getByTestId("school-email-alerts").getByRole("status")).toContainText("Parents will not be emailed");
   expect(sql(`select parent_email_alerts from public.schools where id = '${SEED.school}';`)).toBe("f");
 

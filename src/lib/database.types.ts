@@ -343,6 +343,37 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"staff_notifications": {
+                  Row: {
+                    "created_at": string,"error": string | null,"id": string,"incident_id": string,"kind": Database["public"]['Enums']["staff_notification_kind"],"recipient_id": string,"school_id": string,"status": Database["public"]['Enums']["notification_status"]
+                  }
+                  Insert: {
+                    "created_at"?: string,"error"?: string | null,"id"?: string,"incident_id": string,"kind": Database["public"]['Enums']["staff_notification_kind"],"recipient_id": string,"school_id": string,"status"?: Database["public"]['Enums']["notification_status"]
+                  }
+                  Update: {
+                    "created_at"?: string,"error"?: string | null,"id"?: string,"incident_id"?: string,"kind"?: Database["public"]['Enums']["staff_notification_kind"],"recipient_id"?: string,"school_id"?: string,"status"?: Database["public"]['Enums']["notification_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "staff_notifications_incident_id_fkey"
+      columns: ["incident_id"]
+isOneToOne: false
+      referencedRelation: "incidents"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "staff_notifications_recipient_id_fkey"
+      columns: ["recipient_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "staff_notifications_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"student_link_codes": {
                   Row: {
                     "code_hash": string,"code_last4": string | null,"created_at": string,"created_by": string | null,"id": string,"revoked_at": string | null,"student_id": string
@@ -481,6 +512,11 @@ isOneToOne: false
 "purge_demo_requests":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"record_staff_notifications":
+{ Args: { "p_incident": string,"p_kind": Database["public"]['Enums']["staff_notification_kind"],"p_recipients": string[] }; Returns: {
+              "id": string,"recipient_id": string
+            }[]
+                           },
 "redeem_link_code":
 { Args: { "p_code": string,"p_ip_hash": string,"p_parent": string }; Returns: string
                            },
@@ -489,6 +525,11 @@ isOneToOne: false
                            },
 "seed_school_grade_defaults":
 { Args: { "p_school": string }; Returns: undefined
+                           },
+"staff_alert_candidates":
+{ Args: { "p_incident": string,"p_kind": Database["public"]['Enums']["staff_notification_kind"] }; Returns: {
+              "email": string,"email_alerts": boolean,"email_confirmed": boolean,"full_name": string,"incident_status": Database["public"]['Enums']["incident_status"],"profile_status": Database["public"]['Enums']["profile_status"],"recipient_id": string,"school_name": string,"student_first_name": string,"teacher_name": string
+            }[]
                            },
 "staff_of_school":
 { Args: { "p_profile": string,"p_school": string }; Returns: boolean
@@ -513,7 +554,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "announcement_audience": "school"|"grade"|"class","demo_request_status": "new"|"contacted"|"closed","incident_severity": "low"|"medium"|"high","incident_status": "draft"|"submitted"|"approved"|"rejected"|"withdrawn","incident_type": "behavioural"|"academic"|"health"|"positive"|"other","learner_band": "under_200"|"200_500"|"500_1000"|"over_1000","notification_status": "pending"|"sent"|"failed","profile_status": "invited"|"active"|"deactivated","student_status": "active"|"withdrawn","user_role": "super_admin"|"admin"|"teacher"|"parent"
+            "announcement_audience": "school"|"grade"|"class","demo_request_status": "new"|"contacted"|"closed","incident_severity": "low"|"medium"|"high","incident_status": "draft"|"submitted"|"approved"|"rejected"|"withdrawn","incident_type": "behavioural"|"academic"|"health"|"positive"|"other","learner_band": "under_200"|"200_500"|"500_1000"|"over_1000","notification_status": "pending"|"sent"|"failed","profile_status": "invited"|"active"|"deactivated","staff_notification_kind": "submitted"|"changes_requested"|"approved","student_status": "active"|"withdrawn","user_role": "super_admin"|"admin"|"teacher"|"parent"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -633,7 +674,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "announcement_audience": ["school", "grade", "class"],"demo_request_status": ["new", "contacted", "closed"],"incident_severity": ["low", "medium", "high"],"incident_status": ["draft", "submitted", "approved", "rejected", "withdrawn"],"incident_type": ["behavioural", "academic", "health", "positive", "other"],"learner_band": ["under_200", "200_500", "500_1000", "over_1000"],"notification_status": ["pending", "sent", "failed"],"profile_status": ["invited", "active", "deactivated"],"student_status": ["active", "withdrawn"],"user_role": ["super_admin", "admin", "teacher", "parent"]
+            "announcement_audience": ["school", "grade", "class"],"demo_request_status": ["new", "contacted", "closed"],"incident_severity": ["low", "medium", "high"],"incident_status": ["draft", "submitted", "approved", "rejected", "withdrawn"],"incident_type": ["behavioural", "academic", "health", "positive", "other"],"learner_band": ["under_200", "200_500", "500_1000", "over_1000"],"notification_status": ["pending", "sent", "failed"],"profile_status": ["invited", "active", "deactivated"],"staff_notification_kind": ["submitted", "changes_requested", "approved"],"student_status": ["active", "withdrawn"],"user_role": ["super_admin", "admin", "teacher", "parent"]
           }
         }
 } as const
