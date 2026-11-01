@@ -7,6 +7,9 @@ import { IconButton } from "@/components/ui/icon-button";
 import { AttachmentList } from "@/features/attachments/components/AttachmentList";
 import { listIncidentAttachments } from "@/features/attachments/queries";
 import { getChild, listChildUpdates } from "@/features/guardians/queries";
+import { ParentAttendanceSection } from "@/features/attendance/components/AttendanceSummary";
+import { sastToday, yearStart } from "@/features/attendance/logic";
+import { listLearnerAttendance } from "@/features/attendance/queries";
 import { ParentCareSection } from "@/features/learner-care/components/ParentCareSection";
 import { unreadIds } from "@/features/read-receipts/logic";
 import { markIncidentsRead, readIncidentIds } from "@/features/read-receipts/queries";
@@ -25,7 +28,7 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   const child = await getChild(id); // RLS: only the parent's own children
   if (!child) notFound();
-  const updates = await listChildUpdates(child.id);
+  const [updates, attendance] = await Promise.all([listChildUpdates(child.id), listLearnerAttendance(child.id, yearStart(sastToday(new Date())))]);
   // RLS: only files an administrator shared, on approved updates.
   const files = await listIncidentAttachments(updates.map((u) => u.id));
   // Work out what is new BEFORE recording this visit, so the "New" chip shows on the visit that reads them.
@@ -78,6 +81,8 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
           </ol>
         )}
       </section>
+
+      <ParentAttendanceSection rows={attendance} firstName={child.firstName} />
 
       <ParentCareSection studentId={child.id} firstName={child.firstName} />
     </div>
