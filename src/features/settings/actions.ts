@@ -35,12 +35,15 @@ export async function updateSchoolEmailAlerts(
   return ok({ enabled });
 }
 
-/** A parent's own alerts (profiles_guard: only the account holder may change them). */
+/**
+ * The caller's own email alerts (profiles_guard: only the account holder may change them).
+ * One switch covers every email EduFlow sends them: parent updates, or staff review emails.
+ */
 export async function updateMyEmailAlerts(
   _prev: ActionResult<{ enabled: boolean }> | null,
   form: FormData,
 ): Promise<ActionResult<{ enabled: boolean }>> {
-  const caller = await requireActionRole("parent");
+  const caller = await requireActionRole("parent", "teacher", "admin");
   if (isActionFailure(caller)) return caller;
   const enabled = checked(form, "emailAlerts");
 
@@ -52,6 +55,6 @@ export async function updateMyEmailAlerts(
     .select("id");
   if (error) return fromDbError(error);
   if (!data?.length) return fail(NO_PERMISSION);
-  revalidatePath("/parent/settings");
+  revalidatePath(`/${caller.role}/settings`);
   return ok({ enabled });
 }

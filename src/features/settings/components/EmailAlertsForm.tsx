@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 
 type Action = (prev: ActionResult<{ enabled: boolean }> | null, form: FormData) => Promise<ActionResult<{ enabled: boolean }>>;
 
-/** One email-alert switch with a save button. Shared by the admin and parent settings pages. */
+/** One email-alert switch with a save button. Shared by the admin, teacher and parent settings pages. */
 export function EmailAlertsForm({
   action,
   name,
@@ -19,6 +19,7 @@ export function EmailAlertsForm({
   onMessage,
   offMessage,
   testId,
+  title = "Email alerts",
 }: {
   action: Action;
   name: string;
@@ -28,6 +29,7 @@ export function EmailAlertsForm({
   onMessage: string;
   offMessage: string;
   testId: string;
+  title?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, null);
   const hintId = useId();
@@ -36,7 +38,7 @@ export function EmailAlertsForm({
 
   return (
     <form action={formAction} className="flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card sm:p-6" data-testid={testId}>
-      <h2 className="font-headline text-lg font-bold text-ink">Email alerts</h2>
+      <h2 className="font-headline text-lg font-bold text-ink">{title}</h2>
       <div>
         <Checkbox name={name} label={<span className="font-semibold">{label}</span>} defaultChecked={enabled} aria-describedby={hintId} />
         <p id={hintId} className="pl-8 text-xs text-ink-muted">{hint}</p>

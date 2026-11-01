@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { sendIncidentAlerts } from "@/features/notifications/send-incident-alerts";
+import { sendStaffAlerts } from "@/features/notifications/send-staff-alerts";
 import { fail, fromDbError, fromZodError, isActionFailure, ok, type ActionFailure, type ActionResult } from "@/lib/action-result";
 import { requireActionRole } from "@/lib/auth";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -135,8 +136,11 @@ async function setStatus(id: string, status: "submitted" | "draft"): Promise<Act
   return ok(null);
 }
 
+/** Draft → submitted (first submit, or a resubmit after changes were requested). Emails the school's admins. */
 export async function submitIncident(id: string): Promise<ActionResult<null>> {
-  return setStatus(id, "submitted");
+  const result = await setStatus(id, "submitted");
+  if (result.ok) after(() => sendStaffAlerts(id, "submitted"));
+  return result;
 }
 
 /** Rejected → draft so the teacher can address the review note. */
@@ -163,15 +167,21 @@ export async function approveIncident(id: string, _prev: ActionResult<null> | nu
   const parsed = approveSchema.safeParse({ parentSummary: form.get("parentSummary") });
   if (!parsed.success) return fromZodError(parsed.error);
   const result = await review(id, { status: "approved", parent_summary: parsed.data.parentSummary });
-  // The approval has committed; email parents once the response is sent.
-  if (result.ok) after(() => sendIncidentAlerts(id));
+  // The approval has committed; email parents and the reporting teacher once the response is sent.
+  if (result.ok) {
+    after(() => sendIncidentAlerts(id));
+    after(() => sendStaffAlerts(id, "approved"));
+  }
   return result;
 }
 
 export async function rejectIncident(id: string, _prev: ActionResult<null> | null, form: FormData): Promise<ActionResult<null>> {
   const parsed = rejectSchema.safeParse({ reviewNote: form.get("reviewNote") });
   if (!parsed.success) return fromZodError(parsed.error);
-  return review(id, { status: "rejected", review_note: parsed.data.reviewNote });
+  const result = await review(id, { status: "rejected", review_note: parsed.data.reviewNote });
+  // "Changes requested": tell the reporting teacher once the response is sent.
+  if (result.ok) after(() => sendStaffAlerts(id, "changes_requested"));
+  return result;
 }
 
 export async function withdrawIncident(id: string): Promise<ActionResult<null>> {

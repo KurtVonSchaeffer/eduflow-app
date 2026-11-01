@@ -3,7 +3,7 @@ import { ObservationTypesEditor } from "@/features/grade-views/components/Observ
 import { PhasesForm } from "@/features/grade-views/components/PhasesForm";
 import { listObservationTypes, listPhases } from "@/features/grade-views/queries";
 import { getSchool } from "@/features/schools/queries";
-import { updateSchoolEmailAlerts } from "@/features/settings/actions";
+import { updateMyEmailAlerts, updateSchoolEmailAlerts } from "@/features/settings/actions";
 import { EmailAlertsForm } from "@/features/settings/components/EmailAlertsForm";
 import { requireRole } from "@/lib/auth";
 
@@ -18,8 +18,20 @@ export default async function AdminSettingsPage() {
     <div className="flex max-w-2xl flex-col gap-6">
       <PageHeader title="Settings" subtitle={school ? `How EduFlow works for ${school.name}.` : "How EduFlow works for your school."} />
       <EmailAlertsForm
+        action={updateMyEmailAlerts}
+        name="emailAlerts"
+        title="Your email alerts"
+        label="Email me about updates to review"
+        hint="Only for you. We email you when a teacher submits an update. The email only names the learner and the teacher, with a link to EduFlow."
+        enabled={profile.email_alerts}
+        onMessage="Saved. We will email you when an update is waiting for review."
+        offMessage="Saved. We will not email you. Updates to review still show under Incidents."
+        testId="my-email-alerts"
+      />
+      <EmailAlertsForm
         action={updateSchoolEmailAlerts}
         name="parentEmailAlerts"
+        title="Parent email alerts"
         label="Email parents when an update is approved"
         hint="Parents get a short email saying there is a new update, with a link to sign in. The email never includes what happened. Each parent can also turn these emails off for themselves."
         enabled={school?.parent_email_alerts ?? true}
