@@ -107,3 +107,8 @@ values
    '00000000-0000-4000-8000-000000000003', 'other', 'low', 'Withdrawn: wrong student',
    'Logged against the wrong student; withdrawn by the reporter.', now() - interval '6 days', 'withdrawn',
    null, null, null, null);
+
+-- Grade heads: teacher2 (Tina, homeroom of Grade 5B) heads Grade 5, so she can read Grade 5A too.
+-- Phases and observation types are seeded for the school by the schools_seed_grade_defaults trigger.
+insert into public.grade_heads (school_id, profile_id, grade) values
+  ('00000000-0000-4000-8000-000000000010', '00000000-0000-4000-8000-000000000004', 5);
