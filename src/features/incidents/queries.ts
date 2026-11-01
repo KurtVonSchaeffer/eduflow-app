@@ -3,6 +3,7 @@ import { isUuid } from "@/lib/ids";
 import type { Tables } from "@/lib/database.types";
 import { getProfile } from "@/lib/auth";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { applyIncidentFilters, INCIDENT_PAGE_SIZE, studentEmbed, type IncidentFilters } from "./filters";
 
 export type Incident = Tables<"incidents">;
 export type IncidentStatus = Incident["status"];
@@ -79,22 +80,60 @@ export async function getIncident(id: string): Promise<IncidentDetail | null> {
   };
 }
 
-/** Submitted incidents in the admin's school, oldest first. */
-export async function listReviewQueue(): Promise<IncidentRow[]> {
+export type FilteredIncidents = { rows: IncidentRow[]; total: number };
+
+/**
+ * One page of incidents matching `filters`. Admins see their school (RLS hides drafts); teachers
+ * only ever see the entries they reported. `order: "queue"` is the review queue (oldest first).
+ */
+export async function listFilteredIncidents(
+  filters: IncidentFilters,
+  { scope, order }: { scope: "admin" | "teacher"; order: "queue" | "recent" },
+): Promise<FilteredIncidents> {
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase.from("incidents").select(ROW_SELECT).eq("status", "submitted").order("created_at");
+  let reporter: string | null = null;
+  if (scope === "teacher") {
+    const profile = await getProfile();
+    if (!profile) return { rows: [], total: 0 };
+    reporter = profile.id;
+  }
+  const filtered = (select: string, options: { count: "exact"; head?: boolean }) => {
+    const q = applyIncidentFilters(supabase.from("incidents").select(select, options), filters);
+    return reporter ? q.eq("reported_by", reporter) : q;
+  };
+  const select = `id, title, type, severity, status, occurred_at, updated_at, ${studentEmbed(filters, "first_name, last_name")}`;
+  let q = filtered(select, { count: "exact" });
+  q = order === "queue"
+    ? q.order("created_at", { ascending: true }).order("id")
+    : q.order("updated_at", { ascending: false }).order("id");
+  const from = (filters.page - 1) * INCIDENT_PAGE_SIZE;
+  const { data, error, count } = await q.range(from, from + INCIDENT_PAGE_SIZE - 1);
+  if (error?.code === "PGRST103") {
+    // A page past the end (e.g. after narrowing the filters): show no rows but the real total.
+    const head = await filtered("id", { count: "exact", head: true });
+    if (head.error) throw head.error;
+    return { rows: [], total: head.count ?? 0 };
+  }
   if (error) throw error;
-  return (data ?? []).map(toRow);
+  const rows = (data ?? []) as unknown as Parameters<typeof toRow>[0][];
+  return { rows: rows.map(toRow), total: count ?? 0 };
 }
 
-/** All non-draft incidents in the admin's school (RLS hides drafts), newest first. */
-export async function listSchoolIncidents(filter: IncidentStatus | "all" = "all"): Promise<IncidentRow[]> {
+export type IncidentFilterOptions = {
+  classes: { id: string; name: string }[];
+  observationTypes: { id: string; label: string }[];
+};
+
+/** Classes and observation types for the filter form (whatever the caller can read under RLS). */
+export async function listIncidentFilterOptions(): Promise<IncidentFilterOptions> {
   const supabase = await createServerSupabase();
-  let q = supabase.from("incidents").select(ROW_SELECT).order("updated_at", { ascending: false }).limit(200);
-  if (filter !== "all") q = q.eq("status", filter);
-  const { data, error } = await q;
-  if (error) throw error;
-  return (data ?? []).map(toRow);
+  const [classes, types] = await Promise.all([
+    supabase.from("classes").select("id, name").order("name"),
+    supabase.from("observation_types").select("id, label").order("position").order("label"),
+  ]);
+  if (classes.error) throw classes.error;
+  if (types.error) throw types.error;
+  return { classes: classes.data ?? [], observationTypes: types.data ?? [] };
 }
 
 export type AuditEntry = { id: number; action: string; entity: string; createdAt: string; actorName: string | null; details: unknown };
