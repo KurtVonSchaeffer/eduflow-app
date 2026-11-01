@@ -14,7 +14,7 @@ const VIEWPORTS = [
 const ROUTES: Array<[string | null, string[]]> = [
   [null, ["/", "/security", "/demo", "/privacy", "/terms", "/auth/login"]],
   [SEED.emails.admin, ["/admin/dashboard", `/admin/students/${SEED.students[0].id}`, "/admin/settings", "/admin/grades"]],
-  [SEED.emails.teacher, ["/teacher/dashboard", `/teacher/incidents/${SEED.incidents.draft}`, "/teacher/settings"]],
+  [SEED.emails.teacher, ["/teacher/dashboard", `/teacher/incidents/${SEED.incidents.draft}`, `/teacher/students/${SEED.students[0].id}`, "/teacher/settings"]],
   [SEED.emails.parent, ["/parent/dashboard", `/parent/children/${SEED.students[0].id}`, "/parent/settings"]],
   [SEED.emails.superAdmin, ["/super-admin/dashboard", `/super-admin/schools/${SEED.school}`]],
 ];

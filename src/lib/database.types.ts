@@ -374,6 +374,37 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"student_contacts": {
+                  Row: {
+                    "alt_phone": string | null,"created_at": string,"email": string | null,"id": string,"is_emergency": boolean,"name": string,"notes": string,"phone": string,"priority": number,"relationship": string,"school_id": string,"student_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  Insert: {
+                    "alt_phone"?: string | null,"created_at"?: string,"email"?: string | null,"id"?: string,"is_emergency"?: boolean,"name": string,"notes"?: string,"phone": string,"priority"?: number,"relationship": string,"school_id": string,"student_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "alt_phone"?: string | null,"created_at"?: string,"email"?: string | null,"id"?: string,"is_emergency"?: boolean,"name"?: string,"notes"?: string,"phone"?: string,"priority"?: number,"relationship"?: string,"school_id"?: string,"student_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "student_contacts_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "student_contacts_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "student_contacts_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"student_link_codes": {
                   Row: {
                     "code_hash": string,"code_last4": string | null,"created_at": string,"created_by": string | null,"id": string,"revoked_at": string | null,"student_id": string
@@ -396,6 +427,37 @@ isOneToOne: false
       columns: ["student_id"]
 isOneToOne: false
       referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"student_medical": {
+                  Row: {
+                    "allergies": string,"conditions": string,"doctor_name": string,"doctor_phone": string,"medication": string,"notes": string,"school_id": string,"student_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  Insert: {
+                    "allergies"?: string,"conditions"?: string,"doctor_name"?: string,"doctor_phone"?: string,"medication"?: string,"notes"?: string,"school_id": string,"student_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "allergies"?: string,"conditions"?: string,"doctor_name"?: string,"doctor_phone"?: string,"medication"?: string,"notes"?: string,"school_id"?: string,"student_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "student_medical_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "student_medical_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: true
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "student_medical_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -475,6 +537,9 @@ isOneToOne: false
 "generate_link_code":
 { Args: { "p_student": string }; Returns: string
                            },
+"guards_active_student":
+{ Args: { "p_student": string }; Returns: boolean
+                           },
 "guards_student":
 { Args: { "p_student": string }; Returns: boolean
                            },
@@ -536,6 +601,9 @@ isOneToOne: false
                            },
 "staff_of_school":
 { Args: { "p_profile": string,"p_school": string }; Returns: boolean
+                           },
+"staff_reads_student_care":
+{ Args: { "p_student": string }; Returns: boolean
                            },
 "submit_demo_request":
 { Args: { "p_email": string,"p_full_name": string,"p_ip_hash": string,"p_learner_band": Database["public"]['Enums']["learner_band"],"p_message": string,"p_phone": string,"p_role": string,"p_school_name": string }; Returns: string
