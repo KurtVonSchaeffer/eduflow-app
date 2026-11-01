@@ -16,14 +16,14 @@ export const metadata: Metadata = {
     "EduFlow connects your office, teachers and parents — with every update reviewed before it reaches a family. Built for South African schools.",
   openGraph: {
     title: "EduFlow — school-to-home communication your staff can trust",
-    description: "Class lists, parent link codes and admin-reviewed updates in one place.",
+    description: "Class lists, parent link codes, announcements and admin-reviewed updates in one place.",
   },
 };
 
 const ROLES: { title: string; body: string; tone: Tone; mock: ReactNode; illustration: IllustrationName; className: string }[] = [
   {
     title: "School office",
-    body: "Keep class lists up to date, invite staff by email, and give every learner a one-time link code to send home to their parents.",
+    body: "Import your learner list from a spreadsheet, invite staff by email, and give every learner a link code to send home to their parents.",
     tone: "lavender",
     mock: <RosterMock />,
     illustration: "folder",
@@ -31,7 +31,7 @@ const ROLES: { title: string; body: string; tone: Tone; mock: ReactNode; illustr
   },
   {
     title: "Teachers",
-    body: "Log incidents and positive observations for the classes you teach — and only those classes. Your notes stay with staff.",
+    body: "Log observations for the classes you teach, using types that fit your learners' phase — Foundation to FET. Your notes stay with staff.",
     tone: "mint",
     mock: <LogMock />,
     illustration: "pencil",
@@ -39,7 +39,7 @@ const ROLES: { title: string; body: string; tone: Tone; mock: ReactNode; illustr
   },
   {
     title: "Administrators",
-    body: "Review every entry before it goes home. Write the wording parents will see, or send it back to the teacher with a note.",
+    body: "Review every entry before it goes home, with wording guidance for the learner's age. Write what parents will see, or send it back to the teacher with a note.",
     tone: "rose",
     mock: <ReviewMock />,
     illustration: "check",
@@ -47,7 +47,7 @@ const ROLES: { title: string; body: string; tone: Tone; mock: ReactNode; illustr
   },
   {
     title: "Parents",
-    body: "Sign up with your child's link code and see updates about your own children — never anyone else's.",
+    body: "Sign up with your child's link code, see updates about your own children — never anyone else's — and read school news meant for their grade or class.",
     tone: "peach",
     mock: <ParentMock />,
     illustration: "bell",
@@ -59,6 +59,13 @@ const PROBLEMS: { title: string; body: string; illustration: IllustrationName }[
   { title: "Notes go missing", body: "Paper slips and loose emails get lost between school and home.", illustration: "clipboard" },
   { title: "Group chats mix everyone together", body: "Class WhatsApp groups put every family's business in front of every other family.", illustration: "chat" },
   { title: "Teachers worry about what goes home", body: "A quick note written in a busy moment can reach a parent before anyone has checked it.", illustration: "bell" },
+];
+
+const EXTRAS: { title: string; body: string; illustration: IllustrationName; tone: Tone }[] = [
+  { title: "Announcements", body: "Post news to the whole school, one grade or one class. Teachers and parents see only what's meant for them.", illustration: "megaphone", tone: "sky" },
+  { title: "Email alerts", body: "Parents get a short email when there's a new update — the details stay in EduFlow. Schools and parents can switch it off.", illustration: "bell", tone: "peach" },
+  { title: "Spreadsheet import", body: "Upload your learner list as a CSV, check the preview, then confirm. Nothing is saved unless every row is valid.", illustration: "folder", tone: "mint" },
+  { title: "Grade heads", body: "Give a teacher a read-only view of their whole grade: classes, learners and what's waiting for review.", illustration: "clipboard", tone: "lavender" },
 ];
 
 const STEPS: { title: string; body: string; icon: LucideIcon; tone: Tone }[] = [
@@ -91,8 +98,20 @@ const FAQ: { q: string; a: string }[] = [
     a: "No. Teachers write notes for staff. An administrator reviews each entry and writes the summary the family sees — or sends it back to the teacher with a note.",
   },
   {
+    q: "Will parents know when there's something new?",
+    a: "Yes. When an administrator approves an update, linked parents get a short email saying there's news about their child, with a link to sign in. The email never contains the update itself. The school can switch these emails off, and so can each parent.",
+  },
+  {
+    q: "Can we bring our existing learner list?",
+    a: "Yes. Download the template, fill it in from your spreadsheet and upload it. You'll see a preview of new, updated and invalid rows before anything is saved, and the import only goes ahead if every row is valid.",
+  },
+  {
+    q: "Does it work the same way for Grade R and Grade 12?",
+    a: "No — it adapts. Each school sets its phases (Foundation, Intermediate, Senior and FET by default). Teachers see observation types for the learner's phase, and administrators see age-appropriate wording guidance when they write for parents.",
+  },
+  {
     q: "Who can see a learner's information?",
-    a: "Staff at the learner's own school, limited by role: teachers see only the classes they're assigned to, and parents see only the children linked to their account.",
+    a: "Staff at the learner's own school, limited by role: teachers see only the classes they're assigned to (grade heads can also view their grade, read-only), and parents see only the children linked to their account.",
   },
   {
     q: "What happens if a link code ends up with the wrong person?",
@@ -202,6 +221,21 @@ export default function HomePage() {
             </article>
           ))}
         </div>
+      </section>
+
+      {/* Everything else a school asked for, stated plainly */}
+      <section aria-labelledby="extras-heading" className="mx-auto max-w-6xl px-6 pb-24">
+        <h2 id="extras-heading" className="max-w-2xl font-headline text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">Set up for how your school runs</h2>
+        <p className="mt-4 max-w-2xl text-lg text-ink-muted">Phases, observation types and wording guidance are set per school, with sensible defaults to start from.</p>
+        <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {EXTRAS.map((e) => (
+            <li key={e.title} className={cn("relative flex min-h-64 flex-col justify-end overflow-hidden rounded-[32px] p-6", gradientBg[e.tone])}>
+              <Illustration name={e.illustration} size={160} className="pointer-events-none absolute -top-2 -right-2 size-28 rotate-6 drop-shadow-[0_18px_24px_rgb(14_17_22/0.16)]" />
+              <h3 className="font-headline text-2xl font-extrabold tracking-tight text-ink">{e.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-ink/80">{e.body}</p>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* The review step */}

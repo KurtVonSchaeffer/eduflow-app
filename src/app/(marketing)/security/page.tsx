@@ -1,4 +1,4 @@
-import { Building2, FileClock, KeyRound, Link2, LockKeyhole, Scale, Server, ShieldCheck, UserCog, type LucideIcon } from "lucide-react";
+import { Building2, FileClock, KeyRound, Link2, LockKeyhole, Mail, Scale, Server, ShieldCheck, UserCog, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Illustration } from "@/components/ui/illustration";
@@ -17,13 +17,18 @@ const SECTIONS: Array<[string, string, LucideIcon]> = [
   ],
   [
     "Access by role",
-    "Teachers see only the classes they're assigned to and those learners. Parents see only the children linked to their account. Staff accounts are by invitation only, and an administrator can deactivate an account — access stops immediately.",
+    "Teachers see only the classes they're assigned to and those learners; a teacher made grade head can also view their grade, read-only. Parents see only the children linked to their account. Staff accounts are by invitation only, and an administrator can deactivate an account — access stops immediately.",
     UserCog,
   ],
   [
     "Staff notes stay internal",
     "What a teacher writes about an incident is visible to staff only. Families receive the summary an administrator writes and approves, nothing more.",
     LockKeyhole,
+  ],
+  [
+    "Email alerts carry no details",
+    "When an update is approved, parents get an email saying there's news about their child, with a link to sign in. The update itself never goes in the email. Announcement emails carry only the title. The school can switch parent emails off, and so can each parent.",
+    Mail,
   ],
   [
     "Platform administrators",
@@ -42,7 +47,7 @@ const SECTIONS: Array<[string, string, LucideIcon]> = [
   ],
   [
     "Audit log",
-    "Key actions — approving or withdrawing an incident, issuing or revoking link codes, linking or unlinking parents, and changing account or learner status — are recorded with who did them and when. The log can't be edited.",
+    "Key actions — approving or withdrawing an incident, importing learners, posting or changing announcements, issuing or revoking link codes, linking or unlinking parents, and changing account or learner status — are recorded with who did them and when. The log can't be edited.",
     FileClock,
   ],
   [
