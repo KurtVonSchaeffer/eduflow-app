@@ -30,11 +30,21 @@ for (const viewport of VIEWPORTS) {
       for (const path of paths) {
         await page.goto(path);
         await page.waitForLoadState("networkidle");
-        const { scrollWidth, clientWidth } = await page.evaluate(() => ({
-          scrollWidth: document.documentElement.scrollWidth,
-          clientWidth: document.documentElement.clientWidth,
-        }));
-        expect(scrollWidth, `${path} at ${viewport.width}px`).toBeLessThanOrEqual(clientWidth);
+        const { scrollWidth, clientWidth, offenders } = await page.evaluate(() => {
+          const clientWidth = document.documentElement.clientWidth;
+          // Name the outermost elements that stick out, so a failure says what to fix.
+          const offenders: string[] = [];
+          const reported: Element[] = [];
+          for (const el of document.body.querySelectorAll("*")) {
+            if (offenders.length === 5) break;
+            const right = el.getBoundingClientRect().right;
+            if (right <= clientWidth + 1 || reported.some((r) => r.contains(el))) continue;
+            reported.push(el);
+            offenders.push(`${el.tagName.toLowerCase()}.${String(el.getAttribute("class") ?? "").slice(0, 80)} (right ${Math.round(right)})`);
+          }
+          return { scrollWidth: document.documentElement.scrollWidth, clientWidth, offenders };
+        });
+        expect(scrollWidth, `${path} at ${viewport.width}px; too wide: ${offenders.join(" | ")}`).toBeLessThanOrEqual(clientWidth);
         await testInfo.attach(`${path.replaceAll("/", "_") || "home"}-${viewport.width}`, {
           body: await page.screenshot({ fullPage: true }),
           contentType: "image/png",

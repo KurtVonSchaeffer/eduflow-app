@@ -91,7 +91,7 @@ export default async function TeacherDashboard() {
 
       {classes.length > 0 && (
         <section className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-headline text-xl font-extrabold text-ink">My recent incidents</h2>
             <div className="flex gap-2">
               <Button asChild variant="ghost" size="sm">

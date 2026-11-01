@@ -42,7 +42,7 @@ test("admin posts a Grade 5 announcement: Grade 5 parent and teacher see it, ano
   await form.getByLabel("Grade", { exact: true }).selectOption("5");
   await form.getByRole("checkbox", { name: "Also email parents" }).check();
   await form.getByRole("button", { name: "Post announcement" }).click();
-  await expect(admin.getByText("Announcement posted. Parents are being emailed.")).toBeVisible();
+  await expect(admin.getByText("Announcement posted. Parents are being emailed.", { exact: true })).toBeVisible();
   await expect(admin.getByTestId("announcement").filter({ hasText: TITLE })).toContainText("Grade 5");
   expect(sql(`select audience || ':' || grade from public.announcements where title = '${TITLE}';`)).toBe("grade:5");
 
@@ -94,7 +94,7 @@ test("admin pins, edits and deletes an announcement", async ({ browser }) => {
 
   await card.getByRole("button", { name: /delete/i }).click();
   await admin.getByRole("dialog").getByRole("button", { name: "Yes, delete" }).click();
-  await expect(admin.getByText("Announcement deleted.")).toBeVisible();
+  await expect(admin.getByText("Announcement deleted.", { exact: true })).toBeVisible();
   await expect(admin.getByText(`${TITLE} (moved)`)).toHaveCount(0);
   expect(sql(`select count(*) from public.announcements where title like '${TITLE}%';`)).toBe("0");
   expect(sql(`select count(*) from public.audit_log where action = 'announcement.deleted';`)).toBe("1");
