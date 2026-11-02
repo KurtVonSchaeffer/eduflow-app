@@ -20,7 +20,25 @@ export function resetDb() {
   }
 }
 
+const watched = new WeakSet<Page>();
+/** DEBUG (E2E_DEBUG): log browser errors and server-action POSTs for this page. */
+function watch(page: Page) {
+  if (!process.env.E2E_DEBUG || watched.has(page)) return;
+  watched.add(page);
+  page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") console.log(`[console.${m.type()}] ${m.text()}`); });
+  page.on("pageerror", (e) => console.log(`[pageerror] ${e.message}`));
+  page.on("response", async (r) => {
+    const req = r.request();
+    if (req.method() !== "POST") return;
+    const action = req.headers()["next-action"];
+    let body = "";
+    try { body = (await r.text()).slice(0, 300).replace(/\s+/g, " "); } catch {}
+    console.log(`[POST ${r.status()}] ${new URL(r.url()).pathname} action=${action ?? "-"} ct=${r.headers()["content-type"] ?? ""} ${body}`);
+  });
+}
+
 export async function login(page: Page, email: string, password = "Password123!") {
+  watch(page);
   // Stay on the current login page (it may carry ?next=); otherwise open it.
   if (!new URL(page.url(), "http://x").pathname.startsWith("/auth/login")) await page.goto("/auth/login");
   await page.waitForLoadState("networkidle"); // let React hydrate before submitting
