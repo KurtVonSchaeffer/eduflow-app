@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { SEED } from "./seed-ids";
 import { dumpOnFailure, followEmailLink, login, resetDb, sql } from "./helpers";
 
-test.beforeAll(() => resetDb());
+test.beforeEach(() => resetDb()); // DEBUG: per test, for --repeat-each
 test.afterEach(async ({ page }, info) => dumpOnFailure(page, info.status !== info.expectedStatus));
 
 async function asTeacher(page: Page) {
