@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "@/lib/revalidate";
 import { after } from "next/server";
 import { sendIncidentAlerts } from "@/features/notifications/send-incident-alerts";
 import { sendStaffAlerts } from "@/features/notifications/send-staff-alerts";
@@ -53,7 +53,7 @@ function incidentDbError(error: { code?: string; message: string }) {
   return fromDbError(error);
 }
 
-function refresh(id?: string) {
+function revalidateIncidents(id?: string) {
   revalidatePath("/teacher", "layout");
   revalidatePath("/admin/incidents", "layout");
   if (id) revalidatePath(`/teacher/incidents/${id}`);
@@ -89,7 +89,7 @@ export async function createIncident(
     .select("id")
     .single();
   if (error) return incidentDbError(error);
-  refresh();
+  revalidateIncidents();
   return ok({ id: data.id });
 }
 
@@ -121,7 +121,7 @@ export async function updateIncident(
     .select("id");
   if (error) return incidentDbError(error);
   if (!data?.length) return fail(NO_PERMISSION);
-  refresh(id);
+  revalidateIncidents(id);
   return ok({ id });
 }
 
@@ -132,7 +132,7 @@ async function setStatus(id: string, status: "submitted" | "draft"): Promise<Act
   const { data, error } = await supabase.from("incidents").update({ status }).eq("id", id).select("id");
   if (error) return fromDbError(error);
   if (!data?.length) return fail(NO_PERMISSION);
-  refresh(id);
+  revalidateIncidents(id);
   return ok(null);
 }
 
@@ -156,7 +156,7 @@ async function review(id: string, patch: { status: "approved" | "rejected" | "wi
   const { data, error } = await supabase.from("incidents").update(patch).eq("id", id).select("id");
   if (error) return fromDbError(error);
   if (!data?.length) return fail(NO_PERMISSION);
-  refresh(id);
+  revalidateIncidents(id);
   revalidatePath(`/admin/incidents/${id}`);
   revalidatePath("/admin/dashboard");
   revalidatePath("/parent", "layout");

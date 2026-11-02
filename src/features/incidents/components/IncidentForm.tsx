@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
+import { useActionState, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { createIncident, updateIncident } from "@/features/incidents/actions";
 import { typeChoices, type ObservationType } from "@/features/grade-views/logic";
@@ -8,6 +8,7 @@ import type { Incident } from "@/features/incidents/queries";
 import { INCIDENT_SEVERITIES } from "@/features/incidents/schemas";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input, Select, Textarea } from "@/components/ui/field";
+import { toast } from "@/components/ui/toast";
 
 /** phaseId: the learner's phase (from their class's grade), or null. */
 type StudentOption = { id: string; firstName: string; lastName: string; admissionNumber: string; phaseId?: string | null };
@@ -37,8 +38,19 @@ export function IncidentForm({
   const [studentId, setStudentId] = useState("");
   const learnerChosen = !students || studentId !== "";
   const phaseId = students ? (students.find((s) => s.id === studentId)?.phaseId ?? null) : incidentPhaseId;
-  const action = incident ? updateIncident.bind(null, incident.id) : createIncident;
-  const [state, formAction, pending] = useActionState(action, null);
+  // Feedback and the redirect run here, when the server replies, not in an effect: the page refreshes
+  // after saving and that can remount this form, so `state` may never reach the old instance.
+  const [state, formAction, pending] = useActionState(
+    async (prev: Awaited<ReturnType<typeof createIncident>> | null, form: FormData) => {
+      const result = incident ? await updateIncident(incident.id, prev, form) : await createIncident(prev, form);
+      if (result.ok) {
+        if (incident) toast({ title: "Saved." });
+        else router.push(`/teacher/incidents/${result.data.id}`);
+      }
+      return result;
+    },
+    null,
+  );
   // The browser converts its local time to an exact instant so the server never guesses a timezone.
   // The default time comes from the browser's clock and zone; the server renders in UTC and leaves it blank.
   const initialOccurredAt = incident?.occurred_at;
@@ -50,10 +62,6 @@ export function IncidentForm({
   const [edited, setLocal] = useState<string | null>(null);
   const local = edited ?? clientDefault;
   const occurredAt = local ? new Date(local).toISOString() : "";
-
-  useEffect(() => {
-    if (state?.ok && !incident) router.push(`/teacher/incidents/${state.data.id}`);
-  }, [state, incident, router]);
 
   const fe = state && !state.ok ? state.fieldErrors : undefined;
   // Errors for fields shown inline stay there; anything else goes in the form-level alert.
@@ -109,9 +117,6 @@ export function IncidentForm({
       </Step>
 
       <FormError message={formError} />
-      {state?.ok && incident && (
-        <p role="status" className="rounded-field bg-success-soft px-4 py-3 text-sm font-medium text-success">Saved.</p>
-      )}
       <Button type="submit" size="lg" loading={pending} className="self-start">
         {incident ? "Save changes" : "Save draft"}
       </Button>

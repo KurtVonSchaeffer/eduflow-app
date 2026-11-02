@@ -28,7 +28,7 @@ test("teacher drafts, edits, submits", async ({ page }) => {
 
   await page.locator('input[name="title"]').fill("Science practical — goggles");
   await page.getByRole("button", { name: /save changes/i }).click();
-  await expect(page.getByText("Saved.")).toBeVisible();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: /submit for review/i }).click();
   await expect(page.getByText("Awaiting review", { exact: true })).toBeVisible();
@@ -48,7 +48,7 @@ test("rejected incident shows review note and can be reopened and resubmitted", 
   await expect(page.getByText("Draft", { exact: true })).toBeVisible();
   await page.locator('textarea[name="description"]').fill("Added the detail the administrator asked for: time, place and witnesses.");
   await page.getByRole("button", { name: /save changes/i }).click();
-  await expect(page.getByText("Saved.")).toBeVisible();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /submit for review/i }).click();
   await expect(page.getByText("Awaiting review", { exact: true })).toBeVisible();
 });

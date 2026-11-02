@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "@/lib/revalidate";
 import { fail, fromZodError, isActionFailure, ok, type ActionFailure, type ActionResult } from "@/lib/action-result";
 import { requireActionRole } from "@/lib/auth";
 import { publicEnv } from "@/lib/env";

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "@/lib/revalidate";
 import { after } from "next/server";
 import { z } from "zod";
 import { fail, fromDbError, isActionFailure, ok, type ActionResult } from "@/lib/action-result";
