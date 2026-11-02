@@ -25,7 +25,10 @@ const watched = new WeakSet<Page>();
 function watch(page: Page) {
   if (!process.env.E2E_DEBUG || watched.has(page)) return;
   watched.add(page);
-  page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") console.log(`[console.${m.type()}] ${m.text()}`); });
+  page.on("console", (m) => console.log(`[console.${m.type()}] ${m.text().slice(0, 300)}`));
+  page.on("requestfailed", (r) => console.log(`[requestfailed] ${r.method()} ${r.url()} ${r.failure()?.errorText}`));
+  page.on("request", (r) => { if (r.method() === "GET" && (r.headers()["rsc"] || r.url().includes("_rsc"))) console.log(`[RSC GET] ${new URL(r.url()).pathname}`); });
+  page.on("response", (r) => { if (r.request().method() === "GET" && r.status() >= 400) console.log(`[GET ${r.status()}] ${r.url()}`); });
   page.on("pageerror", (e) => console.log(`[pageerror] ${e.message}`));
   page.on("response", async (r) => {
     const req = r.request();
@@ -46,6 +49,10 @@ function watch(page: Page) {
 export async function dumpOnFailure(page: Page, failed: boolean) {
   if (!process.env.E2E_DEBUG || !failed) return;
   const text = await page.locator("main").innerText().catch(() => "(no main)");
+  const buttons = await page.locator("main button").evaluateAll((els) =>
+    els.map((e) => `${e.textContent?.trim()}[disabled=${(e as HTMLButtonElement).disabled} busy=${e.getAttribute("aria-busy")}]`).join(", "),
+  ).catch(() => "?");
+  console.log(`[FAILED BUTTONS] ${buttons}`);
   console.log(`[FAILED PAGE] ${page.url()}\n${text.slice(0, 1500)}`);
 }
 
