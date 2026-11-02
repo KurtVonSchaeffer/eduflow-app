@@ -1,8 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
 import { SEED } from "./seed-ids";
-import { followEmailLink, login, resetDb, sql } from "./helpers";
+import { dumpOnFailure, followEmailLink, login, resetDb, sql } from "./helpers";
 
 test.beforeAll(() => resetDb());
+test.afterEach(async ({ page }, info) => dumpOnFailure(page, info.status !== info.expectedStatus));
 
 async function asTeacher(page: Page) {
   await login(page, SEED.emails.teacher);

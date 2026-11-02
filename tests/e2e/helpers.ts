@@ -33,8 +33,20 @@ function watch(page: Page) {
     const action = req.headers()["next-action"];
     let body = "";
     try { body = (await r.text()).slice(0, 300).replace(/\s+/g, " "); } catch {}
-    console.log(`[POST ${r.status()}] ${new URL(r.url()).pathname} action=${action ?? "-"} ct=${r.headers()["content-type"] ?? ""} ${body}`);
+    let full = "";
+    try { full = await r.text(); } catch {}
+    const has = ["\"ok\":true", "\"ok\":false", "Draft", "Changes requested", "Awaiting review", "Saved."].filter((k) => full.includes(k)).join("|");
+    console.log(`[POST ${r.status()}] ${new URL(r.url()).pathname} action=${action ?? "-"} len=${full.length} has=${has} start=${body.slice(0, 80)}`);
+    const okLine = full.split("\n").find((l) => l.includes("\"ok\""));
+    if (okLine) console.log(`   result: ${okLine.slice(0, 200)}`);
   });
+}
+
+/** DEBUG: dump URL and main text of a failed test's page. */
+export async function dumpOnFailure(page: Page, failed: boolean) {
+  if (!process.env.E2E_DEBUG || !failed) return;
+  const text = await page.locator("main").innerText().catch(() => "(no main)");
+  console.log(`[FAILED PAGE] ${page.url()}\n${text.slice(0, 1500)}`);
 }
 
 export async function login(page: Page, email: string, password = "Password123!") {
