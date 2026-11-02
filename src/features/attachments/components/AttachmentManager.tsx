@@ -154,11 +154,9 @@ export function AttachmentManager({
                       disabled={busyId === f.id}
                       onChange={(e) => onShare(f, e.target.checked)}
                       className="pr-2"
-                      label={
-                        <>
-                          Share with parents<span className="sr-only">: {f.fileName}</span>
-                        </>
-                      }
+                      // aria-label, not an sr-only span: Chrome pads out-of-flow spans with spaces in the name.
+                      aria-label={`Share with parents: ${f.fileName}`}
+                      label="Share with parents"
                     />
                   )}
                   {canRemove(f) && (
