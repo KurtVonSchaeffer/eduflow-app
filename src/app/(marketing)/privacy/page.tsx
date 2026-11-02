@@ -34,9 +34,9 @@ export default function PrivacyPage() {
       <section className="space-y-2">
         <h2>Service providers</h2>
         <ul>
-          <li>Vercel — application hosting</li>
-          <li>Supabase — database and sign-in</li>
-          <li>Our email provider — sending account and notification emails</li>
+          <li>Vercel: application hosting</li>
+          <li>Supabase: database and sign-in</li>
+          <li>Our email provider: sending account and notification emails</li>
         </ul>
       </section>
       <section className="space-y-2">

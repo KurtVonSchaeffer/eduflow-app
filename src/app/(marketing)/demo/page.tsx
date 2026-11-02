@@ -24,7 +24,7 @@ export default function DemoPage() {
           <h1 className="font-headline text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">Request a demo</h1>
           <p className="max-w-prose text-lg leading-relaxed text-ink/80">
             A 30-minute walkthrough with your school&apos;s classes in mind. We&apos;ll show you how the office, teachers,
-            administrators and parents each use EduFlow — and answer your questions about privacy and setup.
+            administrators and parents each use EduFlow, and answer your questions about privacy and setup.
           </p>
           <ul className="space-y-3 pb-28 text-ink lg:pb-0">
             {POINTS.map(({ icon: Icon, text }) => (

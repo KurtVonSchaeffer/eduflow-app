@@ -69,7 +69,7 @@ export default async function StudentsPage({
         />
       </div>
       <StudentTable students={students} empty={empty} />
-      {students.length === 200 && <p className="text-xs text-ink-muted">Showing the first 200 — refine your search.</p>}
+      {students.length === 200 && <p className="text-xs text-ink-muted">Showing the first 200. Refine your search to see others.</p>}
     </div>
   );
 }

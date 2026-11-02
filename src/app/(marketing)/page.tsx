@@ -11,11 +11,11 @@ import { cn } from "@/lib/cn";
 import type { Tone } from "@/styles/tokens";
 
 export const metadata: Metadata = {
-  title: "EduFlow — school-to-home communication your staff can trust",
+  title: "EduFlow | School-to-home communication your staff can trust",
   description:
-    "EduFlow connects your office, teachers and parents — with every update reviewed before it reaches a family. Built for South African schools.",
+    "EduFlow connects your office, teachers and parents. Every update is reviewed before it reaches a family. Built for South African schools.",
   openGraph: {
-    title: "EduFlow — school-to-home communication your staff can trust",
+    title: "EduFlow | School-to-home communication your staff can trust",
     description: "Class lists, parent link codes, announcements and admin-reviewed updates in one place.",
   },
 };
@@ -31,7 +31,7 @@ const ROLES: { title: string; body: string; tone: Tone; mock: ReactNode; illustr
   },
   {
     title: "Teachers",
-    body: "Log observations for the classes you teach, using types that fit your learners' phase — Foundation to FET. Your notes stay with staff.",
+    body: "Log observations for the classes you teach, using types that fit your learners' phase, from Foundation to FET. Your notes stay with staff.",
     tone: "mint",
     mock: <LogMock />,
     illustration: "pencil",
@@ -47,7 +47,7 @@ const ROLES: { title: string; body: string; tone: Tone; mock: ReactNode; illustr
   },
   {
     title: "Parents",
-    body: "Sign up with your child's link code, see updates about your own children — never anyone else's — and read school news meant for their grade or class.",
+    body: "Sign up with your child's link code, see updates about your own children (never anyone else's) and read school news meant for their grade or class.",
     tone: "peach",
     mock: <ParentMock />,
     illustration: "bell",
@@ -63,7 +63,7 @@ const PROBLEMS: { title: string; body: string; illustration: IllustrationName }[
 
 const EXTRAS: { title: string; body: string; illustration: IllustrationName; tone: Tone }[] = [
   { title: "Announcements", body: "Post news to the whole school, one grade or one class. Teachers and parents see only what's meant for them.", illustration: "megaphone", tone: "sky" },
-  { title: "Email alerts", body: "Parents get a short email when there's a new update — the details stay in EduFlow. Schools and parents can switch it off.", illustration: "bell", tone: "peach" },
+  { title: "Email alerts", body: "Parents get a short email when there's a new update. The details stay in EduFlow. Schools and parents can switch it off.", illustration: "bell", tone: "peach" },
   { title: "Spreadsheet import", body: "Upload your learner list as a CSV, check the preview, then confirm. Nothing is saved unless every row is valid.", illustration: "folder", tone: "mint" },
   { title: "Grade heads", body: "Give a teacher a read-only view of their whole grade: classes, learners and what's waiting for review.", illustration: "clipboard", tone: "lavender" },
 ];
@@ -95,7 +95,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Can teachers message parents directly?",
-    a: "No. Teachers write notes for staff. An administrator reviews each entry and writes the summary the family sees — or sends it back to the teacher with a note.",
+    a: "No. Teachers write notes for staff. An administrator reviews each entry and writes the summary the family sees, or sends it back to the teacher with a note.",
   },
   {
     q: "Will parents know when there's something new?",
@@ -107,7 +107,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Does it work the same way for Grade R and Grade 12?",
-    a: "No — it adapts. Each school sets its phases (Foundation, Intermediate, Senior and FET by default). Teachers see observation types for the learner's phase, and administrators see age-appropriate wording guidance when they write for parents.",
+    a: "No, it adapts. Each school sets its phases (Foundation, Intermediate, Senior and FET by default). Teachers see observation types for the learner's phase, and administrators see age-appropriate wording guidance when they write for parents.",
   },
   {
     q: "Who can see a learner's information?",
@@ -126,7 +126,7 @@ const FAQ: { q: string; a: string }[] = [
 export default function HomePage() {
   return (
     <>
-      {/* Hero: one authored moment — the phone rises in, the objects settle around it. */}
+      {/* Hero: one authored moment: the phone rises in, the objects settle around it. */}
       <section className="relative mx-3 mt-4 overflow-hidden rounded-[40px] bg-gradient-to-br from-mint-to via-sky-from to-lavender-to sm:mx-4">
         <div aria-hidden className="pointer-events-none absolute -top-40 -left-32 size-[34rem] rounded-full bg-peach-to/60 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute -right-24 -bottom-48 size-[30rem] rounded-full bg-rose-to/50 blur-3xl" />
@@ -137,7 +137,7 @@ export default function HomePage() {
               <span className="inline-block -rotate-2 rounded-full bg-ink px-4 pb-1 text-white sm:px-5">trust.</span>
             </h1>
             <p className="max-w-lg text-lg leading-relaxed text-ink/80 sm:text-xl">
-              EduFlow connects your office, teachers and parents — with every update reviewed before it reaches a family.
+              EduFlow connects your office, teachers and parents. Every update is reviewed before it reaches a family.
             </p>
             <div className="flex flex-wrap gap-3">
               <Button asChild size="lg" className="h-14 px-8 text-base">
@@ -207,7 +207,7 @@ export default function HomePage() {
       <section id="how-it-works" className="mx-auto max-w-6xl scroll-mt-28 px-6 pb-24">
         <div className="max-w-2xl">
           <h2 className="font-headline text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">How it works</h2>
-          <p className="mt-4 text-lg text-ink-muted">One system, four views — each person sees exactly what their role needs.</p>
+          <p className="mt-4 text-lg text-ink-muted">One system, four views. Each person sees exactly what their role needs.</p>
         </div>
         <div className="mt-12 grid gap-4 md:grid-cols-6">
           {ROLES.map((r) => (
@@ -262,7 +262,7 @@ export default function HomePage() {
             ))}
           </ol>
           <p className="mt-10 max-w-2xl text-lg leading-relaxed text-ink/80">
-            When an administrator approves the entry, they write the summary the family will see — so staff notes never leave the school.
+            When an administrator approves the entry, they write the summary the family will see, so staff notes never leave the school.
             If something needs more detail, the administrator sends it back to the teacher with a note instead.
           </p>
         </div>

@@ -12,12 +12,12 @@ export const metadata: Metadata = {
 const SECTIONS: Array<[string, string, LucideIcon]> = [
   [
     "Each school's data is separate",
-    "Every table in EduFlow's database is protected by row-level security. Staff and parents can only ever reach records that belong to their own school — this is enforced by the database itself, not only by the app's screens.",
+    "Every table in EduFlow's database is protected by row-level security. Staff and parents can only ever reach records that belong to their own school. This is enforced by the database itself, not only by the app's screens.",
     Building2,
   ],
   [
     "Access by role",
-    "Teachers see only the classes they're assigned to and those learners; a teacher made grade head can also view their grade, read-only. Parents see only the children linked to their account. Staff accounts are by invitation only, and an administrator can deactivate an account — access stops immediately.",
+    "Teachers see only the classes they're assigned to and those learners; a teacher made grade head can also view their grade, read-only. Parents see only the children linked to their account. Staff accounts are by invitation only, and an administrator can deactivate an account, and access stops immediately.",
     UserCog,
   ],
   [
@@ -32,7 +32,7 @@ const SECTIONS: Array<[string, string, LucideIcon]> = [
   ],
   [
     "Platform administrators",
-    "EduFlow's platform administrators can view school records only to set up and support your school — for example when creating a school or helping an administrator. They cannot see passwords, and every school's own administrators remain in charge of their records.",
+    "EduFlow's platform administrators can view school records only to set up and support your school, for example when creating a school or helping an administrator. They cannot see passwords, and every school's own administrators remain in charge of their records.",
     ShieldCheck,
   ],
   [
@@ -47,7 +47,7 @@ const SECTIONS: Array<[string, string, LucideIcon]> = [
   ],
   [
     "Audit log",
-    "Key actions — approving or withdrawing an incident, importing learners, posting or changing announcements, issuing or revoking link codes, linking or unlinking parents, and changing account or learner status — are recorded with who did them and when. The log can't be edited.",
+    "Key actions (approving or withdrawing an incident, importing learners, posting or changing announcements, issuing or revoking link codes, linking or unlinking parents, and changing account or learner status) are recorded with who did them and when. The log can't be edited.",
     FileClock,
   ],
   [
