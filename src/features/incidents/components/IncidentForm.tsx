@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
+import { useActionState, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { createIncident, updateIncident } from "@/features/incidents/actions";
 import { typeChoices, type ObservationType } from "@/features/grade-views/logic";
@@ -38,8 +38,19 @@ export function IncidentForm({
   const [studentId, setStudentId] = useState("");
   const learnerChosen = !students || studentId !== "";
   const phaseId = students ? (students.find((s) => s.id === studentId)?.phaseId ?? null) : incidentPhaseId;
-  const action = incident ? updateIncident.bind(null, incident.id) : createIncident;
-  const [state, formAction, pending] = useActionState(action, null);
+  // Feedback and the redirect run here, when the server replies, not in an effect: the page refreshes
+  // after saving and that can remount this form, so `state` may never reach the old instance.
+  const [state, formAction, pending] = useActionState(
+    async (prev: Awaited<ReturnType<typeof createIncident>> | null, form: FormData) => {
+      const result = incident ? await updateIncident(incident.id, prev, form) : await createIncident(prev, form);
+      if (result.ok) {
+        if (incident) toast({ title: "Saved." });
+        else router.push(`/teacher/incidents/${result.data.id}`);
+      }
+      return result;
+    },
+    null,
+  );
   // The browser converts its local time to an exact instant so the server never guesses a timezone.
   // The default time comes from the browser's clock and zone; the server renders in UTC and leaves it blank.
   const initialOccurredAt = incident?.occurred_at;
@@ -51,13 +62,6 @@ export function IncidentForm({
   const [edited, setLocal] = useState<string | null>(null);
   const local = edited ?? clientDefault;
   const occurredAt = local ? new Date(local).toISOString() : "";
-
-  // A toast, not inline text: the page refreshes after saving, which can remount this form and drop `state`.
-  useEffect(() => {
-    if (!state?.ok) return;
-    if (incident) toast({ title: "Saved." });
-    else router.push(`/teacher/incidents/${state.data.id}`);
-  }, [state, incident, router]);
 
   const fe = state && !state.ok ? state.fieldErrors : undefined;
   // Errors for fields shown inline stay there; anything else goes in the form-level alert.
