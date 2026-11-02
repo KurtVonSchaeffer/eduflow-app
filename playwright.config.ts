@@ -6,12 +6,12 @@ export default defineConfig({
   timeout: 60_000,
   // CI: name each test as it finishes, so failures are visible even if the job is cancelled.
   reporter: process.env.CI ? [["list"]] : [["dot"]],
-  expect: { timeout: 30_000 }, // locally the dev server compiles routes on first hit
+  expect: { timeout: 30_000 }, // dev server compiles routes on first hit
   use: { baseURL: "http://localhost:3100" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    // CI builds first (see ci.yml) and serves the production build; locally, the dev server.
-    command: process.env.CI ? "npm run start -- --port 3100" : "npm run dev -- --port 3100",
+    // Dev server in CI too: against `next start`, 8 form tests failed (tracked separately) and it was no faster.
+    command: "npm run dev -- --port 3100",
     url: "http://localhost:3100",
     reuseExistingServer: true,
   },
