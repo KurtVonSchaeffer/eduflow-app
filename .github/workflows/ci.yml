@@ -47,6 +47,11 @@ jobs:
 
       - run: npx playwright install --with-deps chromium
 
+      # e2e runs against a production build: the dev server compiled every route on first visit,
+      # which was most of the e2e time. Built after .env.local so NEXT_PUBLIC_* values are inlined.
+      - name: Build app
+        run: npm run build
+
       - name: End-to-end tests
         run: npm run test:e2e
 
@@ -55,7 +60,7 @@ jobs:
       - name: Product screenshots
         run: |
           supabase db reset
-          npm run dev -- --port 3100 > /tmp/next-dev.log 2>&1 &
+          npm run start -- --port 3100 > /tmp/next-start.log 2>&1 &
           for i in $(seq 60); do curl -sf http://localhost:3100/auth/login > /dev/null && break; sleep 2; done
           npm run screenshots
 
