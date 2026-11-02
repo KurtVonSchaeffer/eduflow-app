@@ -114,12 +114,18 @@ export function AttachmentManager({
   }
 
   async function onShare(f: ManagedAttachment, shared: boolean) {
+    // Tick at once (a controlled checkbox would otherwise snap back until the save returns); undo on failure.
+    const setShared = (value: boolean) =>
+      setFiles((current) => current.map((x) => (x.id === f.id ? { ...x, sharedWithParents: value } : x)));
+    setShared(shared);
     setBusyId(f.id);
     const result = await setAttachmentShared(f.id, shared);
     setBusyId(null);
-    if (!result.ok) return setError(result.error);
+    if (!result.ok) {
+      setShared(!shared);
+      return setError(result.error);
+    }
     setError(null);
-    setFiles((current) => current.map((x) => (x.id === f.id ? { ...x, sharedWithParents: shared } : x)));
     startTransition(() => router.refresh());
   }
 
