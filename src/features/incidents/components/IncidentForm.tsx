@@ -8,6 +8,7 @@ import type { Incident } from "@/features/incidents/queries";
 import { INCIDENT_SEVERITIES } from "@/features/incidents/schemas";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input, Select, Textarea } from "@/components/ui/field";
+import { toast } from "@/components/ui/toast";
 
 /** phaseId: the learner's phase (from their class's grade), or null. */
 type StudentOption = { id: string; firstName: string; lastName: string; admissionNumber: string; phaseId?: string | null };
@@ -51,8 +52,11 @@ export function IncidentForm({
   const local = edited ?? clientDefault;
   const occurredAt = local ? new Date(local).toISOString() : "";
 
+  // A toast, not inline text: the page refreshes after saving, which can remount this form and drop `state`.
   useEffect(() => {
-    if (state?.ok && !incident) router.push(`/teacher/incidents/${state.data.id}`);
+    if (!state?.ok) return;
+    if (incident) toast({ title: "Saved." });
+    else router.push(`/teacher/incidents/${state.data.id}`);
   }, [state, incident, router]);
 
   const fe = state && !state.ok ? state.fieldErrors : undefined;
@@ -109,9 +113,6 @@ export function IncidentForm({
       </Step>
 
       <FormError message={formError} />
-      {state?.ok && incident && (
-        <p role="status" className="rounded-field bg-success-soft px-4 py-3 text-sm font-medium text-success">Saved.</p>
-      )}
       <Button type="submit" size="lg" loading={pending} className="self-start">
         {incident ? "Save changes" : "Save draft"}
       </Button>

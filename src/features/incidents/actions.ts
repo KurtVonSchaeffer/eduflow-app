@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh, revalidatePath } from "next/cache";
+import { revalidatePath } from "@/lib/revalidate";
 import { after } from "next/server";
 import { sendIncidentAlerts } from "@/features/notifications/send-incident-alerts";
 import { sendStaffAlerts } from "@/features/notifications/send-staff-alerts";
@@ -53,12 +53,10 @@ function incidentDbError(error: { code?: string; message: string }) {
   return fromDbError(error);
 }
 
-/** Purge cached incident pages, and refresh the caller's current page (revalidatePath alone sometimes left it stale in production). */
 function revalidateIncidents(id?: string) {
   revalidatePath("/teacher", "layout");
   revalidatePath("/admin/incidents", "layout");
   if (id) revalidatePath(`/teacher/incidents/${id}`);
-  refresh();
 }
 
 /** New incidents always start as drafts reported by the caller (enforced by the incidents_guard trigger). */

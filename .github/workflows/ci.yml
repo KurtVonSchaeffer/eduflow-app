@@ -8,7 +8,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
@@ -51,10 +51,16 @@ jobs:
       - name: Build app
         run: npm run build
 
-      - name: End-to-end tests
+      - name: Incident specs repeated (next start)
         env:
           E2E_DEBUG: "1"
-        run: npx playwright test tests/e2e/incidents-teacher.spec.ts --repeat-each=4
+          E2E_RESET_EACH: "1"
+        run: npx playwright test tests/e2e/incidents-teacher.spec.ts --repeat-each=3
+
+      - name: End-to-end tests (next start)
+        env:
+          E2E_DEBUG: "1"
+        run: npm run test:e2e
 
       # Always kept: the visual spec attaches a full-page screenshot per route and viewport.
       - uses: actions/upload-artifact@v4

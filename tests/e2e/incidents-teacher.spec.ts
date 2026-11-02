@@ -2,7 +2,13 @@ import { test, expect, type Page } from "@playwright/test";
 import { SEED } from "./seed-ids";
 import { dumpOnFailure, followEmailLink, login, resetDb, sql } from "./helpers";
 
-test.beforeEach(() => resetDb()); // DEBUG: per test, for --repeat-each
+// DEBUG: E2E_RESET_EACH resets before every test (for --repeat-each); the reset takes ~40 s.
+if (process.env.E2E_RESET_EACH) {
+  test.beforeEach(() => resetDb());
+  test.setTimeout(120_000);
+} else {
+  test.beforeAll(() => resetDb());
+}
 test.afterEach(async ({ page }, info) => dumpOnFailure(page, info.status !== info.expectedStatus));
 
 async function asTeacher(page: Page) {
@@ -29,7 +35,7 @@ test("teacher drafts, edits, submits", async ({ page }) => {
 
   await page.locator('input[name="title"]').fill("Science practical — goggles");
   await page.getByRole("button", { name: /save changes/i }).click();
-  await expect(page.getByText("Saved.")).toBeVisible();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: /submit for review/i }).click();
   await expect(page.getByText("Awaiting review", { exact: true })).toBeVisible();
@@ -49,7 +55,7 @@ test("rejected incident shows review note and can be reopened and resubmitted", 
   await expect(page.getByText("Draft", { exact: true })).toBeVisible();
   await page.locator('textarea[name="description"]').fill("Added the detail the administrator asked for: time, place and witnesses.");
   await page.getByRole("button", { name: /save changes/i }).click();
-  await expect(page.getByText("Saved.")).toBeVisible();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /submit for review/i }).click();
   await expect(page.getByText("Awaiting review", { exact: true })).toBeVisible();
 });
