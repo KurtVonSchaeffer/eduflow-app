@@ -23,8 +23,11 @@ export function TeacherIncidentActions({ id, status }: { id: string; status: Inc
           start(async () => {
             const r = await (submit ? submitIncident(id) : reopenIncident(id));
             setError(r.ok ? null : r.error);
-            // Belt and braces: under next start the action's re-rendered page was sometimes not applied.
-            if (r.ok) router.refresh();
+            if (!r.ok) return;
+            // Reopen swaps the read-only view for the edit form. Under next start that client-side swap
+            // sometimes never finished (the transition stayed pending), so reload: the change is saved.
+            if (submit) router.refresh();
+            else window.location.reload();
           })
         }
       >

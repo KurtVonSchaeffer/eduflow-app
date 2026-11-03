@@ -29,6 +29,7 @@ function watch(page: Page) {
   page.on("requestfailed", (r) => console.log(`[requestfailed] ${r.method()} ${r.url()} ${r.failure()?.errorText}`));
   page.on("request", (r) => { if (r.method() === "GET" && (r.headers()["rsc"] || r.url().includes("_rsc"))) console.log(`[RSC GET] ${new URL(r.url()).pathname}`); });
   page.on("response", (r) => { if (r.request().method() === "GET" && r.status() >= 400) console.log(`[GET ${r.status()}] ${r.url()}`); });
+  page.on("request", (r) => { if (r.url().includes("/_next/static/chunks/")) console.log(`[chunk] ${new URL(r.url()).pathname.split("/").pop()}`); });
   page.on("pageerror", (e) => console.log(`[pageerror] ${e.message}`));
   page.on("response", async (r) => {
     const req = r.request();
