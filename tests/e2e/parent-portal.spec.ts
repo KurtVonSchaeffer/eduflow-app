@@ -59,3 +59,11 @@ for (const [role, email, home] of [
     }
   });
 }
+
+test("a parent with no linked children sees an empty state with Add a child", async ({ page }) => {
+  sql(`delete from public.guardianships where parent_id = '${SEED.users.parent2}';`);
+  await login(page, SEED.emails.parent2);
+  await expect(page).toHaveURL(/\/parent\/dashboard/);
+  await expect(page.getByRole("heading", { name: "No children linked yet" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Add a child" })).toHaveAttribute("href", "/parent/add-child");
+});

@@ -1,6 +1,10 @@
-import { formatDateTime } from "@/lib/format";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { AUDIT_PAGE_SIZE, listAuditLog } from "@/features/incidents/queries";
+import { formatDateTime } from "@/lib/format";
 
 /** "incident.approved" → "Incident approved" */
 function describe(action: string) {
@@ -12,31 +16,22 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   const page = Math.max(1, Number((await searchParams).page) || 1);
   const entries = await listAuditLog({ page });
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      <h1 className="font-headline font-extrabold text-2xl text-on-surface tracking-tight">Audit log</h1>
-      {entries.length === 0 ? (
-        <p className="text-sm text-on-surface-variant">No activity recorded yet.</p>
-      ) : (
-        <table className="w-full text-sm bg-surface-container-lowest rounded-xl overflow-hidden">
-          <thead className="text-left text-[11px] uppercase tracking-wider text-on-surface-variant">
-            <tr><th className="p-3">When</th><th className="p-3">Who</th><th className="p-3">What</th></tr>
-          </thead>
-          <tbody className="divide-y divide-outline-variant/10">
-            {entries.map((e) => (
-              <tr key={e.id}>
-                <td className="p-3 whitespace-nowrap text-on-surface-variant">
-                  {formatDateTime(e.createdAt)}
-                </td>
-                <td className="p-3">{e.actorName}</td>
-                <td className="p-3">{describe(e.action)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      <nav className="flex justify-between text-xs font-bold uppercase tracking-wider">
-        {page > 1 ? <Link href={`/admin/audit?page=${page - 1}`} className="text-primary hover:underline">← Newer</Link> : <span />}
-        {entries.length === AUDIT_PAGE_SIZE && <Link href={`/admin/audit?page=${page + 1}`} className="text-primary hover:underline">Older →</Link>}
+    <div className="flex flex-col gap-5">
+      <PageHeader title="Audit log" subtitle="Key actions are recorded and cannot be edited." />
+      <DataTable
+        caption="Audit log"
+        rows={entries}
+        rowKey={(e) => String(e.id)}
+        empty={<EmptyState illustration="clipboard" title="No activity recorded yet." />}
+        columns={[
+          { key: "when", header: "When", cell: (e) => <span className="whitespace-nowrap text-ink-muted">{formatDateTime(e.createdAt)}</span> },
+          { key: "who", header: "Who", cell: (e) => e.actorName },
+          { key: "what", header: "What", cell: (e) => describe(e.action) },
+        ]}
+      />
+      <nav aria-label="Audit log pages" className="flex justify-between">
+        {page > 1 ? <Button asChild variant="soft" size="sm"><Link href={`/admin/audit?page=${page - 1}`}>← Newer</Link></Button> : <span />}
+        {entries.length === AUDIT_PAGE_SIZE && <Button asChild variant="soft" size="sm"><Link href={`/admin/audit?page=${page + 1}`}>Older →</Link></Button>}
       </nav>
     </div>
   );

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   const contact = contactEmail();
   return (
-    <LegalPage title="Privacy policy" updated="25 October 2026">
+    <LegalPage title="Privacy policy" updated="1 November 2026">
       <section className="space-y-2">
         <h2>Who we are</h2>
         <p>
@@ -29,18 +29,19 @@ export default function PrivacyPage() {
       <section className="space-y-2">
         <h2>Information schools keep in EduFlow</h2>
         <p>Schools decide what information to record. EduFlow processes it to provide the service: showing each person only what their role allows, sending account emails, and keeping an audit log of key actions. EduFlow&apos;s platform administrators can view school records only to set up and support the school.</p>
+        <p>Schools and parents can record learners&apos; emergency contacts and health information, such as allergies, conditions and medication. The school is the responsible party for this information. It is visible only to the school&apos;s administrators, to the staff who work with the learner and to the learner&apos;s parents; EduFlow&apos;s platform administrators cannot view it. Every change is recorded in the audit log with who made it, without copying the health information itself.</p>
       </section>
       <section className="space-y-2">
         <h2>Service providers</h2>
         <ul>
-          <li>Vercel — application hosting</li>
-          <li>Supabase — database and sign-in</li>
-          <li>Our email provider — sending account and notification emails</li>
+          <li>Vercel: application hosting</li>
+          <li>Supabase: database and sign-in</li>
+          <li>Our email provider: sending account and notification emails</li>
         </ul>
       </section>
       <section className="space-y-2">
         <h2>Your rights</h2>
-        <p>You may ask to see, correct or delete your personal information, or object to how it is used. Parents should contact their child&apos;s school first; schools can ask us to help.{contact ? <> You can reach us at <a className="font-semibold text-primary" href={`mailto:${contact}`}>{contact}</a>.</> : null}</p>
+        <p>You may ask to see, correct or delete your personal information, or object to how it is used. Parents should contact their child&apos;s school first; schools can ask us to help.{contact ? <> You can reach us at <a href={`mailto:${contact}`}>{contact}</a>.</> : null}</p>
         <p>You may also lodge a complaint with the Information Regulator of South Africa.</p>
       </section>
     </LegalPage>

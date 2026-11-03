@@ -1,202 +1,60 @@
-'use client';
+"use client";
 
-import React, { useActionState } from 'react';
-import Link from 'next/link';
-import { signUpParent } from '@/features/auth/actions';
+import Link from "next/link";
+import { useActionState } from "react";
+import { AuthShell, TextLink } from "@/components/auth/auth-shell";
+import { Button } from "@/components/ui/button";
+import { Field, FormError, Input } from "@/components/ui/field";
+import { signUpParent } from "@/features/auth/actions";
 
 export default function SignupPage() {
   const [state, formAction, loading] = useActionState(signUpParent, null);
-  const error = state && !state.ok ? state.error : null;
   const fieldErrors = state && !state.ok ? state.fieldErrors : undefined;
-  const firstFieldError = fieldErrors ? Object.values(fieldErrors)[0]?.[0] : undefined;
+  // Field errors show under their field; anything else (or a field we don't render) goes in the form error.
+  const shown = ["fullName", "email", "password", "code"];
+  const stray = fieldErrors && Object.entries(fieldErrors).find(([k]) => !shown.includes(k))?.[1]?.[0];
+  const error = state && !state.ok ? (stray ?? (fieldErrors ? undefined : state.error)) : undefined;
 
   if (state?.ok) {
     return (
-      <div className="min-h-screen bg-surface flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-surface-container-lowest p-10 rounded-xl shadow-lg border border-outline-variant/10 text-center animate-in fade-in duration-500">
-          <div className="w-20 h-20 bg-primary-fixed rounded-full flex items-center justify-center mx-auto mb-6 text-on-primary-fixed">
-            <span className="material-symbols-outlined text-4xl" style={{fontVariationSettings: "'FILL' 1"}}>check_circle</span>
-          </div>
-          <h2 className="text-2xl font-headline font-bold text-on-surface mb-2 tracking-tight">Check your email</h2>
-          <p className="text-sm font-body text-on-surface-variant mb-8 leading-relaxed">
-            Your parent account has been created and linked to your child. We&apos;ve sent a confirmation link to <span className="font-semibold text-primary">{state.data.email}</span> &mdash; open it to activate your account, then sign in.
-          </p>
-          <Link
-            href="/auth/login"
-            className="block w-full bg-gradient-to-br from-black to-[#131b2e] text-white font-headline font-bold py-4 rounded-xl shadow-lg active:scale-[0.98] transition-transform duration-200"
-          >
-            Go to sign in
-          </Link>
-        </div>
-      </div>
+      <AuthShell title="Check your email" tone="mint" illustration="check">
+        <p className="text-sm leading-relaxed text-ink-muted">
+          Your parent account has been created and linked to your child. We&apos;ve sent a confirmation link to{" "}
+          <span className="font-semibold text-ink">{state.data.email}</span> &mdash; open it to activate your account, then sign in.
+        </p>
+        <Button asChild fullWidth size="lg" className="mt-6">
+          <Link href="/auth/login">Go to sign in</Link>
+        </Button>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="min-h-screen bg-surface font-body text-on-surface selection:bg-primary-fixed selection:text-primary-container relative">
-      {/* Top Navigation Anchor */}
-      <header className="fixed top-0 w-full z-50 bg-slate-50/80 backdrop-blur-xl shadow-sm">
-        <div className="flex items-center justify-between px-6 py-4 max-w-screen-xl mx-auto">
-          <div className="flex items-center gap-3">
-            <span className="material-symbols-outlined text-primary-container">school</span>
-            <span className="font-headline font-black text-slate-900 tracking-tighter text-lg">Saint Jude&apos;s Academy</span>
-          </div>
-          <div className="hidden md:block">
-            <span className="text-on-secondary-container font-label text-sm font-medium">Parent registration</span>
-          </div>
-        </div>
-        <div className="bg-slate-200/20 h-[1px] w-full"></div>
-      </header>
-
-      <main className="min-h-screen flex items-center justify-center px-4 pt-20 pb-12 relative overflow-hidden">
-        {/* Abstract Background Elements */}
-        <div className="absolute top-[-10%] left-[-5%] w-[40%] h-[40%] rounded-full bg-secondary-container/20 blur-[120px]"></div>
-        <div className="absolute bottom-[-10%] right-[-5%] w-[30%] h-[30%] rounded-full bg-tertiary-fixed/30 blur-[100px]"></div>
-        
-        <div className="w-full max-w-5xl flex flex-col md:flex-row gap-0 rounded-2xl overflow-hidden shadow-sm bg-surface-container-low border border-outline-variant/10 relative z-10">
-          {/* Left Side: Editorial Context */}
-          <div className="hidden md:flex md:w-5/12 bg-primary-container p-12 flex-col justify-between relative overflow-hidden">
-            <div className="z-10">
-              <div className="h-1 w-12 bg-[#008ebf] mb-8"></div>
-              <h2 className="font-headline font-bold text-4xl text-white tracking-tight leading-tight mb-6">
-                Excellence in <br/>Every Chapter.
-              </h2>
-              <p className="text-[#7c839b] font-body leading-relaxed max-w-xs text-sm">
-                Join our community of dedicated educators and engaged families. Access the parent portal to track student progress, coordinate events, and stay connected.
-              </p>
-            </div>
-            <div className="z-10 mt-12">
-              <p className="flex items-center gap-2 text-xs text-[#7c839b] font-semibold">
-                <span className="material-symbols-outlined text-base">lock</span>
-                Your link code connects you only to your own child.
-              </p>
-            </div>
-            {/* Abstract shape in background */}
-            <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-white/5 rounded-full blur-3xl"></div>
-          </div>
-
-          {/* Right Side: The Form */}
-          <div className="flex-1 bg-white p-8 md:p-16">
-            <div className="max-w-md mx-auto">
-              <header className="mb-10 text-center md:text-left">
-                <h1 className="font-headline font-extrabold text-3xl text-on-surface tracking-tight mb-2">Join the Community</h1>
-                <p className="text-on-surface-variant font-body text-sm">Set up your secure parent account today.</p>
-              </header>
-              <form action={formAction} className="space-y-6">
-                <div className="grid grid-cols-1 gap-6">
-                  {/* Full Name */}
-                  <div className="group">
-                    <label htmlFor="full_name" className="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider mb-2 transition-colors group-focus-within:text-black">Full Name</label>
-                    <input 
-                      id="full_name" 
-                      name="fullName"
-                      type="text" 
-                      required 
-                      placeholder="E.g. Jonathan Edwards" 
-                      className="w-full bg-[#f2f4f6] border-none rounded-lg px-4 py-3 text-on-surface placeholder:text-[#76777d]/50 focus:ring-1 focus:ring-black/20 focus:bg-white transition-all duration-200" 
-                    />
-                  </div>
-
-                  {/* Email */}
-                  <div className="group">
-                    <label htmlFor="email" className="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider mb-2 transition-colors group-focus-within:text-black">Official Email</label>
-                    <input 
-                      id="email" 
-                      name="email"
-                      type="email" 
-                      required 
-                      placeholder="name@example.com" 
-                      className="w-full bg-[#f2f4f6] border-none rounded-lg px-4 py-3 text-on-surface placeholder:text-[#76777d]/50 focus:ring-1 focus:ring-black/20 focus:bg-white transition-all duration-200" 
-                    />
-                  </div>
-
-                  {/* Password */}
-                  <div className="group">
-                    <label htmlFor="password" className="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider mb-2 transition-colors group-focus-within:text-black">Password</label>
-                    <div className="relative">
-                      <input 
-                        id="password" 
-                        name="password"
-                        type="password" 
-                        required 
-                        placeholder="••••••••" 
-                        className="w-full bg-[#f2f4f6] border-none rounded-lg px-4 py-3 text-on-surface placeholder:text-[#76777d]/50 focus:ring-1 focus:ring-black/20 focus:bg-white transition-all duration-200" 
-                      />
-                    </div>
-                  </div>
-
-                  {/* Student Link Code */}
-                  <div className="group">
-                    <div className="flex items-center justify-between mb-2">
-                      <label htmlFor="link_code" className="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider transition-colors group-focus-within:text-black">Student Link Code</label>
-                      <div className="flex items-center gap-1 group/tooltip relative cursor-help">
-                        <span className="material-symbols-outlined text-[#008ebf] text-[16px]">help_outline</span>
-                        <span className="text-[10px] text-[#008ebf] font-medium">Provided by the school bursar</span>
-                        {/* Tooltip Hover State */}
-                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 p-3 bg-white/90 backdrop-blur-md rounded-xl text-[10px] text-on-surface-variant shadow-xl opacity-0 invisible group-hover/tooltip:opacity-100 group-hover/tooltip:visible transition-all duration-300 z-20 border border-outline-variant/10">
-                          This code was sent to your registered postal address during enrollment.
-                        </div>
-                      </div>
-                    </div>
-                    <input 
-                      id="link_code" 
-                      name="code"
-                      type="text" 
-                      required 
-                      placeholder="SJA-000-000" 
-                      className="w-full bg-[#f2f4f6] border-none rounded-lg px-4 py-3 text-on-surface placeholder:text-[#76777d]/50 focus:ring-1 focus:ring-black/20 focus:bg-white transition-all duration-200 font-mono tracking-widest text-sm" 
-                    />
-                  </div>
-                </div>
-                
-                {error && (
-                  <div role="alert" className="p-4 mt-2 bg-[#ffdad6] text-[#93000a] text-xs font-bold rounded-lg animate-in fade-in duration-300">
-                    {firstFieldError ?? error}
-                  </div>
-                )}
-
-                <button 
-                  type="submit" 
-                  disabled={loading}
-                  className="w-full bg-gradient-to-br from-[#000000] to-[#131b2e] disabled:opacity-70 text-white font-headline font-bold py-4 px-6 rounded-xl shadow-lg shadow-[#131b2e]/10 active:scale-[0.98] transition-all duration-200 mt-6"
-                >
-                  {loading ? 'Creating Account...' : 'Create Account'}
-                </button>
-              </form>
-
-              <footer className="mt-12 text-center md:text-left flex flex-col xl:flex-row items-center justify-between gap-6">
-                <p className="text-sm text-on-surface-variant font-medium">
-                  Already have an account?{' '}
-                  <Link href="/auth/login" className="text-black font-extrabold hover:underline underline-offset-4 decoration-black/30">Sign In</Link>
-                </p>
-                {/* Powered by EduFlow Badge */}
-                <div className="inline-flex items-center gap-2 bg-[#f2f4f6] px-4 py-2 rounded-full border border-outline-variant/10">
-                  <span className="text-[10px] font-bold text-[#38485d] uppercase tracking-[0.15em]">Powered by</span>
-                  <div className="flex items-center gap-1">
-                    <span className="material-symbols-outlined text-black text-sm" style={{fontVariationSettings: "'FILL' 1"}}>api</span>
-                    <span className="text-sm font-headline font-extrabold text-black">EduFlow</span>
-                  </div>
-                </div>
-              </footer>
-            </div>
-          </div>
-        </div>
-      </main>
-
-      {/* Support Navigation */}
-      <nav className="fixed bottom-0 left-0 w-full z-50 flex justify-center gap-12 items-center px-8 pb-8 pt-4 pointer-events-none">
-        <div className="flex items-center gap-2 px-6 py-3 bg-white/70 backdrop-blur-2xl rounded-full shadow-[0_-8px_24px_rgba(0,0,0,0.04)] border border-white/40 pointer-events-auto">
-          <a href="#" className="flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-all duration-300 px-4 py-1">
-            <span className="material-symbols-outlined text-lg">help_outline</span>
-            <span className="font-label text-[10px] font-bold uppercase tracking-widest">Help</span>
-          </a>
-          <div className="w-[1px] h-4 bg-slate-200"></div>
-          <a href="#" className="flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-all duration-300 px-4 py-1">
-            <span className="material-symbols-outlined text-lg">mail</span>
-            <span className="font-label text-[10px] font-bold uppercase tracking-widest">Contact</span>
-          </a>
-        </div>
-      </nav>
-    </div>
+    <AuthShell
+      title="Create your parent account"
+      subtitle="Use the link code your child's school gave you."
+      tone="peach"
+      illustration="star"
+      footer={<>Already have an account? <TextLink href="/auth/login">Sign in</TextLink></>}
+    >
+      <form action={formAction} className="flex flex-col gap-4">
+        <Field label="Full name" error={fieldErrors?.fullName?.[0]}>
+          <Input name="fullName" required autoComplete="name" placeholder="E.g. Nomsa Dlamini" />
+        </Field>
+        <Field label="Email" error={fieldErrors?.email?.[0]}>
+          <Input name="email" type="email" required autoComplete="email" placeholder="name@example.com" />
+        </Field>
+        <Field label="Password" hint="At least 10 characters." error={fieldErrors?.password?.[0]}>
+          <Input name="password" type="password" required autoComplete="new-password" placeholder="••••••••••" />
+        </Field>
+        <Field label="Learner link code" hint="Your school office gives each family a one-time code." error={fieldErrors?.code?.[0]}>
+          <Input name="code" required autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} enterKeyHint="done" placeholder="ABC-123-456" className="font-mono tracking-widest" />
+        </Field>
+        <FormError message={error} />
+        <Button type="submit" fullWidth size="lg" loading={loading}>
+          Create account
+        </Button>
+      </form>
+    </AuthShell>
   );
 }

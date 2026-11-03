@@ -1,24 +1,30 @@
-import { formatDateTime } from "@/lib/format";
+import { CalendarDays, Gauge, Tag } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
 import type { IncidentDetail } from "@/features/incidents/queries";
-import { cardClass } from "@/components/ui/form-styles";
-
+import { formatDateTime } from "@/lib/format";
 
 /** Read-only staff view of an incident (includes internal fields — never render for parents). */
 export function IncidentDetailView({ incident }: { incident: IncidentDetail }) {
   return (
-    <div className="space-y-4">
-      <section className={`${cardClass} space-y-3`}>
-        <p className="text-xs uppercase tracking-wider text-on-surface-variant font-semibold">
-          {incident.type} · {incident.severity} severity · {formatDateTime(incident.occurred_at)}
-        </p>
-        <p className="whitespace-pre-wrap text-sm text-on-surface">{incident.description}</p>
-        <p className="text-xs text-on-surface-variant">Reported by {incident.reporterName ?? "unknown"}</p>
-      </section>
+    <div className="flex flex-col gap-4">
+      <Card title="What happened (staff only)">
+        <div className="mb-4 flex flex-wrap gap-2">
+          {incident.observationTypeLabel ? (
+            <Chip icon={Tag}>{incident.observationTypeLabel}</Chip>
+          ) : (
+            <Chip icon={Tag} className="capitalize">{incident.type}</Chip>
+          )}
+          <Chip icon={Gauge} className="capitalize">{`${incident.severity} severity`}</Chip>
+          <Chip icon={CalendarDays}>{formatDateTime(incident.occurred_at)}</Chip>
+        </div>
+        <p className="text-sm whitespace-pre-wrap text-ink">{incident.description}</p>
+        <p className="mt-4 text-xs text-ink-muted">Reported by {incident.reporterName ?? "unknown"}</p>
+      </Card>
       {incident.parent_summary && incident.status === "approved" && (
-        <section className={`${cardClass} space-y-2`}>
-          <h2 className="font-headline font-bold text-base text-on-surface">What parents see</h2>
-          <p className="whitespace-pre-wrap text-sm text-on-surface">{incident.parent_summary}</p>
-        </section>
+        <Card title="What parents see" className="bg-mint-from">
+          <p className="text-sm whitespace-pre-wrap text-ink">{incident.parent_summary}</p>
+        </Card>
       )}
     </div>
   );

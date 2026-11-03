@@ -1,0 +1,49 @@
+"use client";
+
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Illustration } from "@/components/ui/illustration";
+import { Skeleton } from "@/components/ui/skeleton";
+
+function StateCard({ illustration, title, body, children }: { illustration: "bell" | "folder"; title: string; body: string; children: React.ReactNode }) {
+  return (
+    <div className="mx-auto mt-6 flex max-w-xl flex-col items-center gap-3 rounded-hero bg-surface px-6 py-12 text-center shadow-card">
+      <Illustration name={illustration} size={128} className="size-28" />
+      <h1 className="font-headline text-2xl font-bold text-ink">{title}</h1>
+      <p className="max-w-sm text-sm text-ink-muted">{body}</p>
+      <div className="mt-3 flex flex-wrap justify-center gap-2">{children}</div>
+    </div>
+  );
+}
+
+export function PortalError({ home, reset }: { home: string; reset: () => void }) {
+  return (
+    <StateCard illustration="bell" title="Something went wrong." body="Please try again. If it keeps happening, contact your school office.">
+      <Button onClick={reset}>Try again</Button>
+      <Button asChild variant="soft">
+        <Link href={home}>Back to dashboard</Link>
+      </Button>
+    </StateCard>
+  );
+}
+
+export function PortalNotFound({ home }: { home: string }) {
+  return (
+    <StateCard illustration="folder" title="This page could not be found." body="It may have been removed, or you may not have access to it.">
+      <Button asChild>
+        <Link href={home}>Back to dashboard</Link>
+      </Button>
+    </StateCard>
+  );
+}
+
+export function PortalLoading() {
+  return (
+    <div aria-busy="true" aria-label="Loading" className="flex flex-col gap-4">
+      <Skeleton className="h-9 w-1/2 max-w-xs rounded-full" />
+      <Skeleton className="h-36 rounded-hero" />
+      <Skeleton className="h-24" />
+      <Skeleton className="h-24" />
+    </div>
+  );
+}

@@ -19,14 +19,14 @@ export function ClassTeachersEditor({ classId, teachers, assigned }: { classId: 
 
   return (
     <section className={`${cardClass} space-y-3`}>
-      <h2 className="font-headline font-bold text-lg text-on-surface">Teachers</h2>
+      <h2 className="font-headline font-bold text-lg text-ink">Teachers</h2>
       {teachers.length === 0 ? (
-        <p className="text-sm text-on-surface-variant">No active teachers yet. Invite staff first.</p>
+        <p className="text-sm text-ink-muted">No active teachers yet. Invite staff first.</p>
       ) : (
         <ul className="space-y-2">
           {teachers.map((t) => (
             <li key={t.id}>
-              <label className="flex items-center gap-3 text-sm text-on-surface">
+              <label className="flex items-center gap-3 text-sm text-ink">
                 <input type="checkbox" checked={selected.has(t.id)} onChange={(e) => toggle(t.id, e.target.checked)} />
                 {t.fullName}
               </label>
@@ -35,7 +35,7 @@ export function ClassTeachersEditor({ classId, teachers, assigned }: { classId: 
         </ul>
       )}
       {message && (
-        <p role="status" className={`text-sm font-semibold ${message.ok ? "text-primary" : "text-[#93000a]"}`}>{message.text}</p>
+        <p role="status" className={`text-sm font-semibold ${message.ok ? "text-ink" : "text-danger"}`}>{message.text}</p>
       )}
       <button
         type="button"

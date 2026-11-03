@@ -1,17 +1,24 @@
-import Link from "next/link";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { listMyStudents } from "@/features/classes/queries";
+import { phaseForGrade } from "@/features/grade-views/logic";
+import { listObservationTypes, listPhases } from "@/features/grade-views/queries";
 import { IncidentForm } from "@/features/incidents/components/IncidentForm";
 
 export default async function NewIncidentPage() {
-  const students = await listMyStudents();
+  const [students, phases, observationTypes] = await Promise.all([listMyStudents(), listPhases(), listObservationTypes()]);
+  const options = students.map((s) => ({ ...s, phaseId: phaseForGrade(phases, s.grade)?.id ?? null }));
   return (
-    <div className="max-w-3xl mx-auto px-6 py-8 space-y-6">
-      <Link href="/teacher/incidents" className="text-xs font-bold uppercase tracking-wider text-primary hover:underline">← Incidents</Link>
-      <h1 className="font-headline font-extrabold text-2xl text-on-surface tracking-tight">Log an incident or observation</h1>
+    <div>
+      <PageHeader
+        title="Log an incident or observation"
+        subtitle="You can add photos or PDFs once the draft is saved."
+        backHref="/teacher/incidents"
+      />
       {students.length === 0 ? (
-        <p className="text-sm text-on-surface-variant">You have no students yet. Ask your administrator to assign you to a class.</p>
+        <EmptyState illustration="folder" title="No students yet" body="Ask your school office to add you to a class." />
       ) : (
-        <IncidentForm students={students} />
+        <IncidentForm students={options} observationTypes={observationTypes} />
       )}
     </div>
   );

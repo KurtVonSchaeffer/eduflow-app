@@ -1,31 +1,36 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/field";
 import { reopenIncident, submitIncident } from "@/features/incidents/actions";
 import type { IncidentStatus } from "@/features/incidents/queries";
-import { primaryButtonClass } from "@/components/ui/form-styles";
 
 export function TeacherIncidentActions({ id, status }: { id: string; status: IncidentStatus }) {
+  const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   if (status !== "draft" && status !== "rejected") return null;
   const submit = status === "draft";
   return (
-    <div className="space-y-2">
-      <button
-        type="button"
-        disabled={pending}
-        className={primaryButtonClass}
+    <div className="flex flex-col gap-2">
+      <Button
+        size="lg"
+        loading={pending}
+        className="self-start"
         onClick={() =>
           start(async () => {
             const r = await (submit ? submitIncident(id) : reopenIncident(id));
             setError(r.ok ? null : r.error);
+            // Belt and braces: under next start the action's re-rendered page was sometimes not applied.
+            if (r.ok) router.refresh();
           })
         }
       >
         {submit ? "Submit for review" : "Reopen to edit"}
-      </button>
-      {error && <p role="alert" className="text-sm font-semibold text-[#93000a]">{error}</p>}
+      </Button>
+      <FormError message={error ?? undefined} />
     </div>
   );
 }

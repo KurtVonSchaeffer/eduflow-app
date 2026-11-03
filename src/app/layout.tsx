@@ -1,5 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Manrope } from "next/font/google";
+import { Toaster } from "@/components/ui/toast";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
 const inter = Inter({
@@ -12,9 +14,19 @@ const manrope = Manrope({
   subsets: ["latin"],
 });
 
+// Light-only UI, so one theme colour matching the canvas behind the floating headers.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+  themeColor: "#F6F7F9",
+  colorScheme: "light",
+};
+
 export const metadata: Metadata = {
-  title: "EduFlow - The Digital Curator for Educators",
-  description: "A premium, paperless school management ecosystem for teachers, admins, and parents.",
+  title: "EduFlow",
+  description: "School-to-home communication your staff can trust.",
 };
 
 export default function RootLayout({
@@ -27,14 +39,11 @@ export default function RootLayout({
       lang="en"
       className={`${inter.variable} ${manrope.variable} h-full antialiased`}
     >
-      <head>
-        <link 
-          rel="stylesheet" 
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" 
-        />
-      </head>
-      <body className="font-body text-on-surface bg-background min-h-full">
-        {children}
+      <body className="min-h-full bg-canvas font-body text-ink">
+        <TooltipProvider>
+          {children}
+          <Toaster />
+        </TooltipProvider>
       </body>
     </html>
   );

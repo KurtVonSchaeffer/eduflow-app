@@ -1,13 +1,18 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
+import { DataTable } from "@/components/ui/data-table";
+import { EmptyState } from "@/components/ui/empty-state";
 import { cancelInvite, resendInvite, setStaffStatus } from "@/features/staff/actions";
 import type { ActionResult } from "@/lib/action-result";
 import type { Profile } from "@/lib/roles";
 
 const STATUS_LABEL: Record<Profile["status"], string> = { invited: "Invited", active: "Active", deactivated: "Deactivated" };
+const STATUS_TONE = { invited: "sky", active: "mint", deactivated: "neutral" } as const satisfies Record<Profile["status"], string>;
 const ROLE_LABEL: Record<Profile["role"], string> = { super_admin: "Super admin", admin: "Administrator", teacher: "Teacher", parent: "Parent" };
-const btn = "text-xs font-bold uppercase tracking-wider text-primary hover:underline disabled:opacity-50";
 
 export function StaffTable({
   staff,
@@ -29,54 +34,58 @@ export function StaffTable({
     });
   }
 
-  if (staff.length === 0) return <p className="text-sm text-on-surface-variant">No staff yet. Invite your first teacher above.</p>;
+  function actions(p: Profile) {
+    return (
+      <div className="flex flex-wrap justify-end gap-2 md:justify-start">
+        {p.status === "invited" && (
+          <>
+            <Button size="sm" variant="soft" disabled={pending} onClick={() => run(() => resendInvite(p.id), `Invitation re-sent to ${p.email}.`)}>
+              Resend
+            </Button>
+            <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => cancelInvite(p.id))}>
+              Cancel invite
+            </Button>
+          </>
+        )}
+        {canChangeStatus && p.id !== currentUserId && p.status === "active" && (
+          <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => setStaffStatus(p.id, "deactivated"))}>
+            Deactivate
+          </Button>
+        )}
+        {canChangeStatus && p.status === "deactivated" && (
+          <Button size="sm" variant="soft" disabled={pending} onClick={() => run(() => setStaffStatus(p.id, "active"))}>
+            Reactivate
+          </Button>
+        )}
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-3">
-      {message && <p role="status" className="text-sm font-semibold text-on-surface">{message}</p>}
-      <table className="w-full text-sm bg-surface-container-lowest rounded-xl overflow-hidden">
-        <thead className="text-left text-[11px] uppercase tracking-wider text-on-surface-variant">
-          <tr>
-            <th className="p-3">Name</th>
-            <th className="p-3">Email</th>
-            <th className="p-3">Role</th>
-            <th className="p-3">Status</th>
-            <th className="p-3"><span className="sr-only">Actions</span></th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-outline-variant/10">
-          {staff.map((p) => (
-            <tr key={p.id}>
-              <td className="p-3 font-medium text-on-surface">{p.full_name}</td>
-              <td className="p-3 text-on-surface-variant">{p.email}</td>
-              <td className="p-3">{ROLE_LABEL[p.role]}</td>
-              <td className="p-3">{STATUS_LABEL[p.status]}</td>
-              <td className="p-3 space-x-4 text-right whitespace-nowrap">
-                {p.status === "invited" && (
-                  <>
-                    <button className={btn} disabled={pending} onClick={() => run(() => resendInvite(p.id), `Invitation re-sent to ${p.email}.`)}>
-                      Resend
-                    </button>
-                    <button className={btn} disabled={pending} onClick={() => run(() => cancelInvite(p.id))}>
-                      Cancel invite
-                    </button>
-                  </>
-                )}
-                {canChangeStatus && p.id !== currentUserId && p.status === "active" && (
-                  <button className={btn} disabled={pending} onClick={() => run(() => setStaffStatus(p.id, "deactivated"))}>
-                    Deactivate
-                  </button>
-                )}
-                {canChangeStatus && p.status === "deactivated" && (
-                  <button className={btn} disabled={pending} onClick={() => run(() => setStaffStatus(p.id, "active"))}>
-                    Reactivate
-                  </button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="flex flex-col gap-3">
+      {message && <p role="status" className="text-sm font-semibold text-ink">{message}</p>}
+      <DataTable
+        caption="Staff"
+        rows={staff}
+        rowKey={(p) => p.id}
+        empty={<EmptyState illustration="folder" title="No staff yet" body="Invite your first teacher above." />}
+        columns={[
+          {
+            key: "name",
+            header: "Name",
+            cell: (p) => (
+              <span className="inline-flex items-center gap-3">
+                <Avatar name={p.full_name} size="sm" />
+                <span className="font-semibold text-ink">{p.full_name}</span>
+              </span>
+            ),
+          },
+          { key: "email", header: "Email", cell: (p) => <span className="text-ink-muted">{p.email}</span> },
+          { key: "role", header: "Role", cell: (p) => ROLE_LABEL[p.role] },
+          { key: "status", header: "Status", cell: (p) => <Chip tone={STATUS_TONE[p.status]}>{STATUS_LABEL[p.status]}</Chip> },
+          { key: "actions", header: "Actions", cell: actions },
+        ]}
+      />
     </div>
   );
 }

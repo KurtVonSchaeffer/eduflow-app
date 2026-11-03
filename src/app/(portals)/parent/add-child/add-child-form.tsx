@@ -1,7 +1,11 @@
 "use client";
 
 import { useActionState } from "react";
+import { Button } from "@/components/ui/button";
+import { Field, Input } from "@/components/ui/field";
+import { Illustration } from "@/components/ui/illustration";
 import { addChild } from "@/features/guardians/actions";
+import { cn } from "@/lib/cn";
 
 export function AddChildForm() {
   const [state, formAction, pending] = useActionState(addChild, null);
@@ -12,29 +16,20 @@ export function AddChildForm() {
       : null;
 
   return (
-    <form action={formAction} className="bg-surface-container-lowest rounded-xl border border-outline-variant/10 p-6 space-y-4">
-      <label htmlFor="code" className="block text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
-        Student link code
-      </label>
-      <input
-        id="code"
-        name="code"
-        required
-        placeholder="SJA-000-000"
-        className="w-full bg-[#f2f4f6] border-none rounded-lg px-4 py-3 font-mono tracking-widest text-sm focus:ring-1 focus:ring-black/20 focus:bg-white"
-      />
+    <form action={formAction} className="relative flex flex-col gap-4 overflow-hidden rounded-card bg-surface p-5 shadow-card sm:p-6">
+      <Illustration name="star" size={96} className="absolute -top-2 -right-2 size-20 max-[359px]:hidden" />
+      <h2 className="pr-16 font-headline text-lg font-bold text-ink">Add a child</h2>
+      <Field label="Learner link code" hint="Your school office gives each family a one-time code.">
+        <Input name="code" required autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} enterKeyHint="done" placeholder="ABC-123-456" className="font-mono tracking-widest" />
+      </Field>
       {message && (
-        <p role="status" className={`text-sm font-semibold ${state?.ok ? "text-primary" : "text-[#93000a]"}`}>
+        <p role="status" className={cn("rounded-field px-4 py-3 text-sm font-medium", state?.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger")}>
           {message}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full bg-gradient-to-br from-black to-[#131b2e] disabled:opacity-70 text-white font-headline font-bold py-3 rounded-xl"
-      >
-        {pending ? "Linking…" : "Add child"}
-      </button>
+      <Button type="submit" size="lg" loading={pending}>
+        Add child
+      </Button>
     </form>
   );
 }

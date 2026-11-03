@@ -1,36 +1,77 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Card } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
+import { GradientCard } from "@/components/ui/gradient-card";
+import { IconButton } from "@/components/ui/icon-button";
 import { GuardianList } from "@/features/guardians/components/GuardianList";
+import { LearnerCareEditor } from "@/features/learner-care/components/LearnerCareEditor";
+import { getLearnerCare } from "@/features/learner-care/queries";
 import { listGuardians } from "@/features/guardians/queries";
 import { LinkCodePanel } from "@/features/link-codes/components/LinkCodePanel";
 import { StudentForm } from "@/features/roster/components/StudentForm";
 import { WithdrawButton } from "@/features/roster/components/WithdrawButton";
 import { getLinkCodeStatus, getStudent, listClassOptions } from "@/features/roster/queries";
+import { ArrowLeft } from "lucide-react";
+import { AttendanceCounts, AttendanceDayList } from "@/features/attendance/components/AttendanceSummary";
+import { HISTORY_SCHOOL_DAYS, sastToday, schoolDaysBack, yearStart } from "@/features/attendance/logic";
+import { listLearnerAttendance } from "@/features/attendance/queries";
 
 export default async function StudentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const student = await getStudent(id);
   if (!student) notFound();
-  const [classes, guardians, code] = await Promise.all([listClassOptions(), listGuardians(id), getLinkCodeStatus(id)]);
+  const today = sastToday(new Date());
+  const recentFrom = schoolDaysBack(today, HISTORY_SCHOOL_DAYS);
+  const yearFrom = yearStart(today);
+  const [classes, guardians, code, care, attendance] = await Promise.all([
+    listClassOptions(student.class_id),
+    listGuardians(id),
+    getLinkCodeStatus(id),
+    getLearnerCare(id),
+    listLearnerAttendance(id, recentFrom < yearFrom ? recentFrom : yearFrom),
+  ]);
   const withdrawn = student.status === "withdrawn";
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      <Link href="/admin/students" className="text-xs font-bold uppercase tracking-wider text-primary hover:underline">← Students</Link>
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-headline font-extrabold text-2xl text-on-surface tracking-tight">
-            {student.first_name} {student.last_name}
-          </h1>
-          <p className="text-sm text-on-surface-variant">
-            <span className="font-mono">{student.admission_number}</span> · {student.className ?? "No class"} ·{" "}
-            <span className={withdrawn ? "font-semibold text-[#93000a]" : ""}>{withdrawn ? "Withdrawn" : "Active"}</span>
-          </p>
+    <div className="flex flex-col gap-5">
+      <IconButton href="/admin/students" label="Back" icon={ArrowLeft} />
+      <GradientCard
+        tone={withdrawn ? "rose" : "peach"}
+        titleAs="h1"
+        title={`${student.first_name} ${student.last_name}`}
+        illustration="book"
+        meta={
+          <>
+            <Chip tone="neutral" className="bg-surface/70 font-mono text-ink">{student.admission_number}</Chip>
+            <Chip tone="neutral" className="bg-surface/70 text-ink">{student.className ?? "No class"}</Chip>
+            <Chip tone={withdrawn ? "danger" : "success"}>{withdrawn ? "Withdrawn" : "Active"}</Chip>
+          </>
+        }
+        action={<WithdrawButton studentId={student.id} status={student.status} />}
+      />
+      <div className="grid gap-5 lg:grid-cols-[3fr_2fr] lg:items-start">
+        <div className="flex flex-col gap-5">
+          <StudentForm classes={classes} student={student} />
+          <Card title="Attendance">
+            <div className="flex flex-col gap-4" data-testid="learner-attendance">
+              <div className="flex flex-col gap-2">
+                <h3 className="text-sm font-semibold text-ink">This year</h3>
+                <AttendanceCounts rows={attendance.filter((r) => r.date >= yearFrom)} />
+              </div>
+              <div className="flex flex-col gap-1">
+                <h3 className="text-sm font-semibold text-ink">Last {HISTORY_SCHOOL_DAYS} school days</h3>
+                <AttendanceDayList rows={attendance.filter((r) => r.date >= recentFrom)} showNotes emptyText="No registers recorded for this learner in this time." />
+              </div>
+            </div>
+          </Card>
+          <Card title="Contacts and medical">
+            <LearnerCareEditor studentId={student.id} contacts={care.contacts} medical={care.medical} />
+          </Card>
         </div>
-        <WithdrawButton studentId={student.id} status={student.status} />
-      </header>
-      <StudentForm classes={classes} student={student} />
-      <LinkCodePanel studentId={student.id} active={code} disabled={withdrawn} />
-      <GuardianList studentId={student.id} guardians={guardians} />
+        <div className="flex flex-col gap-5">
+          <LinkCodePanel studentId={student.id} active={code} disabled={withdrawn} />
+          <GuardianList studentId={student.id} guardians={guardians} />
+        </div>
+      </div>
     </div>
   );
 }

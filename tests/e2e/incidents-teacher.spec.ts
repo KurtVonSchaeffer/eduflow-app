@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { SEED } from "./seed-ids";
-import { login, resetDb, sql } from "./helpers";
+import { followEmailLink, login, resetDb, sql } from "./helpers";
 
 test.beforeAll(() => resetDb());
 
@@ -28,7 +28,7 @@ test("teacher drafts, edits, submits", async ({ page }) => {
 
   await page.locator('input[name="title"]').fill("Science practical — goggles");
   await page.getByRole("button", { name: /save changes/i }).click();
-  await expect(page.getByText("Saved.")).toBeVisible();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: /submit for review/i }).click();
   await expect(page.getByText("Awaiting review", { exact: true })).toBeVisible();
@@ -48,7 +48,7 @@ test("rejected incident shows review note and can be reopened and resubmitted", 
   await expect(page.getByText("Draft", { exact: true })).toBeVisible();
   await page.locator('textarea[name="description"]').fill("Added the detail the administrator asked for: time, place and witnesses.");
   await page.getByRole("button", { name: /save changes/i }).click();
-  await expect(page.getByText("Saved.")).toBeVisible();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /submit for review/i }).click();
   await expect(page.getByText("Awaiting review", { exact: true })).toBeVisible();
 });
@@ -65,4 +65,27 @@ test("teacher cannot log incident for untaught student", async ({ page }) => {
   await page.getByRole("button", { name: /save draft/i }).click();
   await expect(page.getByText("You do not have permission to do that.")).toBeVisible();
   expect(sql(`select count(*) from public.incidents where title = 'Tampered';`)).toBe("0");
+});
+
+test("a teacher with no classes sees an empty state", async ({ page, browser }) => {
+  const email = "noclass@stjude.test";
+  await login(page, SEED.emails.admin);
+  await expect(page).toHaveURL(/\/admin\/dashboard/);
+  await page.goto("/admin/staff");
+  await page.waitForLoadState("networkidle");
+  await page.locator('input[name="fullName"]').fill("Nomvula Noclass");
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('select[name="role"]').selectOption("teacher");
+  await page.getByRole("button", { name: /send invite/i }).click();
+  await expect(page.getByRole("row").filter({ hasText: email })).toContainText("Invited");
+
+  const teacher = await browser.newPage();
+  await followEmailLink(teacher, email);
+  await teacher.locator('input[name="password"]').fill("TeacherPass123!");
+  await teacher.locator('input[name="confirm"]').fill("TeacherPass123!");
+  await teacher.getByRole("button", { name: /set password|save/i }).click();
+  await expect(teacher).toHaveURL(/\/teacher\/dashboard/);
+  await expect(teacher.getByRole("heading", { name: "No classes yet" })).toBeVisible();
+  await expect(teacher.getByText("Ask your school office to add you to a class.")).toBeVisible();
+  await teacher.close();
 });

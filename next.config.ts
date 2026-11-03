@@ -14,6 +14,10 @@ const nextConfig: NextConfig = {
     root: path.join(__dirname),
   },
   poweredByHeader: false,
+  experimental: {
+    // Learner CSV import uploads files of up to 1 MB to a server action (default limit 1 MB incl. form overhead).
+    serverActions: { bodySizeLimit: "2mb" },
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

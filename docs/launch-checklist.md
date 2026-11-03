@@ -58,6 +58,13 @@ Items marked **(you)** need your accounts; the rest can be done together in a se
    | `EMAIL_FROM` | e.g. `EduFlow <no-reply@your-domain>` |
    | `NEXT_PUBLIC_CONTACT_EMAIL` | public contact address (footer, privacy page, rate-limit message) — **required for production** |
 
+   Parent email alerts (recommended — without them parents are not told about new updates):
+
+   | Name | Value |
+   |---|---|
+   | `SMTP_URL` | your email provider's SMTP URL, e.g. `smtps://<user>:<password>@smtp.<provider>:465` — **server only** |
+   | `MAIL_FROM` | e.g. `EduFlow <no-reply@your-domain>` (a sender verified with the provider) |
+
 4. **Settings → Functions → Region**: choose the region nearest your Supabase project
    (e.g. Cape Town `cpt1` for `af-south-1`). The default US region adds ~250 ms to every page.
 5. Add the school's domain under **Domains** and make sure it matches the Site URL above.
@@ -79,6 +86,7 @@ Items marked **(you)** need your accounts; the rest can be done together in a se
 
 - [ ] Run through the flow once on production with a test student and a staff member's own email, then withdraw that student.
 - [ ] Confirm invite, confirmation and password-reset emails arrive (check spam) and their links open the live site.
+- [ ] Approve a test update for a learner linked to your own parent account and confirm the "New update about …" email arrives, its link opens the live site, and the incident shows "Parents emailed: 1".
 - [ ] Send one invite to a school staff mailbox protected by Outlook/Microsoft 365 and confirm the link still works.
 - [ ] **POPIA**: the app stores children's personal information. Agree with the school who the responsible party
       and information officer are, how long records are kept, how parents request access or correction, and

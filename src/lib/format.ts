@@ -14,3 +14,10 @@ export function formatDateTime(iso: string | Date): string {
   const d = new Date(iso);
   return `${dateParts.format(d)}, ${timeParts.format(d)}`;
 }
+
+const pluralRules = new Intl.PluralRules("en-ZA");
+
+/** "1 student", "3 students" — pass the plural when it isn't word + "s". */
+export function plural(count: number, one: string, many = `${one}s`): string {
+  return `${count} ${pluralRules.select(count) === "one" ? one : many}`;
+}

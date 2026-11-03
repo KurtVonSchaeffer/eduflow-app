@@ -32,6 +32,8 @@ export const SEED = {
     admissionNumber: `SJA-${String(i + 1).padStart(3, "0")}`,
     classId: i < 7 ? id(11) : i < 14 ? id(12) : id(13),
   })),
+  /** teacher2 heads Grade 5 (classes[0] and classes[1]; classes[2] is Grade 6). */
+  gradeHeads: { teacher2: 5 },
   /** `parent` guards students[0]; `parent2` guards students[7]. */
   guardianships: { parent: id(21), parent2: id(28) },
   incidents: {
@@ -41,4 +43,8 @@ export const SEED = {
     rejected: id(54), // students[2], has review_note
     withdrawn: id(55), // students[3]
   },
+  /** school: pinned, whole school; grade5: Grade 5 (class1 + class2); class3: Grade 6A only. */
+  announcements: { school: id(61), grade5: id(62), class3: id(63) },
+  /** students[0] has one emergency contact (Ngozi Adeyemi, aunt) and medical notes (mild asthma, no allergies). */
+  contacts: { amaraAunt: id(71) },
 } as const;

@@ -1,31 +1,28 @@
+import { Avatar } from "@/components/ui/avatar";
+import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { listLinkedChildren } from "@/features/guardians/queries";
 import { AddChildForm } from "./add-child-form";
 
 export default async function AddChildPage() {
   const children = await listLinkedChildren();
   return (
-    <div className="max-w-xl mx-auto px-6 py-10 space-y-8">
-      <header>
-        <h1 className="font-headline font-extrabold text-2xl text-on-surface tracking-tight">Your children</h1>
-        <p className="text-sm text-on-surface-variant mt-1">
-          Link another child with the code from the school&apos;s letter.
-        </p>
-      </header>
-
-      <section className="bg-surface-container-lowest rounded-xl border border-outline-variant/10 p-6">
+    <div className="mx-auto flex max-w-xl flex-col gap-4">
+      <PageHeader title="Your children" subtitle="Link another child with the code from the school's letter." />
+      <Card title="Linked">
         {children.length === 0 ? (
-          <p className="text-sm text-on-surface-variant">No children linked yet.</p>
+          <p className="text-sm text-ink-muted">No children linked yet.</p>
         ) : (
-          <ul className="divide-y divide-outline-variant/10">
+          <ul className="flex flex-col gap-3">
             {children.map((c) => (
-              <li key={c.id} className="py-3 font-medium text-on-surface">
+              <li key={c.id} className="flex items-center gap-3 font-medium text-ink">
+                <Avatar name={`${c.firstName} ${c.lastName}`} tone="peach" size="sm" />
                 {c.firstName} {c.lastName}
               </li>
             ))}
           </ul>
         )}
-      </section>
-
+      </Card>
       <AddChildForm />
     </div>
   );

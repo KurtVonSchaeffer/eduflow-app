@@ -2,7 +2,8 @@
 -- a known link-code pepper). Applied by `supabase db reset`. Prints nothing.
 -- Fixed ids (ruling R5) are mirrored in tests/e2e/seed-ids.ts; keep the two in sync.
 --   users      ...0001-0009   school ...0010   classes ...0011-0013
---   students   ...0021-0040   incidents ...0051-0055
+--   students   ...0021-0040   incidents ...0051-0055   announcements ...0061-0063
+--   student contacts ...0071
 
 -- Link-code pepper (idempotent).
 select vault.create_secret('local-dev-pepper-not-for-production', 'link_code_pepper')
@@ -52,10 +53,10 @@ select format('00000000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid,
 from seed_users;
 
 -- Classes: 1 -> teacher, 2 -> teacher2, 3 unassigned.
-insert into public.classes (id, school_id, name, academic_year, homeroom_teacher_id) values
-  ('00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000010', 'Grade 5A', '2026-2027', '00000000-0000-4000-8000-000000000003'),
-  ('00000000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000010', 'Grade 5B', '2026-2027', '00000000-0000-4000-8000-000000000004'),
-  ('00000000-0000-4000-8000-000000000013', '00000000-0000-4000-8000-000000000010', 'Grade 6A', '2026-2027', null);
+insert into public.classes (id, school_id, name, academic_year, grade, homeroom_teacher_id) values
+  ('00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000010', 'Grade 5A', '2026-2027', 5, '00000000-0000-4000-8000-000000000003'),
+  ('00000000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000010', 'Grade 5B', '2026-2027', 5, '00000000-0000-4000-8000-000000000004'),
+  ('00000000-0000-4000-8000-000000000013', '00000000-0000-4000-8000-000000000010', 'Grade 6A', '2026-2027', 6, null);
 insert into public.class_teachers (class_id, teacher_id) values
   ('00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000003'),
   ('00000000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000004');
@@ -107,3 +108,28 @@ values
    '00000000-0000-4000-8000-000000000003', 'other', 'low', 'Withdrawn: wrong student',
    'Logged against the wrong student; withdrawn by the reporter.', now() - interval '6 days', 'withdrawn',
    null, null, null, null);
+
+-- Announcements (fictional): one pinned school-wide, one for Grade 5, one for Grade 6A.
+insert into public.announcements (id, school_id, title, body, audience, grade, class_id, pinned, created_by, created_at) values
+  ('00000000-0000-4000-8000-000000000061', '00000000-0000-4000-8000-000000000010', 'Term 4 starts on Tuesday',
+   E'School opens at 07:30 on Tuesday.\nAftercare runs as usual from the first day.', 'school', null, null, true,
+   '00000000-0000-4000-8000-000000000002', now() - interval '6 days'),
+  ('00000000-0000-4000-8000-000000000062', '00000000-0000-4000-8000-000000000010', 'Grade 5 museum outing',
+   E'Grade 5 visits the science museum next Friday.\nPlease send a packed lunch and a water bottle.', 'grade', 5, null, false,
+   '00000000-0000-4000-8000-000000000002', now() - interval '3 days'),
+  ('00000000-0000-4000-8000-000000000063', '00000000-0000-4000-8000-000000000010', 'Grade 6A library books',
+   'Please return library books by Thursday so the class can choose new ones.', 'class', null, '00000000-0000-4000-8000-000000000013', false,
+   '00000000-0000-4000-8000-000000000002', now() - interval '1 day');
+
+-- Grade heads: teacher2 (Tina, homeroom of Grade 5B) heads Grade 5, so she can read Grade 5A too.
+-- Phases and observation types are seeded for the school by the schools_seed_grade_defaults trigger.
+insert into public.grade_heads (school_id, profile_id, grade) values
+  ('00000000-0000-4000-8000-000000000010', '00000000-0000-4000-8000-000000000004', 5);
+
+-- Learner care (fictional): one emergency contact and medical notes for Amara (students[0]).
+insert into public.student_contacts (id, school_id, student_id, name, relationship, phone, alt_phone, email, is_emergency, priority, notes) values
+  ('00000000-0000-4000-8000-000000000071', '00000000-0000-4000-8000-000000000010', '00000000-0000-4000-8000-000000000021',
+   'Ngozi Adeyemi', 'Aunt', '082 555 0101', null, null, true, 1, 'Works nearby; can collect within 20 minutes.');
+insert into public.student_medical (student_id, school_id, conditions, medication, doctor_name, doctor_phone) values
+  ('00000000-0000-4000-8000-000000000021', '00000000-0000-4000-8000-000000000010',
+   'Mild asthma.', 'Asthma pump, kept in the school bag.', 'Dr P. Naidoo', '021 555 0199');
