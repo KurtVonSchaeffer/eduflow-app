@@ -20,6 +20,7 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
             <li key={href}>
               <Link
                 href={href}
+                prefetch={false}
                 onClick={onNavigate}
                 aria-label={badge ? `${label} (${badge})` : undefined}
                 aria-current={active ? "page" : undefined}

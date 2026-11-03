@@ -18,6 +18,7 @@ export function NavRail({ items }: { items: NavItem[] }) {
             <li key={href}>
               <Link
                 href={href}
+                prefetch={false}
                 aria-current={active ? "page" : undefined}
                 aria-label={badge ? `${label} (${badge})` : undefined}
                 className={cn(

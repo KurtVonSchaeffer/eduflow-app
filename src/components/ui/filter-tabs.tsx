@@ -10,6 +10,7 @@ export function FilterTabs({ label, items }: { label: string; items: { href: str
           <Link
             key={t.href}
             href={t.href}
+            prefetch={false}
             aria-current={t.active ? "page" : undefined}
             className={cn(
               "inline-flex h-11 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap transition",

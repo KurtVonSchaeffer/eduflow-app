@@ -18,6 +18,7 @@ export function BottomNav({ items }: { items: NavItem[] }) {
             <li key={href}>
               <Link
                 href={href}
+                prefetch={false}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative flex h-12 items-center justify-center gap-2 rounded-full transition-[background-color,color] duration-200",

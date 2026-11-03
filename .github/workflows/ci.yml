@@ -43,20 +43,11 @@ jobs:
       - name: Build app
         run: npm run build
 
-      - name: Failing specs (next start, as is)
+      - name: Failing specs (next start, nav prefetch off)
         continue-on-error: true
         env:
           E2E_DEBUG: "1"
         run: npx playwright test tests/e2e/announcements.spec.ts tests/e2e/attachments.spec.ts tests/e2e/staff.spec.ts tests/e2e/incidents-teacher.spec.ts
-
-      - name: Failing specs (next start, no refresh())
-        continue-on-error: true
-        env:
-          E2E_DEBUG: "1"
-          EDUFLOW_NO_REFRESH: "1"
-        run: |
-          supabase db reset
-          npx playwright test tests/e2e/announcements.spec.ts tests/e2e/attachments.spec.ts tests/e2e/staff.spec.ts tests/e2e/incidents-teacher.spec.ts
 
       # Always kept: the visual spec attaches a full-page screenshot per route and viewport.
       - uses: actions/upload-artifact@v4
