@@ -20,7 +20,45 @@ export function resetDb() {
   }
 }
 
+const watched = new WeakSet<Page>();
+/** DEBUG (E2E_DEBUG): log browser errors and server-action POSTs for this page. */
+function watch(page: Page) {
+  if (!process.env.E2E_DEBUG || watched.has(page)) return;
+  watched.add(page);
+  page.on("console", (m) => console.log(`[console.${m.type()}] ${m.text().slice(0, 300)}`));
+  page.on("requestfailed", (r) => console.log(`[requestfailed] ${r.method()} ${r.url()} ${r.failure()?.errorText}`));
+  page.on("request", (r) => { if (r.method() === "GET" && (r.headers()["rsc"] || r.url().includes("_rsc"))) console.log(`[RSC GET] ${new URL(r.url()).pathname}`); });
+  page.on("response", (r) => { if (r.request().method() === "GET" && r.status() >= 400) console.log(`[GET ${r.status()}] ${r.url()}`); });
+  page.on("request", (r) => { if (r.url().includes("/_next/static/chunks/")) console.log(`[chunk] ${new URL(r.url()).pathname.split("/").pop()}`); });
+  page.on("pageerror", (e) => console.log(`[pageerror] ${e.message}`));
+  page.on("response", async (r) => {
+    const req = r.request();
+    if (req.method() !== "POST") return;
+    const action = req.headers()["next-action"];
+    let body = "";
+    try { body = (await r.text()).slice(0, 300).replace(/\s+/g, " "); } catch {}
+    let full = "";
+    try { full = await r.text(); } catch {}
+    const has = ["\"ok\":true", "\"ok\":false", "Draft", "Changes requested", "Awaiting review", "Saved."].filter((k) => full.includes(k)).join("|");
+    console.log(`[POST ${r.status()}] ${new URL(r.url()).pathname} action=${action ?? "-"} len=${full.length} has=${has} start=${body.slice(0, 80)}`);
+    const okLine = full.split("\n").find((l) => l.includes("\"ok\""));
+    if (okLine) console.log(`   result: ${okLine.slice(0, 200)}`);
+  });
+}
+
+/** DEBUG: dump URL and main text of a failed test's page. */
+export async function dumpOnFailure(page: Page, failed: boolean) {
+  if (!process.env.E2E_DEBUG || !failed) return;
+  const text = await page.locator("main").innerText().catch(() => "(no main)");
+  const buttons = await page.locator("main button").evaluateAll((els) =>
+    els.map((e) => `${e.textContent?.trim()}[disabled=${(e as HTMLButtonElement).disabled} busy=${e.getAttribute("aria-busy")}]`).join(", "),
+  ).catch(() => "?");
+  console.log(`[FAILED BUTTONS] ${buttons}`);
+  console.log(`[FAILED PAGE] ${page.url()}\n${text.slice(0, 1500)}`);
+}
+
 export async function login(page: Page, email: string, password = "Password123!") {
+  watch(page);
   // Stay on the current login page (it may carry ?next=); otherwise open it.
   if (!new URL(page.url(), "http://x").pathname.startsWith("/auth/login")) await page.goto("/auth/login");
   await page.waitForLoadState("networkidle"); // let React hydrate before submitting

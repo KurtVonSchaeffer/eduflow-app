@@ -8,5 +8,5 @@ import { refresh, revalidatePath as nextRevalidatePath } from "next/cache";
  */
 export function revalidatePath(path: string, type?: "layout" | "page") {
   nextRevalidatePath(path, type);
-  refresh();
+  if (!process.env.EDUFLOW_NO_REFRESH) refresh();
 }
