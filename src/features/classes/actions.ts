@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "@/lib/revalidate";
 import { fail, fromDbError, fromZodError, isActionFailure, ok, type ActionResult } from "@/lib/action-result";
 import { requireActionRole } from "@/lib/auth";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -13,6 +13,7 @@ function parseClass(form: FormData) {
     name: form.get("name"),
     academicYear: form.get("academicYear"),
     homeroomTeacherId: form.get("homeroomTeacherId"),
+    grade: form.get("grade"),
   });
 }
 
@@ -38,6 +39,7 @@ export async function createClass(
       name: parsed.data.name,
       academic_year: parsed.data.academicYear,
       homeroom_teacher_id: parsed.data.homeroomTeacherId ?? null,
+      grade: parsed.data.grade ?? null,
     })
     .select("id")
     .single();
@@ -62,6 +64,7 @@ export async function updateClass(
       name: parsed.data.name,
       academic_year: parsed.data.academicYear,
       homeroom_teacher_id: parsed.data.homeroomTeacherId ?? null,
+      grade: parsed.data.grade ?? null,
     })
     .eq("id", id)
     .select("id");
@@ -104,6 +107,19 @@ export async function assignStudents(classId: string, studentIds: string[]): Pro
   if ((data?.length ?? 0) !== studentIds.length) return fail(NO_PERMISSION);
   refresh(classId);
   revalidatePath("/admin/students", "layout");
+  return ok(null);
+}
+
+/** Restores an archived class (the database allows nothing else on an archived class). */
+export async function unarchiveClass(classId: string): Promise<ActionResult<null>> {
+  const caller = await requireActionRole("admin");
+  if (isActionFailure(caller)) return caller;
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.from("classes").update({ archived_at: null }).eq("id", classId).select("id");
+  if (error) return fromDbError(error);
+  if (!data?.length) return fail(NO_PERMISSION);
+  refresh(classId);
+  revalidatePath("/admin", "layout");
   return ok(null);
 }
 

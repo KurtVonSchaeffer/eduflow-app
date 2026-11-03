@@ -13,11 +13,11 @@
   --success: #1F7A4D;
   --success-soft: #E7F6EE;
 
-  --mint-from: #DDF5E8;     --mint-to: #C6EBD9;     --mint-ink: #1F7A4D;
-  --rose-from: #FCE1EA;     --rose-to: #F7C9D8;     --rose-ink: #B4235A;
-  --peach-from: #FFE8D6;    --peach-to: #FFD3B5;    --peach-ink: #9A4512;
-  --lavender-from: #E9E4FB; --lavender-to: #D9D0F7; --lavender-ink: #5B3FC4;
-  --sky-from: #DDEFFC;      --sky-to: #C5E3FA;      --sky-ink: #1F64A8;
+  --mint-from: #C8F3DC;     --mint-to: #8BE4B6;     --mint-ink: #11633C;
+  --rose-from: #FFD6E5;     --rose-to: #FFA3C4;     --rose-ink: #9E1449;
+  --peach-from: #FFE2CB;    --peach-to: #FFB47F;    --peach-ink: #853709;
+  --lavender-from: #E3DBFF; --lavender-to: #BBA8FF; --lavender-ink: #4527B0;
+  --sky-from: #D4EDFF;      --sky-to: #8FCDFF;      --sky-ink: #13568F;
 
   --shadow-card: 0 1px 2px rgb(14 17 22 / 0.04), 0 8px 24px -8px rgb(14 17 22 / 0.08);
   --shadow-float: 0 2px 6px rgb(14 17 22 / 0.06), 0 18px 40px -12px rgb(14 17 22 / 0.18);
@@ -49,8 +49,8 @@
   --color-sky-from: var(--sky-from); --color-sky-to: var(--sky-to); --color-sky-ink: var(--sky-ink);
   --shadow-card: var(--shadow-card);
   --shadow-float: var(--shadow-float);
-  --radius-hero: 28px;
-  --radius-card: 20px;
+  --radius-hero: 36px;
+  --radius-card: 24px;
   --radius-field: 14px;
 
 
@@ -114,6 +114,7 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
@@ -156,3 +157,10 @@
 .anim-toast[data-state="open"] { animation: toast-in 400ms ease; }
 .anim-toast[data-swipe="move"] { transform: translateY(var(--radix-toast-swipe-move-y)); }
 .anim-toast[data-swipe="cancel"] { transform: translateY(0); transition: transform 200ms var(--ease-out); }
+
+/* Marketing hero: the phone rises in once and the floating cards pop in after it. CSS-only, so the
+   end state is the default when animations are off (reduced motion collapses durations above). */
+@keyframes hero-rise { from { opacity: 0; transform: translateY(48px) scale(0.96); } }
+@keyframes hero-pop { from { opacity: 0; transform: translateY(12px) scale(0.92); } }
+.hero-rise { animation: hero-rise 900ms var(--ease-out) both; }
+.hero-pop { animation: hero-pop 600ms var(--ease-out) 450ms both; }

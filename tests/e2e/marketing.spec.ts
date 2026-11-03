@@ -30,7 +30,7 @@ test("no dead links on public pages", async ({ page }) => {
 test("legal pages are marked as drafts", async ({ page }) => {
   for (const path of ["/privacy", "/terms"]) {
     await page.goto(path);
-    await expect(page.getByText("Draft — to be reviewed by a legal adviser before launch.")).toBeVisible();
+    await expect(page.getByText("Draft: to be reviewed by a legal adviser before launch.")).toBeVisible();
   }
 });
 
@@ -83,7 +83,7 @@ test("pages expose an Open Graph image", async ({ page }) => {
   }
 });
 
-const THANKS = "Thanks — we'll be in touch within two working days.";
+const THANKS = "Thanks! We'll be in touch within two working days.";
 
 async function fillDemo(page: import("@playwright/test").Page, school = "Hillview Primary", email = "Head@Hillview.co.za") {
   await page.goto("/demo");

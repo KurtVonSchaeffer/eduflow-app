@@ -11,13 +11,22 @@ export function initials(name: string): string {
   return picked.map((w) => (Array.from(w)[0] ?? "").toUpperCase()).join("");
 }
 
+const TONES: Tone[] = ["peach", "mint", "sky", "rose", "lavender"];
+
+/** A stable colour per name, so the same person always gets the same avatar. */
+export function toneFor(name: string): Tone {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.codePointAt(0)!) | 0;
+  return TONES[Math.abs(h) % TONES.length];
+}
+
 /** Decorative by default — it usually sits beside the visible name. Pass `labelled` when the name isn't shown. */
-export function Avatar({ name, tone = "lavender", size = "md", labelled = false, className }: { name: string; tone?: Tone; size?: keyof typeof sizes; labelled?: boolean; className?: string }) {
+export function Avatar({ name, tone, size = "md", labelled = false, className }: { name: string; tone?: Tone; size?: keyof typeof sizes; labelled?: boolean; className?: string }) {
   return (
     <span
       title={name}
       {...(labelled ? { role: "img", "aria-label": name } : { "aria-hidden": true })}
-      className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-bold ring-2 ring-surface", softBg[tone], sizes[size], className)}
+      className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-bold ring-2 ring-surface", softBg[tone ?? toneFor(name)], sizes[size], className)}
     >
       <span aria-hidden>{initials(name)}</span>
     </span>

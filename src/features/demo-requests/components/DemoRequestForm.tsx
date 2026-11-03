@@ -17,7 +17,7 @@ export function DemoRequestForm() {
       <Card className="flex flex-col items-center gap-3 py-12 text-center">
         <div role="status" className="flex flex-col items-center gap-3">
           <CheckCircle2 aria-hidden className="size-12 text-success" />
-          <p className="font-headline text-lg font-bold text-ink">Thanks — we&apos;ll be in touch within two working days.</p>
+          <p className="font-headline text-lg font-bold text-ink">Thanks! We&apos;ll be in touch within two working days.</p>
         </div>
       </Card>
     );

@@ -47,6 +47,13 @@ export function emailEnv(): { apiKey: string; to: string; from: string } | null 
   return apiKey && to && from ? { apiKey, to, from } : null;
 }
 
+/** SMTP settings for parent email alerts; null when SMTP_URL or MAIL_FROM is unset (local development). */
+export function mailEnv(): { smtpUrl: string; from: string } | null {
+  const smtpUrl = process.env.SMTP_URL;
+  const from = process.env.MAIL_FROM;
+  return smtpUrl && from ? { smtpUrl, from } : null;
+}
+
 /** Public contact address shown in the site footer; null hides it. */
 export function contactEmail(): string | null {
   return process.env.NEXT_PUBLIC_CONTACT_EMAIL || null;

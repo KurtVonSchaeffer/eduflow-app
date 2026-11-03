@@ -1,9 +1,14 @@
 import { notFound } from "next/navigation";
+import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
+import { AttachmentList } from "@/features/attachments/components/AttachmentList";
+import { AttachmentManager } from "@/features/attachments/components/AttachmentManager";
+import { listAttachments } from "@/features/attachments/queries";
 import { IncidentDetailView } from "@/features/incidents/components/IncidentDetailView";
 import { IncidentForm } from "@/features/incidents/components/IncidentForm";
 import { IncidentStatusBadge } from "@/features/incidents/components/IncidentStatusBadge";
 import { TeacherIncidentActions } from "@/features/incidents/components/TeacherIncidentActions";
+import { listObservationTypes, phaseForStudent } from "@/features/grade-views/queries";
 import { getIncident } from "@/features/incidents/queries";
 import { getProfile } from "@/lib/auth";
 
@@ -13,6 +18,11 @@ export default async function TeacherIncidentPage({ params }: { params: Promise<
   if (!incident || !profile) notFound();
   const mine = incident.reported_by === profile.id;
   const editable = mine && incident.status === "draft";
+  const [phase, observationTypes, attachments] = await Promise.all([
+    editable ? phaseForStudent(incident.student_id) : null,
+    editable ? listObservationTypes() : [],
+    listAttachments({ incidentId: incident.id }),
+  ]);
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -27,7 +37,25 @@ export default async function TeacherIncidentPage({ params }: { params: Promise<
           <p className="mt-1 text-sm whitespace-pre-wrap text-ink">{incident.review_note}</p>
         </section>
       )}
-      {editable ? <IncidentForm incident={incident} /> : <IncidentDetailView incident={incident} />}
+      {editable ? (
+        <IncidentForm incident={incident} observationTypes={observationTypes} phaseId={phase?.id ?? null} />
+      ) : (
+        <IncidentDetailView incident={incident} />
+      )}
+      {editable ? (
+        <Card title="Photos and files">
+          <p className="mb-3 text-sm text-ink-muted">
+            Staff only. An administrator decides which files, if any, the learner&apos;s parents can see.
+          </p>
+          <AttachmentManager target={{ kind: "incident", id: incident.id }} initial={attachments} canUpload removableBy={profile.id} />
+        </Card>
+      ) : (
+        attachments.length > 0 && (
+          <Card title="Photos and files">
+            <AttachmentList attachments={attachments} label="Attached" />
+          </Card>
+        )
+      )}
       {mine && <TeacherIncidentActions id={incident.id} status={incident.status} />}
     </div>
   );

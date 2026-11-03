@@ -1,4 +1,4 @@
-import { Building2, FileClock, KeyRound, Link2, LockKeyhole, Scale, Server, ShieldCheck, UserCog, type LucideIcon } from "lucide-react";
+import { Building2, FileClock, KeyRound, Link2, LockKeyhole, Mail, Scale, Server, ShieldCheck, UserCog, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Illustration } from "@/components/ui/illustration";
@@ -12,12 +12,12 @@ export const metadata: Metadata = {
 const SECTIONS: Array<[string, string, LucideIcon]> = [
   [
     "Each school's data is separate",
-    "Every table in EduFlow's database is protected by row-level security. Staff and parents can only ever reach records that belong to their own school — this is enforced by the database itself, not only by the app's screens.",
+    "Every table in EduFlow's database is protected by row-level security. Staff and parents can only ever reach records that belong to their own school. This is enforced by the database itself, not only by the app's screens.",
     Building2,
   ],
   [
     "Access by role",
-    "Teachers see only the classes they're assigned to and those learners. Parents see only the children linked to their account. Staff accounts are by invitation only, and an administrator can deactivate an account — access stops immediately.",
+    "Teachers see only the classes they're assigned to and those learners; a teacher made grade head can also view their grade, read-only. Parents see only the children linked to their account. Staff accounts are by invitation only, and an administrator can deactivate an account, and access stops immediately.",
     UserCog,
   ],
   [
@@ -26,8 +26,13 @@ const SECTIONS: Array<[string, string, LucideIcon]> = [
     LockKeyhole,
   ],
   [
+    "Email alerts carry no details",
+    "When an update is approved, parents get an email saying there's news about their child, with a link to sign in. The update itself never goes in the email. Announcement emails carry only the title. The school can switch parent emails off, and so can each parent.",
+    Mail,
+  ],
+  [
     "Platform administrators",
-    "EduFlow's platform administrators can view school records only to set up and support your school — for example when creating a school or helping an administrator. They cannot see passwords, and every school's own administrators remain in charge of their records.",
+    "EduFlow's platform administrators can view school records only to set up and support your school, for example when creating a school or helping an administrator. They cannot see passwords, and every school's own administrators remain in charge of their records.",
     ShieldCheck,
   ],
   [
@@ -42,7 +47,7 @@ const SECTIONS: Array<[string, string, LucideIcon]> = [
   ],
   [
     "Audit log",
-    "Key actions — approving or withdrawing an incident, issuing or revoking link codes, linking or unlinking parents, and changing account or learner status — are recorded with who did them and when. The log can't be edited.",
+    "Key actions (approving or withdrawing an incident, importing learners, posting or changing announcements, issuing or revoking link codes, linking or unlinking parents, and changing account or learner status) are recorded with who did them and when. The log can't be edited.",
     FileClock,
   ],
   [
@@ -56,7 +61,7 @@ export default function SecurityPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-10 sm:px-6 sm:py-16">
       <header className="relative overflow-hidden rounded-hero bg-gradient-to-br from-mint-from to-mint-to p-6 sm:p-10">
-        <Illustration name="shield" size={140} priority className="pointer-events-none absolute hidden sm:block -right-4 -bottom-6 opacity-90 sm:right-8 sm:bottom-4" />
+        <Illustration name="shield" size={140} eager className="pointer-events-none absolute hidden sm:block -right-4 -bottom-6 opacity-90 sm:right-8 sm:bottom-4" />
         <div className="relative max-w-2xl space-y-4 sm:pr-32">
           <h1 className="font-headline text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">Security &amp; POPIA</h1>
           <p className="text-lg leading-relaxed text-ink/80">

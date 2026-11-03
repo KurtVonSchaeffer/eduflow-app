@@ -47,7 +47,7 @@ export function LinkCodePanel({
         <div className="space-y-2">
           <p className="font-mono text-2xl tracking-widest text-ink" data-testid="link-code">{code}</p>
           <p className="text-xs text-ink-muted">
-            Give this to the parent now — it won&apos;t be shown again. Parents can share one code until you regenerate it.
+            Give this to the parent now. It won&apos;t be shown again. Parents can share one code until you regenerate it.
           </p>
           <button
             type="button"

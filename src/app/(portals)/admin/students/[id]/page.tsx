@@ -1,20 +1,35 @@
 import { notFound } from "next/navigation";
+import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { GradientCard } from "@/components/ui/gradient-card";
 import { IconButton } from "@/components/ui/icon-button";
 import { GuardianList } from "@/features/guardians/components/GuardianList";
+import { LearnerCareEditor } from "@/features/learner-care/components/LearnerCareEditor";
+import { getLearnerCare } from "@/features/learner-care/queries";
 import { listGuardians } from "@/features/guardians/queries";
 import { LinkCodePanel } from "@/features/link-codes/components/LinkCodePanel";
 import { StudentForm } from "@/features/roster/components/StudentForm";
 import { WithdrawButton } from "@/features/roster/components/WithdrawButton";
 import { getLinkCodeStatus, getStudent, listClassOptions } from "@/features/roster/queries";
 import { ArrowLeft } from "lucide-react";
+import { AttendanceCounts, AttendanceDayList } from "@/features/attendance/components/AttendanceSummary";
+import { HISTORY_SCHOOL_DAYS, sastToday, schoolDaysBack, yearStart } from "@/features/attendance/logic";
+import { listLearnerAttendance } from "@/features/attendance/queries";
 
 export default async function StudentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const student = await getStudent(id);
   if (!student) notFound();
-  const [classes, guardians, code] = await Promise.all([listClassOptions(), listGuardians(id), getLinkCodeStatus(id)]);
+  const today = sastToday(new Date());
+  const recentFrom = schoolDaysBack(today, HISTORY_SCHOOL_DAYS);
+  const yearFrom = yearStart(today);
+  const [classes, guardians, code, care, attendance] = await Promise.all([
+    listClassOptions(student.class_id),
+    listGuardians(id),
+    getLinkCodeStatus(id),
+    getLearnerCare(id),
+    listLearnerAttendance(id, recentFrom < yearFrom ? recentFrom : yearFrom),
+  ]);
   const withdrawn = student.status === "withdrawn";
   return (
     <div className="flex flex-col gap-5">
@@ -34,7 +49,24 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
         action={<WithdrawButton studentId={student.id} status={student.status} />}
       />
       <div className="grid gap-5 lg:grid-cols-[3fr_2fr] lg:items-start">
-        <StudentForm classes={classes} student={student} />
+        <div className="flex flex-col gap-5">
+          <StudentForm classes={classes} student={student} />
+          <Card title="Attendance">
+            <div className="flex flex-col gap-4" data-testid="learner-attendance">
+              <div className="flex flex-col gap-2">
+                <h3 className="text-sm font-semibold text-ink">This year</h3>
+                <AttendanceCounts rows={attendance.filter((r) => r.date >= yearFrom)} />
+              </div>
+              <div className="flex flex-col gap-1">
+                <h3 className="text-sm font-semibold text-ink">Last {HISTORY_SCHOOL_DAYS} school days</h3>
+                <AttendanceDayList rows={attendance.filter((r) => r.date >= recentFrom)} showNotes emptyText="No registers recorded for this learner in this time." />
+              </div>
+            </div>
+          </Card>
+          <Card title="Contacts and medical">
+            <LearnerCareEditor studentId={student.id} contacts={care.contacts} medical={care.medical} />
+          </Card>
+        </div>
         <div className="flex flex-col gap-5">
           <LinkCodePanel studentId={student.id} active={code} disabled={withdrawn} />
           <GuardianList studentId={student.id} guardians={guardians} />

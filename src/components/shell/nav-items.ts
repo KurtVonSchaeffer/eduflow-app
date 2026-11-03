@@ -4,21 +4,36 @@ export const teacherNav: NavItem[] = [
   { label: "Home", href: "/teacher/dashboard", icon: "home" },
   { label: "My classes", href: "/teacher/classes", icon: "classes" },
   { label: "Incidents", href: "/teacher/incidents", icon: "incidents" },
+  { label: "News", href: "/teacher/announcements", icon: "announcements" },
 ];
+
+/** Added to the teacher nav for grade heads only (see the teacher layout). */
+export const gradeHeadNavItem: NavItem = { label: "My grade", href: "/teacher/grade", icon: "grade" };
 
 export const parentNav: NavItem[] = [
   { label: "Home", href: "/parent/dashboard", icon: "home" },
+  { label: "News", href: "/parent/announcements", icon: "announcements" },
   { label: "Add child", href: "/parent/add-child", icon: "addChild" },
+  { label: "Settings", href: "/parent/settings", icon: "settings" },
 ];
 
 export const adminNav: NavItem[] = [
   { label: "Dashboard", href: "/admin/dashboard", icon: "dashboard" },
   { label: "Students", href: "/admin/students", icon: "learners" },
   { label: "Classes", href: "/admin/classes", icon: "classes" },
+  { label: "Grades", href: "/admin/grades", icon: "grade" },
+  { label: "Attendance", href: "/admin/attendance", icon: "attendance" },
   { label: "Staff", href: "/admin/staff", icon: "staff" },
   { label: "Incidents", href: "/admin/incidents", icon: "incidents" },
+  { label: "Announcements", href: "/admin/announcements", icon: "announcements" },
   { label: "Audit log", href: "/admin/audit", icon: "audit" },
+  { label: "Settings", href: "/admin/settings", icon: "settings" },
 ];
+
+/** A copy of `nav` with `badge` set on the item linking to `href` (0 shows no badge). */
+export function withBadge(nav: readonly NavItem[], href: string, badge: number): NavItem[] {
+  return nav.map((item) => (item.href === href ? { ...item, badge } : item));
+}
 
 export function superAdminNav(newDemoRequests: number): NavItem[] {
   return [

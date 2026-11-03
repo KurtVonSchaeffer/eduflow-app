@@ -44,9 +44,17 @@ export async function getStudent(id: string): Promise<(Student & { className: st
   return { ...s, className: classes?.name ?? null };
 }
 
-export async function listClassOptions(): Promise<ClassOption[]> {
+/**
+ * Active classes for the class picker. `currentClassId` (the learner's own class) is included even
+ * when archived, so editing a learner who left doesn't silently clear their class.
+ */
+export async function listClassOptions(currentClassId?: string | null): Promise<ClassOption[]> {
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase.from("classes").select("id, name, academic_year").order("name");
+  const base = supabase.from("classes").select("id, name, academic_year");
+  const { data, error } = await (currentClassId && isUuid(currentClassId)
+    ? base.or(`archived_at.is.null,id.eq.${currentClassId}`)
+    : base.is("archived_at", null)
+  ).order("name");
   if (error) throw error;
   return (data ?? []).map((c) => ({ id: c.id, name: c.name, academicYear: c.academic_year }));
 }
