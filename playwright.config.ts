@@ -10,8 +10,8 @@ export default defineConfig({
   use: { baseURL: "http://localhost:3100" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    // Dev server in CI too: against `next start`, 8 form tests failed (tracked separately) and it was no faster.
-    command: "npm run dev -- --port 3100",
+    // CI tests the production build: some router bugs only show up under `next start`.
+    command: process.env.CI ? "npm run start -- --port 3100" : "npm run dev -- --port 3100",
     url: "http://localhost:3100",
     reuseExistingServer: true,
   },

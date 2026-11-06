@@ -47,7 +47,7 @@ jobs:
 
       - run: npx playwright install --with-deps chromium
 
-      # Catches production-only build errors (e2e itself runs on the dev server).
+      # e2e runs against this build (next start).
       - name: Build app
         run: npm run build
 
