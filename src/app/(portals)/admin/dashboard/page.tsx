@@ -9,7 +9,7 @@ import { getAdminDashboard } from "@/features/incidents/queries";
 export default async function AdminDashboard() {
   const [d, classesWithoutTeacher] = await Promise.all([getAdminDashboard(), countClassesWithoutHomeroom()]);
   return (
-    <div className="flex flex-col gap-8">
+    <div className="rise-stagger flex flex-col gap-8">
       <h1 className="sr-only">Dashboard</h1>
       {d.awaitingReview > 0 ? (
         <GradientCard

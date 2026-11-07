@@ -80,3 +80,24 @@ test("unassigning teacher removes access", async ({ page, browser }) => {
   await expect(teacher.getByText(/could not be found/i)).toBeVisible();
   await teacher.close();
 });
+
+test("class edit form shows the saved values after saving", async ({ page }) => {
+  await asAdmin(page);
+  await page.goto("/admin/classes");
+  await page.waitForLoadState("networkidle");
+  await page.locator('input[name="name"]').fill("Grade 7C");
+  await page.locator('input[name="academicYear"]').fill("2026-2027");
+  await page.getByRole("button", { name: /create class/i }).click();
+  await page.getByRole("link", { name: "Grade 7C" }).click();
+  await expect(page).toHaveURL(/\/admin\/classes\/[0-9a-f-]{36}$/);
+  await page.waitForLoadState("networkidle");
+
+  await page.locator('input[name="name"]').fill("Grade 7D");
+  await page.locator('select[name="grade"]').selectOption("7");
+  await page.getByRole("button", { name: /save class/i }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+
+  // React resets a submitted form to its default values; those must be the newly saved ones.
+  await expect(page.locator('input[name="name"]')).toHaveValue("Grade 7D");
+  await expect(page.locator('select[name="grade"]')).toHaveValue("7");
+});

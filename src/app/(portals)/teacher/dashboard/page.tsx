@@ -32,7 +32,7 @@ export default async function TeacherDashboard() {
   const registersDue = classes.filter((c) => c.studentCount > 0 && !taken.has(c.id));
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="rise-stagger flex flex-col gap-8">
       <h1 className="sr-only">Teacher dashboard</h1>
       <LatestAnnouncements announcements={announcements} href="/teacher/announcements" />
       {rejected.length > 0 ? (

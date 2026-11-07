@@ -15,9 +15,9 @@ test("Chip truncates long text and keeps full text in title", () => {
   expect(el.closest("[title]")).toHaveAttribute("title", long);
 });
 
-test("GradientCard title uses ink and clamps to 2 lines", () => {
+test("GradientCard title uses ink and clamps to 3 lines", () => {
   render(<GradientCard tone="peach" title="Thandi Mokoena" />);
-  expect(screen.getByRole("heading", { name: "Thandi Mokoena" })).toHaveClass("text-ink", "line-clamp-2");
+  expect(screen.getByRole("heading", { name: "Thandi Mokoena" })).toHaveClass("text-ink", "line-clamp-3");
 });
 
 test("GradientCard long title keeps the full text in title", () => {
