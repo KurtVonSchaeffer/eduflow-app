@@ -11,7 +11,8 @@ export function ClassForm({ teachers, cls }: { teachers: TeacherOption[]; cls?: 
   const [state, formAction, pending] = useActionState(action, null);
   const error = firstError(state);
   return (
-    <form action={formAction} className={`${cardClass} space-y-4`}>
+    // React resets a submitted form to its defaults; keying on the saved row makes those the new values.
+    <form key={cls ? JSON.stringify(cls) : undefined} action={formAction} className={`${cardClass} space-y-4`}>
       {!cls && <h2 className="font-headline font-bold text-lg text-ink">New class</h2>}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <div>

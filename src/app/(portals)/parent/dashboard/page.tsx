@@ -11,7 +11,7 @@ export default async function ParentDashboard() {
   const [children, announcements] = await Promise.all([listMyChildren(), listAnnouncements({ limit: 3, pinnedFirst: true })]);
   await markAnnouncementsRead(announcements.map((a) => a.id)); // shown in full here, so seen (spec §4)
   return (
-    <div className="flex flex-col gap-6">
+    <div className="rise-stagger flex flex-col gap-6">
       <header>
         <h1 className="font-headline text-3xl font-extrabold tracking-[-0.02em] text-ink sm:text-4xl">Your children</h1>
         <p className="mt-1 text-sm text-ink-muted">Updates from school about your children.</p>

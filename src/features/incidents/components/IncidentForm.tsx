@@ -69,7 +69,8 @@ export function IncidentForm({
   const stray = fe && Object.entries(fe).find(([k]) => !inline.includes(k))?.[1]?.[0];
   const formError = state && !state.ok ? (stray ?? (fe ? undefined : state.error)) : undefined;
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    // React resets a submitted form to its defaults; keying on the saved row makes those the new values.
+    <form key={incident ? JSON.stringify(incident) : undefined} action={formAction} className="flex flex-col gap-4">
       <Step n={1} title="Learner and type">
         {students && (
           <Field label="Learner" error={fe?.studentId?.[0]}>

@@ -17,7 +17,8 @@ export function StudentForm({ classes, student }: { classes: ClassOption[]; stud
 
   const error = firstError(state);
   return (
-    <form action={formAction} className={`${cardClass} space-y-4`}>
+    // React resets a submitted form to its defaults; keying on the saved row makes those the new values.
+    <form key={student ? JSON.stringify(student) : undefined} action={formAction} className={`${cardClass} space-y-4`}>
       <div className="grid gap-4 md:grid-cols-2">
         <div>
           <label htmlFor="firstName" className={labelClass}>First name</label>
