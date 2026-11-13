@@ -9,10 +9,10 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of use" updated="25 October 2026">
+    <LegalPage title="Terms of use" updated="13 November 2026">
       <section className="space-y-2">
         <h2>The service</h2>
-        <p>EduFlow lets schools manage class lists, link parents to their children, and share reviewed updates with families. Each school&apos;s use is also governed by its agreement with EduFlow.</p>
+        <p>EduFlow is built and run by Miitekk (&quot;we&quot;). It lets schools manage class lists, attendance and announcements, link parents to their children, and share reviewed updates with families. Each school&apos;s use is also governed by its agreement with Miitekk, including how its information is handled when it stops using EduFlow.</p>
       </section>
       <section className="space-y-2">
         <h2>Acceptable use</h2>
@@ -32,7 +32,7 @@ export default function TermsPage() {
       </section>
       <section className="space-y-2">
         <h2>Liability</h2>
-        <p>To the extent the law allows, EduFlow is not liable for indirect or consequential loss arising from use of the service.</p>
+        <p>To the extent the law allows, Miitekk is not liable for indirect or consequential loss arising from use of the service.</p>
       </section>
       <section className="space-y-2">
         <h2>Governing law</h2>
