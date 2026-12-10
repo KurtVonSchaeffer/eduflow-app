@@ -2,8 +2,8 @@
 --
 -- Design note: verify_link_code / redeem_link_code do NOT raise on a bad code or when
 -- rate limited. A raise would roll back the recorded failed attempt (PostgREST runs each
--- RPC in one transaction), defeating the rate limit. They record the attempt and return
--- NULL; the Next.js caller maps NULL to 'Invalid or expired link code.'.
+-- RPC in one transaction), defeating the rate limit. They record the attempt (unless it was
+-- already blocked by the rate limit) and return NULL; the Next.js caller maps NULL to 'Invalid or expired link code.'.
 begin;
 select plan(78);
 
@@ -238,8 +238,8 @@ select is(public.redeem_link_code(:'code3', :'parent_a', :'ip2'), :'s2_a'::uuid,
   'rate limit: correct code from ip2 succeeds');
 select tests.clear_authentication();
 
-select is((select count(*)::int from link_code_attempts where ip_hash = :'ip1' and not succeeded), 7,
-  'rate limit: blocked attempts are recorded as failed');
+select is((select count(*)::int from link_code_attempts where ip_hash = :'ip1' and not succeeded), 5,
+  'rate limit: blocked attempts are not recorded, so they cannot extend the block');
 select is((select count(*)::int from guardianships where parent_id = :'parent_a' and student_id = :'s2_a'), 1,
   'rate limit: only the ip2 redemption linked the child');
 
