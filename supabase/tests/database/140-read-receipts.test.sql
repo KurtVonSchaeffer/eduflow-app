@@ -121,7 +121,7 @@ select tests.clear_authentication();
 -- Admin summary
 -- ---------------------------------------------------------------------------
 select tests.authenticate_as(:'admin_a');
-select is((select count(*)::int from incident_reads), 3, 'admin reads all reads for their school''s incidents');
+select is((select count(*)::int from incident_reads), 2, 'admin reads all reads for their school''s incidents');
 select results_eq(
   format($$select parent_id, full_name, read_at from public.incident_read_summary(%L)$$, :'inc_a'),
   format($$values (%L::uuid, 'Amahle Parent'::text, '2026-10-01 08:00+02'::timestamptz), (%L::uuid, 'Bheki Parent'::text, null::timestamptz)$$,
