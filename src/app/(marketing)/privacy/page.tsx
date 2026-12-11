@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   const contact = contactEmail();
   return (
-    <LegalPage title="Privacy policy" updated="13 November 2026">
+    <LegalPage title="Privacy policy" updated="11 December 2026">
       <section className="space-y-2">
         <h2>Who we are</h2>
         <p>
@@ -30,8 +30,10 @@ export default function PrivacyPage() {
       <section className="space-y-2">
         <h2>Information schools keep in EduFlow</h2>
         <p>Schools decide what information to record. This can include learners&apos; names, admission numbers, dates of birth and classes; teachers&apos; observations and the reviewed updates shared with parents; photos and documents attached to updates and announcements; attendance registers; announcements and which parents have read them; and parents&apos; and staff members&apos; names, email addresses and email preferences.</p>
-        <p>We process this information only to provide the service: showing each person only what their role allows, sending account, alert, absence and announcement emails, and keeping an audit log of key actions. We don&apos;t sell it or use it for advertising. Miitekk&apos;s platform administrators can view school records only to set up and support the school. Schools decide how long to keep records and can delete them.</p>
+        <p>We process this information only to provide the service: showing each person only what their role allows, sending account, alert, absence and announcement emails, and keeping an audit log of key actions. We don&apos;t sell it or use it for advertising. Miitekk&apos;s platform administrators can view school records only to set up and support the school.</p>
         <p>Schools and parents can record learners&apos; emergency contacts and health information, such as allergies, conditions and medication. The school is the responsible party for this information. It is visible only to the school&apos;s administrators, to the staff who work with the learner and to the learner&apos;s parents; Miitekk&apos;s platform administrators cannot view it. Every change is recorded in the audit log with who made it, without copying the health information itself.</p>
+        <p>Schools can correct records, withdraw learners who leave, and remove announcements, attached files and emergency contacts. Learner records, updates, attendance and the audit log can&apos;t be deleted in EduFlow itself. How long records are kept, and how they are deleted when a school stops using EduFlow, is set out in each school&apos;s agreement with Miitekk.</p>
+        <p>When a parent enters a link code, we record whether it worked, with a one-way hash of their network address, to stop codes being guessed.</p>
       </section>
       <section className="space-y-2">
         <h2>Service providers</h2>
