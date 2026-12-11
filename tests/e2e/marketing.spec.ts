@@ -27,6 +27,17 @@ test("no dead links on public pages", async ({ page }) => {
   }
 });
 
+test("robots.txt keeps crawlers out of the portals and every sitemap page loads", async ({ page }) => {
+  const robots = await (await page.request.get("/robots.txt")).text();
+  expect(robots).toContain("Disallow: /admin");
+  expect(robots).toContain("Disallow: /parent");
+  expect(robots).toMatch(/Sitemap: .*\/sitemap\.xml/);
+  const sitemap = await (await page.request.get("/sitemap.xml")).text();
+  const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+  expect(paths).toContain("/security");
+  for (const path of paths) expect((await page.request.get(path)).status(), path).toBe(200);
+});
+
 test("legal pages are marked as drafts", async ({ page }) => {
   for (const path of ["/privacy", "/terms"]) {
     await page.goto(path);
