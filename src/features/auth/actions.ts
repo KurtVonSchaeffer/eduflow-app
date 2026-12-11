@@ -10,7 +10,7 @@ import { roleHome } from "@/lib/routing";
 import { publicEnv } from "@/lib/env";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { forgotSchema, safeNext, setPasswordSchema, signInSchema, signUpParentSchema } from "./schemas";
+import { forgotSchema, safeNext, setPasswordSchema, SIGN_IN_UNAVAILABLE, signInErrorMessage, signInSchema, signUpParentSchema } from "./schemas";
 
 const NOT_ACTIVE = "Your account is not active. Contact your school administrator.";
 const EXISTING_ACCOUNT = "We could not create your account. If you already have one, sign in instead.";
@@ -26,9 +26,17 @@ export async function signIn(_prev: ActionResult<null> | null, form: FormData): 
     await supabase.auth.resend({ type: "signup", email: parsed.data.email });
     return fail("Please confirm your email first. We've sent you a new confirmation link.");
   }
-  if (error || !data.user) return fail("Incorrect email or password.");
+  if (error) {
+    if (error.code !== "invalid_credentials") console.error("signInWithPassword failed", error.code, error.status, error.message);
+    return fail(signInErrorMessage(error));
+  }
 
-  const { data: profile } = await supabase.from("profiles").select("role, status").eq("id", data.user.id).maybeSingle();
+  const { data: profile, error: profileError } = await supabase.from("profiles").select("role, status").eq("id", data.user.id).maybeSingle();
+  if (profileError) {
+    console.error("sign-in profile lookup failed", profileError.message);
+    await supabase.auth.signOut();
+    return fail(SIGN_IN_UNAVAILABLE);
+  }
   if (!profile || profile.status !== "active") {
     await supabase.auth.signOut();
     return fail(NOT_ACTIVE);
