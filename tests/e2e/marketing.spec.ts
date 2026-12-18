@@ -27,6 +27,12 @@ test("no dead links on public pages", async ({ page }) => {
   }
 });
 
+test("health check reports ok while Supabase is up", async ({ page }) => {
+  const res = await page.request.get("/health");
+  expect(res.status()).toBe(200);
+  expect(await res.json()).toEqual({ status: "ok" });
+});
+
 test("legal pages are marked as drafts", async ({ page }) => {
   for (const path of ["/privacy", "/terms"]) {
     await page.goto(path);
