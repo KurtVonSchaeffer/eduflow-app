@@ -99,7 +99,7 @@ Items marked **(you)** need your accounts; the rest can be done together in a se
 ## 5. After launch
 
 - Watch Vercel and Supabase logs for errors during the first week.
-- `link_code_attempts` grows with every code attempt; add a monthly clean-up of rows older than 90 days.
+- Link-code attempts older than 90 days are purged automatically each month by the `purge-link-code-attempts` pg_cron job.
 - Demo requests are purged automatically each month by the `purge-demo-requests` pg_cron job (closed > 12 months,
   open > 24 months). After `supabase db push`, confirm it exists: `select jobname from cron.job;`.
 - Changes to the database go through new files in `supabase/migrations/` and `supabase db push` — never edit
