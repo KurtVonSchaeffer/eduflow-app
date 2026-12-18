@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { hashIp } from "@/lib/ip";
+import { hashEmail, hashIp } from "@/lib/ip";
 
 describe("hashIp", () => {
   beforeEach(() => vi.stubEnv("LINK_CODE_PEPPER", "p".repeat(40)));
@@ -40,5 +40,19 @@ describe("hashIp IPv6 grouping", () => {
 
   it("keeps IPv4 addresses distinct", () => {
     expect(hashIp(new Headers({ "x-real-ip": "10.0.0.1" }))).not.toBe(hashIp(new Headers({ "x-real-ip": "10.0.0.2" })));
+  });
+});
+
+describe("hashEmail", () => {
+  beforeEach(() => vi.stubEnv("LINK_CODE_PEPPER", "p".repeat(40)));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("treats case and surrounding spaces as the same account", () => {
+    expect(hashEmail(" Teacher@School.test ")).toBe(hashEmail("teacher@school.test"));
+  });
+
+  it("never contains the email and differs per address", () => {
+    expect(hashEmail("a@school.test")).toMatch(/^[0-9a-f]{64}$/);
+    expect(hashEmail("a@school.test")).not.toBe(hashEmail("b@school.test"));
   });
 });

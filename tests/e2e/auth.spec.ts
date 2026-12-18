@@ -77,3 +77,26 @@ test("pages cannot be framed by other sites", async ({ page }) => {
   expect(res?.headers()["x-frame-options"]).toBe("DENY");
   expect(res?.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
 });
+
+test("ten failed sign-ins lock that email for 15 minutes, even with the right password", async ({ page }) => {
+  for (let i = 0; i < 10; i++) {
+    await login(page, SEED.emails.parent2, `wrong-password-${i}`);
+    await expect(page.getByText("Incorrect email or password.")).toBeVisible();
+  }
+  await login(page, SEED.emails.parent2);
+  await expect(page.getByText(/too many sign-in attempts/i)).toBeVisible();
+  await expect(page).toHaveURL(/\/auth\/login/);
+});
+
+test("a fourth reset request for one email within an hour is refused", async ({ page }) => {
+  for (let i = 0; i < 3; i++) {
+    await page.goto("/auth/forgot");
+    await page.locator('input[name="email"]').fill("nobody@stjude.test");
+    await page.getByRole("button", { name: /send/i }).click();
+    await expect(page.getByText(/if an account exists/i)).toBeVisible();
+  }
+  await page.goto("/auth/forgot");
+  await page.locator('input[name="email"]').fill("nobody@stjude.test");
+  await page.getByRole("button", { name: /send/i }).click();
+  await expect(page.getByText(/too many reset requests/i)).toBeVisible();
+});

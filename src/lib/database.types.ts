@@ -646,6 +646,9 @@ isOneToOne: false
 "admin_of_incident":
 { Args: { "p_incident": string }; Returns: boolean
                            },
+"attempts_exceeded":
+{ Args: { "p_bucket": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
+                           },
 "announcement_email_candidates":
 { Args: { "p_announcement": string }; Returns: {
               "email": string,"email_alerts": boolean,"email_confirmed": boolean,"guardian_id": string,"profile_status": Database["public"]['Enums']["profile_status"],"school_alerts": boolean,"school_name": string,"title": string
@@ -759,6 +762,9 @@ isOneToOne: false
 { Args: { "p_incident": string,"p_kind": Database["public"]['Enums']["staff_notification_kind"],"p_recipients": string[] }; Returns: {
               "id": string,"recipient_id": string
             }[]
+                           },
+"record_attempts":
+{ Args: { "p_buckets": string[] }; Returns: undefined
                            },
 "redeem_link_code":
 { Args: { "p_code": string,"p_ip_hash": string,"p_parent": string }; Returns: string
