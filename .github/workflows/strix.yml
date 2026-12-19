@@ -1,0 +1,89 @@
+name: Strix penetration test
+
+# Manual only: each run costs AI credits and sends this repository's code to the AI provider.
+# Attacks a throwaway copy of the app inside the runner, never production.
+on:
+  workflow_dispatch:
+    inputs:
+      scan_mode:
+        description: Scan depth
+        type: choice
+        options: [quick, standard, deep]
+        default: standard
+      max_budget:
+        description: Maximum AI spend in US dollars
+        default: "10"
+      model:
+        description: AI model
+        default: openrouter/z-ai/glm-5.3
+
+permissions:
+  contents: read
+
+jobs:
+  pentest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false # Strix can read the whole checkout
+
+      - name: Check the AI key is set
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+        run: test -n "$LLM_API_KEY" || { echo "::error::Add the LLM_API_KEY repository secret first."; exit 1; }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.119.0
+
+      - name: Start local Supabase
+        run: supabase start
+
+      # Strix runs in a container that reaches this machine as host.docker.internal; the app uses the same name.
+      - name: Build and start the app
+        run: |
+          echo "127.0.0.1 host.docker.internal" | sudo tee -a /etc/hosts
+          eval "$(supabase status -o env | grep -E '^(ANON_KEY|SERVICE_ROLE_KEY)=')"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=http://host.docker.internal:54321"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "LINK_CODE_PEPPER=$(openssl rand -hex 32)"
+            echo "NEXT_PUBLIC_SITE_URL=http://host.docker.internal:3100"
+            echo "SMTP_URL=smtp://localhost:54325"
+            echo "MAIL_FROM=EduFlow <no-reply@eduflow.test>"
+          } > .env.local
+          npm run build
+          npm run start -- --port 3100 > /tmp/next.log 2>&1 &
+          for i in $(seq 60); do curl -sf http://host.docker.internal:3100/auth/login > /dev/null && exit 0; sleep 2; done
+          cat /tmp/next.log; exit 1
+
+      # Fails when Strix proves a high or critical vulnerability; lower findings are still in the report.
+      - name: Run Strix
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          STRIX_LLM: ${{ inputs.model }}
+          STRIX_TELEMETRY: "0"
+          SCAN_MODE: ${{ inputs.scan_mode }}
+          MAX_BUDGET: ${{ inputs.max_budget }}
+        run: |
+          pipx run --spec strix-agent==1.8.0 strix -n \
+            -t ./ -t http://host.docker.internal:3100 -t http://host.docker.internal:54321 \
+            --instruction-file .github/strix.md \
+            --scan-mode "$SCAN_MODE" --scope-mode full --max-budget "$MAX_BUDGET" --fail-on high
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: strix-report
+          path: strix_runs/
+          retention-days: 14
