@@ -17,6 +17,13 @@ export const setPasswordSchema = z
   })
   .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Passwords do not match." });
 
+export const SIGN_IN_UNAVAILABLE = "We couldn't sign you in right now. Please try again in a few minutes.";
+
+/** Only wrong credentials blame the user; an outage or rate limit must not look like a bad password. */
+export function signInErrorMessage(error: { code?: string }): string {
+  return error.code === "invalid_credentials" ? "Incorrect email or password." : SIGN_IN_UNAVAILABLE;
+}
+
 /** Open-redirect guard: only same-origin paths. Rejects control characters and backslashes
  *  (URL parsers strip/convert them, turning "/\t/evil.com" into "//evil.com"), including encoded forms. */
 export function safeNext(next: unknown): string | null {
