@@ -70,7 +70,7 @@ export async function latestEmailLink(to: string): Promise<string> {
 export function generateCodeFor(admissionNumber: string): string {
   const out = sql(`begin;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"${SEED.users.admin}","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"${SEED.users.admin}","role":"authenticated","aal":"aal2"}', true);
 select public.generate_link_code(id) from public.students where admission_number = '${admissionNumber}';
 commit;`);
   return out.split("\n").pop()!.trim();
