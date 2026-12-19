@@ -723,6 +723,9 @@ isOneToOne: false
               "email": string,"guardian_id": string
             }[]
                            },
+"claim_attempt":
+{ Args: { "p_buckets": string[],"p_max": number[],"p_window_seconds": number }; Returns: number[]
+                           },
 "claim_incident_notifications":
 { Args: { "p_guardians": string[],"p_incident": string }; Returns: string[]
                            },
@@ -811,6 +814,9 @@ isOneToOne: false
                            },
 "retry_announcement_emails":
 { Args: { "p_announcement": string }; Returns: number
+                           },
+"release_attempt":
+{ Args: { "p_ids": number[] }; Returns: undefined
                            },
 "revoke_link_code":
 { Args: { "p_student": string }; Returns: undefined

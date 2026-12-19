@@ -26,3 +26,10 @@ export function hashParent(parentId: string): string {
   if (!pepper) throw new Error("Invalid environment: LINK_CODE_PEPPER");
   return createHash("sha256").update(`parent:${parentId}${pepper}`).digest("hex");
 }
+
+/** Rate-limit key for an email address (sign-in, password reset); raw emails are never stored. */
+export function hashEmail(email: string): string {
+  const pepper = process.env.LINK_CODE_PEPPER;
+  if (!pepper) throw new Error("Invalid environment: LINK_CODE_PEPPER");
+  return createHash("sha256").update(`email:${email.trim().toLowerCase()}${pepper}`).digest("hex");
+}

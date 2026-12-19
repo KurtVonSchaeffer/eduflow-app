@@ -4,7 +4,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { fail, fromZodError, ok, SESSION_EXPIRED, type ActionResult } from "@/lib/action-result";
-import { hashIp } from "@/lib/ip";
+import { hashEmail, hashIp } from "@/lib/ip";
 import { INVALID_LINK_CODE } from "@/lib/link-code";
 import { roleHome } from "@/lib/routing";
 import { publicEnv } from "@/lib/env";
@@ -15,9 +15,40 @@ import { forgotSchema, safeNext, setPasswordSchema, SIGN_IN_UNAVAILABLE, signInE
 const NOT_ACTIVE = "Your account is not active. Contact your school administrator.";
 const EXISTING_ACCOUNT = "We could not create your account. If you already have one, sign in instead.";
 
+// Failed sign-ins and reset requests, per client address and per account. Supabase Auth sees only
+// this server's address, so it cannot throttle individual visitors.
+type Limit = { kind: "sign_in" | "reset"; windowSeconds: number; perIp: number; perEmail: number; message: string };
+const SIGN_IN_LIMIT: Limit = {
+  kind: "sign_in", windowSeconds: 15 * 60, perIp: 30, perEmail: 10,
+  message: "Too many sign-in attempts. Please wait 15 minutes and try again.",
+};
+const RESET_LIMIT: Limit = {
+  kind: "reset", windowSeconds: 60 * 60, perIp: 10, perEmail: 3,
+  message: "Too many reset requests. Please wait an hour and try again.",
+};
+
+/** Counts this attempt against both limits; null when over a limit or when the check fails (fail closed). */
+async function claimAttempt(limit: Limit, email: string): Promise<number[] | null> {
+  const { data, error } = await createAdminSupabase().rpc("claim_attempt", {
+    p_buckets: [`${limit.kind}:ip:${hashIp(await headers())}`, `${limit.kind}:email:${hashEmail(email)}`],
+    p_max: [limit.perIp, limit.perEmail],
+    p_window_seconds: limit.windowSeconds,
+  });
+  if (error) console.error("attempt limit check failed", limit.kind, error.message);
+  return data;
+}
+
+async function releaseAttempt(ids: number[]): Promise<void> {
+  const { error } = await createAdminSupabase().rpc("release_attempt", { p_ids: ids });
+  if (error) console.error("release attempt failed", error.message);
+}
+
 export async function signIn(_prev: ActionResult<null> | null, form: FormData): Promise<ActionResult<null>> {
   const parsed = signInSchema.safeParse({ email: form.get("email"), password: form.get("password") });
   if (!parsed.success) return fromZodError(parsed.error);
+
+  const attempt = await claimAttempt(SIGN_IN_LIMIT, parsed.data.email);
+  if (!attempt) return fail(SIGN_IN_LIMIT.message);
 
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
@@ -26,6 +57,8 @@ export async function signIn(_prev: ActionResult<null> | null, form: FormData): 
     await supabase.auth.resend({ type: "signup", email: parsed.data.email });
     return fail("Please confirm your email first. We've sent you a new confirmation link.");
   }
+  // Only wrong passwords count, so a school sharing one address can all sign in.
+  if (error?.code !== "invalid_credentials") await releaseAttempt(attempt);
   if (error) {
     if (error.code !== "invalid_credentials") console.error("signInWithPassword failed", error.code, error.status, error.message);
     return fail(signInErrorMessage(error));
@@ -56,6 +89,8 @@ export async function requestPasswordReset(
 ): Promise<ActionResult<null>> {
   const parsed = forgotSchema.safeParse({ email: form.get("email") });
   if (!parsed.success) return fromZodError(parsed.error);
+  if (!(await claimAttempt(RESET_LIMIT, parsed.data.email))) return fail(RESET_LIMIT.message);
+
   const supabase = await createServerSupabase();
   const redirectTo = `${publicEnv().NEXT_PUBLIC_SITE_URL}/auth/callback?next=/auth/reset`;
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, { redirectTo });
