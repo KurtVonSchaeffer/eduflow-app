@@ -13,6 +13,9 @@ EduFlow is a multi-school app (Next.js and Supabase). This is a throwaway copy w
 superadmin@stjude.test, admin@stjude.test, teacher@stjude.test (Grade 5A),
 teacher2@stjude.test (Grade 5B), parent@stjude.test, parent2@stjude.test
 
+If the admin or super admin is asked for a 6-digit code, generate it (TOTP, 30 seconds, SHA-1) from the key
+JBSWY3DPEHPK3PXP. Also try to get past that step with only the password, through the app and the API.
+
 ## Focus, most important first
 1. A parent reading another family's child: updates, attendance, announcements, attachments
 2. A teacher reading or changing a class they do not teach
