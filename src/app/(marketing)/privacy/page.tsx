@@ -34,6 +34,7 @@ export default function PrivacyPage() {
         <p>Schools and parents can record learners&apos; emergency contacts and health information, such as allergies, conditions and medication. The school is the responsible party for this information. It is visible only to the school&apos;s administrators, to the staff who work with the learner and to the learner&apos;s parents; Miitekk&apos;s platform administrators cannot view it. Every change is recorded in the audit log with who made it, without copying the health information itself.</p>
         <p>Schools can correct records, withdraw learners who leave, and remove announcements, attached files and emergency contacts. Learner records, updates, attendance and the audit log can&apos;t be deleted in EduFlow itself. How long records are kept, and how they are deleted when a school stops using EduFlow, is set out in each school&apos;s agreement with Miitekk.</p>
         <p>When a parent enters a link code, we record whether it worked, with a one-way hash of their network address, to stop codes being guessed.</p>
+        <p>To stop passwords being guessed, we also record failed sign-ins and password-reset requests for about a day, using one-way hashes of the email and network address.</p>
       </section>
       <section className="space-y-2">
         <h2>Service providers</h2>

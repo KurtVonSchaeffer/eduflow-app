@@ -103,6 +103,7 @@ Items marked **(you)** need your accounts; the rest can be done together in a se
 
 - Watch Vercel and Supabase logs for errors during the first week.
 - Link-code attempts older than 90 days are purged automatically each month by the `purge-link-code-attempts` pg_cron job.
+- Sign-in, code and password-reset attempts older than a day are purged daily by the `purge-auth-attempts` pg_cron job.
 - Demo requests are purged automatically each month by the `purge-demo-requests` pg_cron job (closed > 12 months,
   open > 24 months). After `supabase db push`, confirm it exists: `select jobname from cron.job;`.
 - Changes to the database go through new files in `supabase/migrations/` and `supabase db push` — never edit
