@@ -38,6 +38,12 @@ test("robots.txt keeps crawlers out of the portals and every sitemap page loads"
   for (const path of paths) expect((await page.request.get(path)).status(), path).toBe(200);
 });
 
+test("health check reports ok while Supabase is up", async ({ page }) => {
+  const res = await page.request.get("/health");
+  expect(res.status()).toBe(200);
+  expect(await res.json()).toEqual({ status: "ok" });
+});
+
 test("legal pages are marked as drafts", async ({ page }) => {
   for (const path of ["/privacy", "/terms"]) {
     await page.goto(path);
