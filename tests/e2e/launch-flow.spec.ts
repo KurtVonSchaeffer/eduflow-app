@@ -63,7 +63,7 @@ test("launch flow: invite → class → link code → parent → incident → ap
   await parent.locator('input[name="password"]').fill("LaunchParent123!");
   await parent.locator('input[name="code"]').fill(code);
   await parent.getByRole("button", { name: /create account/i }).click();
-  await expect(parent.getByText(/check your email/i)).toBeVisible();
+  await expect(parent.getByRole("heading", { name: /check your email/i })).toBeVisible();
   await followEmailLink(parent, parentEmail);
   await expect(parent).toHaveURL(/\/parent\/dashboard/);
   await expect(parent.getByText(childName).first()).toBeVisible();
