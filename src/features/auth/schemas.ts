@@ -29,6 +29,14 @@ export const twoFactorSchema = z.object({
   code: z.preprocess((v) => (typeof v === "string" ? v.replace(/\s/g, "") : v), z.string().regex(/^\d{6}$/, "Enter the 6 digits from your app.")),
 });
 
+export const CAPTCHA_FAILED = "Please complete the security check and try again.";
+
+/** The Turnstile token from a submitted form; undefined while CAPTCHA is switched off. */
+export function captchaTokenFrom(form: FormData): string | undefined {
+  const token = form.get("cf-turnstile-response");
+  return typeof token === "string" && token ? token : undefined;
+}
+
 /** Open-redirect guard: only same-origin paths. Rejects control characters and backslashes
  *  (URL parsers strip/convert them, turning "/\t/evil.com" into "//evil.com"), including encoded forms. */
 export function safeNext(next: unknown): string | null {

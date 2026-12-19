@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { AuthShell, TextLink } from "@/components/auth/auth-shell";
+import { Captcha } from "@/components/auth/captcha";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/field";
 import { signUpParent } from "@/features/auth/actions";
@@ -50,6 +51,7 @@ export default function SignupPage() {
         <Field label="Learner link code" hint="Your school office gives each family a one-time code." error={fieldErrors?.code?.[0]}>
           <Input name="code" required autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} enterKeyHint="done" placeholder="ABC-123-456" className="font-mono tracking-widest" />
         </Field>
+        <Captcha resetKey={state} />
         <FormError message={error} />
         <Button type="submit" fullWidth size="lg" loading={loading}>
           Create account

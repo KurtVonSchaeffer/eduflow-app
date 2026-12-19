@@ -12,7 +12,17 @@ import { publicEnv } from "@/lib/env";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { claimAttempt, releaseAttempt, RESET_LIMIT, SIGN_IN_LIMIT } from "./attempt-limits";
-import { forgotSchema, safeNext, setPasswordSchema, SIGN_IN_UNAVAILABLE, signInErrorMessage, signInSchema, signUpParentSchema } from "./schemas";
+import {
+  CAPTCHA_FAILED,
+  captchaTokenFrom,
+  forgotSchema,
+  safeNext,
+  setPasswordSchema,
+  SIGN_IN_UNAVAILABLE,
+  signInErrorMessage,
+  signInSchema,
+  signUpParentSchema,
+} from "./schemas";
 
 const NOT_ACTIVE = "Your account is not active. Contact your school administrator.";
 const EXISTING_ACCOUNT = "We could not create your account. If you already have one, sign in instead.";
@@ -30,7 +40,14 @@ export async function signIn(_prev: ActionResult<null> | null, form: FormData): 
   if (!attempt) return fail(SIGN_IN_LIMIT.message);
 
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { data, error } = await supabase.auth.signInWithPassword({
+    ...parsed.data,
+    options: { captchaToken: captchaTokenFrom(form) },
+  });
+  if (error?.code === "captcha_failed") {
+    await releaseAttempt(attempt); // otherwise bots failing the check could lock people out
+    return fail(CAPTCHA_FAILED);
+  }
   if (error?.code === "email_not_confirmed") {
     // Parents who missed the confirmation email get a fresh one instead of a dead end.
     await supabase.auth.resend({ type: "signup", email: parsed.data.email });
@@ -68,11 +85,19 @@ export async function requestPasswordReset(
 ): Promise<ActionResult<null>> {
   const parsed = forgotSchema.safeParse({ email: form.get("email") });
   if (!parsed.success) return fromZodError(parsed.error);
-  if (!(await claimAttempt(RESET_LIMIT, parsed.data.email))) return fail(RESET_LIMIT.message);
+  const attempt = await claimAttempt(RESET_LIMIT, parsed.data.email);
+  if (!attempt) return fail(RESET_LIMIT.message);
 
   const supabase = await createServerSupabase();
   const redirectTo = `${publicEnv().NEXT_PUBLIC_SITE_URL}/auth/callback?next=/auth/reset`;
-  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, { redirectTo });
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo,
+    captchaToken: captchaTokenFrom(form),
+  });
+  if (error?.code === "captcha_failed") {
+    await releaseAttempt(attempt);
+    return fail(CAPTCHA_FAILED);
+  }
   if (error) console.error("resetPasswordForEmail failed", error.message);
   return ok(null); // never reveal whether the account exists
 }
@@ -141,8 +166,10 @@ export async function signUpParent(
     options: {
       emailRedirectTo: `${publicEnv().NEXT_PUBLIC_SITE_URL}/auth/callback?next=/parent/dashboard`,
       data: { full_name: fullName },
+      captchaToken: captchaTokenFrom(form),
     },
   });
+  if (error?.code === "captcha_failed") return fail(CAPTCHA_FAILED);
   // An existing email comes back as an error or as a user with no identities; never touch that account.
   if (error || !data.user || (data.user.identities?.length ?? 0) === 0) return fail(EXISTING_ACCOUNT);
   const userId = data.user.id;

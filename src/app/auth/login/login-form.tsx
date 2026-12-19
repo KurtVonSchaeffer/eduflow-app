@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { AuthShell, TextLink } from "@/components/auth/auth-shell";
+import { Captcha } from "@/components/auth/captcha";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/field";
 import { signIn } from "@/features/auth/actions";
@@ -29,6 +30,7 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
         <div className="-mt-1 flex justify-end">
           <TextLink href="/auth/forgot">Forgot password?</TextLink>
         </div>
+        <Captcha resetKey={state} />
         <FormError message={error} />
         <Button type="submit" fullWidth size="lg" loading={pending}>
           Sign in
