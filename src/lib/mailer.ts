@@ -13,7 +13,9 @@ let cached: { url: string; transport: Transport } | null = null;
 const loadNodemailer: LoadTransport = async (smtpUrl) => {
   if (cached?.url === smtpUrl) return cached.transport;
   const nodemailer = await import("nodemailer");
-  const transport = nodemailer.createTransport(smtpUrl);
+  // Nodemailer waits minutes by default; one stuck connection would hold up every other email.
+  const timeouts = "connectionTimeout=15000&greetingTimeout=15000&socketTimeout=15000";
+  const transport = nodemailer.createTransport(`${smtpUrl}${smtpUrl.includes("?") ? "&" : "?"}${timeouts}`);
   cached = { url: smtpUrl, transport };
   return transport;
 };

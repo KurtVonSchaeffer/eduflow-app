@@ -1,39 +1,59 @@
 import "server-only";
-import { mailEnv, publicEnv } from "@/lib/env";
+import { publicEnv } from "@/lib/env";
 import { sendMail } from "@/lib/mailer";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { announcementEmail } from "./email-template";
-import { selectAnnouncementRecipients } from "./recipients";
+
+/** Emails per second. Resend allows 10 requests a second; this leaves room for other emails. */
+export const SEND_BATCH = 5;
+const BATCH_INTERVAL_MS = 1000;
+/** Stop claiming well before the page's 300-second maxDuration; the admin can send the rest. */
+export const SEND_BUDGET_MS = 240_000;
 
 /**
- * Emails the parents an announcement is meant for (title and a sign-in link only).
- * Runs after the announcement has been saved (via after()). Never throws: saving an
- * announcement never depends on email delivery. Only called when an announcement is
- * created with "Also email parents" ticked, so nobody is emailed again on edit.
+ * Emails the parents queued for an announcement (title and a sign-in link only), a batch a
+ * second, recording each outcome. Runs via after(). Never throws.
  */
 export async function sendAnnouncementEmails(announcementId: string): Promise<void> {
-  if (!mailEnv()) {
-    console.warn("SMTP_URL/MAIL_FROM not set; announcement emails skipped for", announcementId);
-    return;
-  }
   try {
     const supabase = createAdminSupabase();
-    const { data: candidates, error } = await supabase.rpc("announcement_email_candidates", { p_announcement: announcementId });
+    const { data: announcement, error } = await supabase.from("announcements").select("title, schools(name)").eq("id", announcementId).single();
     if (error) throw error;
-    const rows = candidates ?? [];
-    const recipients = selectAnnouncementRecipients(rows);
-    if (recipients.length === 0) return;
-
     const site = publicEnv().NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "");
     const content = announcementEmail({
-      title: rows[0].title,
-      schoolName: rows[0].school_name,
+      title: announcement.title,
+      schoolName: announcement.schools?.name ?? "Your school",
       readUrl: `${site}/parent/announcements`,
       settingsUrl: `${site}/parent/settings`,
     });
-    const results = await Promise.all(recipients.map((r) => sendMail({ to: r.email, ...content })));
-    const failed = results.filter((r) => !r.ok).length;
-    if (failed > 0) console.error(`announcement ${announcementId}: ${failed} of ${results.length} emails failed`);
+
+    const deadline = Date.now() + SEND_BUDGET_MS;
+    while (Date.now() < deadline) {
+      const nextBatchAt = Date.now() + BATCH_INTERVAL_MS;
+      const { data: batch, error: claimError } = await supabase.rpc("claim_announcement_emails", {
+        p_announcement: announcementId,
+        p_limit: SEND_BATCH,
+      });
+      if (claimError) throw claimError;
+      if (!batch?.length) return;
+
+      await Promise.all(
+        batch.map(async ({ guardian_id, email }) => {
+          const result = await sendMail({ to: email, ...content });
+          const outcome = result.ok
+            ? { status: "sent" as const, sent_at: new Date().toISOString() }
+            : { status: "failed" as const, error: "skipped" in result ? "SMTP is not configured" : result.error.slice(0, 500) };
+          const { error: updateError } = await supabase
+            .from("announcement_emails")
+            .update(outcome)
+            .eq("announcement_id", announcementId)
+            .eq("guardian_id", guardian_id);
+          if (updateError) console.error("could not record email outcome", updateError.message);
+        }),
+      );
+      await new Promise((resolve) => setTimeout(resolve, Math.max(0, nextBatchAt - Date.now())));
+    }
+    console.error("announcement emails ran out of time for", announcementId);
   } catch (err) {
     console.error("announcement emails failed for", announcementId, err instanceof Error ? err.message : err);
   }

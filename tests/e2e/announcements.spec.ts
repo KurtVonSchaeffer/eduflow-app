@@ -76,6 +76,19 @@ test("admin posts a Grade 5 announcement: Grade 5 parent and teacher see it, ano
   expect(body).toContain("Sign in to read it");
   expect(body).not.toContain("The gala is on Friday");
   expect(await emailsTo(SEED.emails.parent2)).toHaveLength(0);
+
+  // The admin sees how the emails went, and can send any that failed.
+  const emails = () => admin.getByTestId("announcement").filter({ hasText: TITLE }).getByTestId("announcement-emails");
+  await expect.poll(() => sql(`select count(*) from public.announcement_emails where status = 'sent';`)).toBe("1");
+  await admin.reload();
+  await expect(emails()).toHaveText("Emailed 1 parent");
+  sql(`update public.announcement_emails set status = 'failed';`);
+  await admin.reload();
+  await expect(emails()).toHaveText("Emailed 0 of 1 parent");
+  await admin.waitForLoadState("networkidle");
+  await admin.getByRole("button", { name: `Email the other 1 about "${TITLE}"` }).click();
+  await expect(admin.getByText("Parents are being emailed.", { exact: true })).toBeVisible();
+  await expect.poll(async () => (await emailsTo(SEED.emails.parent)).length, { timeout: 20_000 }).toBe(2);
 });
 
 test("admin pins, edits and deletes an announcement", async ({ browser }) => {
