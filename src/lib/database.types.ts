@@ -646,9 +646,6 @@ isOneToOne: false
 "admin_of_incident":
 { Args: { "p_incident": string }; Returns: boolean
                            },
-"attempts_exceeded":
-{ Args: { "p_bucket": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
-                           },
 "announcement_email_candidates":
 { Args: { "p_announcement": string }; Returns: {
               "email": string,"email_alerts": boolean,"email_confirmed": boolean,"guardian_id": string,"profile_status": Database["public"]['Enums']["profile_status"],"school_alerts": boolean,"school_name": string,"title": string
@@ -682,6 +679,9 @@ isOneToOne: false
                            },
 "auth_school":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"claim_attempt":
+{ Args: { "p_buckets": string[],"p_max": number[],"p_window_seconds": number }; Returns: number[]
                            },
 "claim_incident_notifications":
 { Args: { "p_guardians": string[],"p_incident": string }; Returns: string[]
@@ -763,11 +763,11 @@ isOneToOne: false
               "id": string,"recipient_id": string
             }[]
                            },
-"record_attempts":
-{ Args: { "p_buckets": string[] }; Returns: undefined
-                           },
 "redeem_link_code":
 { Args: { "p_code": string,"p_ip_hash": string,"p_parent": string }; Returns: string
+                           },
+"release_attempt":
+{ Args: { "p_ids": number[] }; Returns: undefined
                            },
 "revoke_link_code":
 { Args: { "p_student": string }; Returns: undefined

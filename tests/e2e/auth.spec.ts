@@ -80,9 +80,11 @@ test("pages cannot be framed by other sites", async ({ page }) => {
 
 test("ten failed sign-ins lock that email for 15 minutes, even with the right password", async ({ page }) => {
   for (let i = 0; i < 10; i++) {
+    await page.goto("/auth/login"); // clears the previous attempt's message
     await login(page, SEED.emails.parent2, `wrong-password-${i}`);
     await expect(page.getByText("Incorrect email or password.")).toBeVisible();
   }
+  await page.goto("/auth/login");
   await login(page, SEED.emails.parent2);
   await expect(page.getByText(/too many sign-in attempts/i)).toBeVisible();
   await expect(page).toHaveURL(/\/auth\/login/);

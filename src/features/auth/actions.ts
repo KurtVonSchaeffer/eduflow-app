@@ -27,36 +27,28 @@ const RESET_LIMIT: Limit = {
   message: "Too many reset requests. Please wait an hour and try again.",
 };
 
-async function attemptBuckets(limit: Limit, email: string): Promise<[string, string]> {
-  return [`${limit.kind}:ip:${hashIp(await headers())}`, `${limit.kind}:email:${hashEmail(email)}`];
+/** Counts this attempt against both limits; null when over a limit or when the check fails (fail closed). */
+async function claimAttempt(limit: Limit, email: string): Promise<number[] | null> {
+  const { data, error } = await createAdminSupabase().rpc("claim_attempt", {
+    p_buckets: [`${limit.kind}:ip:${hashIp(await headers())}`, `${limit.kind}:email:${hashEmail(email)}`],
+    p_max: [limit.perIp, limit.perEmail],
+    p_window_seconds: limit.windowSeconds,
+  });
+  if (error) console.error("attempt limit check failed", limit.kind, error.message);
+  return data;
 }
 
-/** True when either bucket is over its limit; also true (fail closed) when the check itself fails. */
-async function overLimit(limit: Limit, [ipBucket, emailBucket]: [string, string]): Promise<boolean> {
-  const admin = createAdminSupabase();
-  const checks = await Promise.all([
-    admin.rpc("attempts_exceeded", { p_bucket: ipBucket, p_max: limit.perIp, p_window_seconds: limit.windowSeconds }),
-    admin.rpc("attempts_exceeded", { p_bucket: emailBucket, p_max: limit.perEmail, p_window_seconds: limit.windowSeconds }),
-  ]);
-  const failed = checks.find((c) => c.error);
-  if (failed) {
-    console.error("attempt limit check failed", limit.kind, failed.error?.message);
-    return true;
-  }
-  return checks.some((c) => c.data === true);
-}
-
-async function recordAttempt(buckets: [string, string]): Promise<void> {
-  const { error } = await createAdminSupabase().rpc("record_attempts", { p_buckets: buckets });
-  if (error) console.error("record attempt failed", error.message);
+async function releaseAttempt(ids: number[]): Promise<void> {
+  const { error } = await createAdminSupabase().rpc("release_attempt", { p_ids: ids });
+  if (error) console.error("release attempt failed", error.message);
 }
 
 export async function signIn(_prev: ActionResult<null> | null, form: FormData): Promise<ActionResult<null>> {
   const parsed = signInSchema.safeParse({ email: form.get("email"), password: form.get("password") });
   if (!parsed.success) return fromZodError(parsed.error);
 
-  const buckets = await attemptBuckets(SIGN_IN_LIMIT, parsed.data.email);
-  if (await overLimit(SIGN_IN_LIMIT, buckets)) return fail(SIGN_IN_LIMIT.message);
+  const attempt = await claimAttempt(SIGN_IN_LIMIT, parsed.data.email);
+  if (!attempt) return fail(SIGN_IN_LIMIT.message);
 
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
@@ -65,10 +57,9 @@ export async function signIn(_prev: ActionResult<null> | null, form: FormData): 
     await supabase.auth.resend({ type: "signup", email: parsed.data.email });
     return fail("Please confirm your email first. We've sent you a new confirmation link.");
   }
-  if (error || !data.user) {
-    if (error?.code === "invalid_credentials") await recordAttempt(buckets);
-    return fail("Incorrect email or password.");
-  }
+  // Only wrong passwords count, so a school sharing one address can all sign in.
+  if (error?.code !== "invalid_credentials") await releaseAttempt(attempt);
+  if (error || !data.user) return fail("Incorrect email or password.");
 
   const { data: profile } = await supabase.from("profiles").select("role, status").eq("id", data.user.id).maybeSingle();
   if (!profile || profile.status !== "active") {
@@ -90,9 +81,7 @@ export async function requestPasswordReset(
 ): Promise<ActionResult<null>> {
   const parsed = forgotSchema.safeParse({ email: form.get("email") });
   if (!parsed.success) return fromZodError(parsed.error);
-  const buckets = await attemptBuckets(RESET_LIMIT, parsed.data.email);
-  if (await overLimit(RESET_LIMIT, buckets)) return fail(RESET_LIMIT.message);
-  await recordAttempt(buckets);
+  if (!(await claimAttempt(RESET_LIMIT, parsed.data.email))) return fail(RESET_LIMIT.message);
 
   const supabase = await createServerSupabase();
   const redirectTo = `${publicEnv().NEXT_PUBLIC_SITE_URL}/auth/callback?next=/auth/reset`;
