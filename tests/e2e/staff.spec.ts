@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
-import { SEED } from "./seed-ids";
-import { countRows, followEmailLink, login, resetDb, sql } from "./helpers";
+import { SEED, SEED_TOTP_SECRET } from "./seed-ids";
+import { countRows, enterTwoFactorCode, followEmailLink, login, resetDb, sql } from "./helpers";
+import { totp } from "./totp";
 
 test.beforeAll(() => resetDb());
 
@@ -97,4 +98,66 @@ test("super-admin creates school and invites its admin", async ({ page }) => {
   expect(sql(`select p.role || ':' || s.slug from public.profiles p join public.schools s on s.id = p.school_id where p.email = '${email}';`)).toBe(
     "admin:hillcrest-primary",
   );
+});
+
+async function passwordOnly(page: Page, email: string) {
+  await page.goto("/auth/login");
+  await page.waitForLoadState("networkidle");
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="password"]').fill("Password123!");
+  await page.getByRole("button", { name: /sign in/i }).click();
+  await expect(page).toHaveURL(/\/auth\/two-factor/);
+  await page.waitForLoadState("networkidle");
+}
+
+test("an admin's password alone opens nothing", async ({ page }) => {
+  await passwordOnly(page, SEED.emails.admin);
+  await page.goto("/admin/students");
+  await expect(page).toHaveURL(/\/auth\/two-factor\?next=%2Fadmin%2Fstudents/);
+  expect((await page.request.get("/admin/students/import/template", { maxRedirects: 0 })).status()).toBe(307);
+
+  await page.waitForLoadState("networkidle");
+  await page.locator('input[name="code"]').fill(totp("AAAAAAAAAAAAAAAA"));
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText(/that code is not right/i)).toBeVisible();
+
+  await enterTwoFactorCode(page);
+  await expect(page).toHaveURL(/\/admin\/students/);
+});
+
+test("an admin with two-factor can reset a forgotten password after entering a code", async ({ page }) => {
+  await page.goto("/auth/forgot");
+  await page.locator('input[name="email"]').fill(SEED.emails.admin);
+  await page.getByRole("button", { name: /send/i }).click();
+  await expect(page.getByText(/if an account exists/i)).toBeVisible();
+  await followEmailLink(page, SEED.emails.admin);
+  await expect(page).toHaveURL(/\/auth\/two-factor/);
+  await page.waitForLoadState("networkidle");
+  await page.locator('input[name="code"]').fill(totp(SEED_TOTP_SECRET));
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page).toHaveURL(/\/auth\/reset/);
+  await page.locator('input[name="password"]').fill("Password123!New");
+  await page.locator('input[name="confirm"]').fill("Password123!New");
+  await page.getByRole("button", { name: /set password/i }).click();
+  await expect(page).toHaveURL(/\/admin\/dashboard/);
+  sql(`update auth.users set encrypted_password = extensions.crypt('Password123!', extensions.gen_salt('bf')) where email = '${SEED.emails.admin}';`);
+});
+
+test("after a lost phone, a reset lets the admin set up a new authenticator", async ({ page, browser }) => {
+  await login(page, SEED.emails.superAdmin);
+  await page.goto(`/super-admin/schools/${SEED.school}`);
+  await page.waitForLoadState("networkidle");
+  page.on("dialog", (dialog) => dialog.accept());
+  await staffRow(page, SEED.emails.admin).getByRole("button", { name: "Reset two-factor" }).click();
+  await expect(page.getByText(/will set up two-factor sign-in again/i)).toBeVisible();
+  expect(sql("select count(*) from public.audit_log where action = 'profile.two_factor_reset';")).toBe("1");
+
+  const admin = await browser.newPage();
+  await passwordOnly(admin, SEED.emails.admin);
+  await admin.getByRole("button", { name: /set up two-factor/i }).click();
+  await expect(admin.getByAltText(/qr code/i)).toBeVisible();
+  const key = (await admin.getByTestId("two-factor-key").textContent())!;
+  await enterTwoFactorCode(admin, key);
+  await expect(admin).toHaveURL(/\/admin\/dashboard/);
+  await admin.close();
 });

@@ -92,6 +92,9 @@ Items marked **(you)** need your accounts; the rest can be done together in a se
       and information officer are, how long records are kept, how parents request access or correction, and
       publish a privacy notice. Supabase and Vercel act as operators; sign their data processing agreements.
 - [ ] Decide who at the school holds the administrator accounts, and use strong unique passwords.
+- [ ] Administrators must sign in with an authenticator app. In Supabase, confirm **Authentication > Multi-Factor** allows
+      TOTP. Give each school at least two administrators, so one can reset the other's two-factor sign-in (Staff page) after
+      a lost phone. The super admin's own can only be removed in the Supabase dashboard (the user's page).
 - [ ] Keep `SUPABASE_SERVICE_ROLE_KEY` and both peppers out of email, chat and documents.
 - [ ] Have a legal adviser review `/privacy` and `/terms`, then remove the "Draft" notice from `src/components/marketing/LegalPage.tsx`.
 - [ ] Submit a test demo request on the live site and confirm the email arrives and it appears under **Demo requests**.

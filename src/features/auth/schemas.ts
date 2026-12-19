@@ -24,6 +24,11 @@ export function signInErrorMessage(error: { code?: string }): string {
   return error.code === "invalid_credentials" ? "Incorrect email or password." : SIGN_IN_UNAVAILABLE;
 }
 
+/** The six digits from an authenticator app, which often shows them as "123 456". */
+export const twoFactorSchema = z.object({
+  code: z.preprocess((v) => (typeof v === "string" ? v.replace(/\s/g, "") : v), z.string().regex(/^\d{6}$/, "Enter the 6 digits from your app.")),
+});
+
 /** Open-redirect guard: only same-origin paths. Rejects control characters and backslashes
  *  (URL parsers strip/convert them, turning "/\t/evil.com" into "//evil.com"), including encoded forms. */
 export function safeNext(next: unknown): string | null {

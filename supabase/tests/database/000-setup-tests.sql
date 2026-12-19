@@ -37,11 +37,13 @@ begin
   return v_id;
 end $$;
 
-create or replace function tests.authenticate_as(p_user_id uuid)
+-- Signed in with a second factor (aal2) unless told otherwise; admins have no rights at aal1.
+drop function if exists tests.authenticate_as(uuid);
+create or replace function tests.authenticate_as(p_user_id uuid, p_aal text default 'aal2')
 returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claims',
-    json_build_object('sub', p_user_id, 'role', 'authenticated')::text, true);
+    json_build_object('sub', p_user_id, 'role', 'authenticated', 'aal', p_aal)::text, true);
   set local role authenticated;
 end $$;
 

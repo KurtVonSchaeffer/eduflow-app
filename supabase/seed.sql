@@ -43,6 +43,13 @@ from auth.users u
 join seed_users s on s.email = u.email
 on conflict do nothing;
 
+-- Administrators sign in with a second factor. Add this key to an authenticator app: JBSWY3DPEHPK3PXP
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+select gen_random_uuid(), u.id, '', 'totp', 'verified', now(), now(), 'JBSWY3DPEHPK3PXP'
+from auth.users u
+join seed_users s on s.email = u.email
+where s.role in ('admin', 'super_admin');
+
 insert into public.schools (id, name, slug, link_code_prefix)
 values ('00000000-0000-4000-8000-000000000010', 'Saint Jude''s Academy', 'saint-judes', 'SJA');
 

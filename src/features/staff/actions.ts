@@ -109,6 +109,40 @@ export async function cancelInvite(profileId: string): Promise<ActionResult<null
   return ok(null);
 }
 
+/** For an administrator who lost their phone: removes their authenticator, so their next sign-in sets up a new one. */
+export async function resetTwoFactor(profileId: string): Promise<ActionResult<null>> {
+  const caller = await requireActionRole("admin", "super_admin");
+  if (isActionFailure(caller)) return caller;
+  if (profileId === caller.id) return fail("Ask another administrator to reset your two-factor sign-in.");
+
+  const admin = createAdminSupabase();
+  const { data: target } = await admin.from("profiles").select("*").eq("id", profileId).maybeSingle();
+  const sameSchool = caller.role === "super_admin" || target?.school_id === caller.school_id;
+  if (!target || target.role !== "admin" || !sameSchool) return fail(NO_PERMISSION);
+
+  const { data, error } = await admin.auth.admin.mfa.listFactors({ userId: target.id });
+  if (error) {
+    console.error("list two-factor factors failed", error);
+    return fail(GENERIC);
+  }
+  // Recorded first: no audit entry, no reset.
+  const { error: auditError } = await admin.from("audit_log").insert({
+    school_id: target.school_id, actor_id: caller.id, action: "profile.two_factor_reset", entity: "profile", entity_id: target.id,
+  });
+  if (auditError) {
+    console.error("two-factor reset audit failed", auditError);
+    return fail(GENERIC);
+  }
+  for (const factor of data.factors) {
+    const { error: deleteError } = await admin.auth.admin.mfa.deleteFactor({ userId: target.id, id: factor.id });
+    if (deleteError) {
+      console.error("two-factor reset failed", deleteError);
+      return fail(GENERIC);
+    }
+  }
+  return ok(null);
+}
+
 export async function setStaffStatus(profileId: string, status: "active" | "deactivated"): Promise<ActionResult<null>> {
   const caller = await requireActionRole("admin");
   if (isActionFailure(caller)) return caller;
