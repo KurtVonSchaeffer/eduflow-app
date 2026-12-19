@@ -67,8 +67,10 @@ test("withdraw keeps history", async ({ page, browser }) => {
   const parent = await browser.newPage();
   await login(parent, SEED.emails.parent2);
   await expect(parent).toHaveURL(/\/parent\/dashboard/);
+  // The admin keeps the record; the parent loses access to a withdrawn learner.
   await parent.goto("/parent/add-child");
-  await expect(parent.getByText(name)).toBeVisible();
+  await expect(parent.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(parent.getByText(name)).toHaveCount(0);
   await parent.close();
 });
 

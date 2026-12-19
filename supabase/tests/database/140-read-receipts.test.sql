@@ -105,7 +105,7 @@ select is(
   '2026-10-01 08:00+02'::timestamptz, 'the first read time is kept');
 
 select tests.authenticate_as(:'parent_gone');
-select is(public.mark_incidents_read(array[:'inc_gone', :'inc_a']::uuid[]), 1, 'a parent of a withdrawn learner records the updates they can still see, and no others');
+select is(public.mark_incidents_read(array[:'inc_gone', :'inc_a']::uuid[]), 0, 'a parent of a withdrawn learner records no reads');
 select tests.clear_authentication();
 
 select tests.authenticate_as(:'teacher_4');
@@ -121,7 +121,7 @@ select tests.clear_authentication();
 -- Admin summary
 -- ---------------------------------------------------------------------------
 select tests.authenticate_as(:'admin_a');
-select is((select count(*)::int from incident_reads), 3, 'admin reads all reads for their school''s incidents');
+select is((select count(*)::int from incident_reads), 2, 'admin reads all reads for their school''s incidents');
 select results_eq(
   format($$select parent_id, full_name, read_at from public.incident_read_summary(%L)$$, :'inc_a'),
   format($$values (%L::uuid, 'Amahle Parent'::text, '2026-10-01 08:00+02'::timestamptz), (%L::uuid, 'Bheki Parent'::text, null::timestamptz)$$,
