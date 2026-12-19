@@ -4,6 +4,7 @@
  * Usage: npm run screenshots
  */
 import { chromium, type Page } from "@playwright/test";
+import { enterTwoFactorCode } from "../tests/e2e/helpers";
 import { SEED, SEED_PASSWORD } from "../tests/e2e/seed-ids";
 
 const BASE = process.env.SCREENSHOT_BASE_URL ?? "http://localhost:3100";
@@ -23,6 +24,7 @@ async function signIn(page: Page, email: string) {
   await page.locator('input[name="password"]').fill(SEED_PASSWORD);
   await page.getByRole("button", { name: /sign in/i }).click();
   await page.waitForURL((u) => !u.pathname.startsWith("/auth/login"), { timeout: 30_000 });
+  if (email === SEED.emails.admin) await enterTwoFactorCode(page);
 }
 
 async function main() {

@@ -5,6 +5,8 @@
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
 export const SEED_PASSWORD = "Password123!";
+/** Authenticator key of the seeded admin and super admin. */
+export const SEED_TOTP_SECRET = "JBSWY3DPEHPK3PXP";
 
 export const SEED = {
   school: id(10),

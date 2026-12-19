@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { DataTable } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
-import { cancelInvite, resendInvite, setStaffStatus } from "@/features/staff/actions";
+import { cancelInvite, resendInvite, resetTwoFactor, setStaffStatus } from "@/features/staff/actions";
 import type { ActionResult } from "@/lib/action-result";
 import type { Profile } from "@/lib/roles";
 
@@ -46,6 +46,19 @@ export function StaffTable({
               Cancel invite
             </Button>
           </>
+        )}
+        {p.role === "admin" && p.id !== currentUserId && p.status === "active" && (
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={pending}
+            onClick={() => {
+              if (!window.confirm(`Reset two-factor sign-in for ${p.full_name}? Only do this if you know they lost their phone.`)) return;
+              run(() => resetTwoFactor(p.id), `${p.full_name} will set up two-factor sign-in again next time they sign in.`);
+            }}
+          >
+            Reset two-factor
+          </Button>
         )}
         {canChangeStatus && p.id !== currentUserId && p.status === "active" && (
           <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => setStaffStatus(p.id, "deactivated"))}>
