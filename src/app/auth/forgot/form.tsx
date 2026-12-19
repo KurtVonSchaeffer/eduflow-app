@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { AuthShell, TextLink } from "@/components/auth/auth-shell";
+import { Captcha } from "@/components/auth/captcha";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/field";
 import { requestPasswordReset } from "@/features/auth/actions";
@@ -25,6 +26,7 @@ export function ForgotForm() {
           <Field label="Email">
             <Input name="email" type="email" required autoComplete="email" placeholder="you@example.com" />
           </Field>
+          <Captcha resetKey={state} />
           <FormError message={state && !state.ok ? (state.fieldErrors?.email?.[0] ?? state.error) : undefined} />
           <Button type="submit" fullWidth size="lg" loading={pending}>
             Send reset link

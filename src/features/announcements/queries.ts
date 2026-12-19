@@ -3,6 +3,7 @@ import { sortAttachments, type Attachment, type AttachmentRow } from "@/features
 import { isUuid } from "@/lib/ids";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { gradesInUse } from "./audience";
+import type { EmailSummary } from "./email-summary";
 import type { Audience } from "./schemas";
 
 export type Announcement = {
@@ -75,6 +76,15 @@ export async function getAnnouncement(id: string): Promise<Announcement | null> 
   const { data, error } = await supabase.from("announcements").select(COLUMNS).eq("id", id).maybeSingle();
   if (error) throw error;
   return data ? toAnnouncement(data) : null;
+}
+
+/** Email progress by announcement id; announcements that were not emailed are left out (admins only). */
+export async function getAnnouncementEmailSummaries(ids: readonly string[]): Promise<Map<string, EmailSummary>> {
+  if (ids.length === 0) return new Map();
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.rpc("announcement_email_summary", { p_announcements: [...ids] });
+  if (error) throw error;
+  return new Map((data ?? []).map((r) => [r.announcement_id, { total: r.total, sent: r.sent, sending: r.sending }]));
 }
 
 export type AudienceOptions = { grades: number[]; classes: { id: string; name: string }[] };

@@ -26,11 +26,18 @@ function matchesSegment(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
-export function decideRoute(pathname: string, role: Role | null): RouteDecision {
+export const TWO_FACTOR_PATH = "/auth/two-factor";
+
+export function twoFactorUrl(next: string): string {
+  return `${TWO_FACTOR_PATH}?next=${encodeURIComponent(next)}`;
+}
+
+export function decideRoute(pathname: string, role: Role | null, twoFactorPending = false): RouteDecision {
   const portal = PORTAL_PREFIXES.find((p) => matchesSegment(pathname, p.prefix));
   if (portal) {
     if (role === null) return { action: "redirect", to: `/auth/login?next=${encodeURIComponent(pathname)}` };
     if (role !== portal.role) return { action: "redirect", to: roleHome(role) };
+    if (twoFactorPending) return { action: "redirect", to: twoFactorUrl(pathname) };
     return { action: "next" };
   }
   if (role !== null && AUTH_PAGES.some((p) => matchesSegment(pathname, p))) {

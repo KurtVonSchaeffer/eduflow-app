@@ -40,4 +40,11 @@ describe("decideRoute", () => {
     expect(decideRoute("/auth/login", null)).toEqual({ action: "next" });
     expect(decideRoute("/", "admin")).toEqual({ action: "next" });
   });
+  it("sends administrators who still owe a code to the two-factor page", () => {
+    const twoFactor = { action: "redirect", to: "/auth/two-factor?next=%2Fadmin%2Fstudents" };
+    expect(decideRoute("/admin/students", "admin", true)).toEqual(twoFactor);
+    expect(decideRoute("/admin/students", "admin", false)).toEqual({ action: "next" });
+    expect(decideRoute("/auth/two-factor", "admin", true)).toEqual({ action: "next" });
+    expect(decideRoute("/", "admin", true)).toEqual({ action: "next" });
+  });
 });

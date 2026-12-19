@@ -45,7 +45,9 @@ export function AnnouncementForm({
       toast({ title: "Announcement saved." });
       router.push("/admin/announcements");
     } else {
-      toast({ title: state.data.emailed ? "Announcement posted. Parents are being emailed." : "Announcement posted." });
+      const { emails } = state.data;
+      if (emails === "failed") toast({ title: "Announcement posted, but parents could not be emailed.", tone: "danger" });
+      else toast({ title: emails === "sending" ? "Announcement posted. Parents are being emailed." : "Announcement posted." });
       formRef.current?.reset();
     }
   }, [state, announcement, router]);

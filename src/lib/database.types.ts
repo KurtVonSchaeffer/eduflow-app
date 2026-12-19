@@ -23,7 +23,32 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "announcement_reads": {
+            "announcement_emails": {
+                  Row: {
+                    "announcement_id": string,"claimed_at": string | null,"error": string | null,"guardian_id": string,"queued_at": string,"sent_at": string | null,"status": Database["public"]['Enums']["notification_status"]
+                  }
+                  Insert: {
+                    "announcement_id": string,"claimed_at"?: string | null,"error"?: string | null,"guardian_id": string,"queued_at"?: string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"]
+                  }
+                  Update: {
+                    "announcement_id"?: string,"claimed_at"?: string | null,"error"?: string | null,"guardian_id"?: string,"queued_at"?: string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "announcement_emails_announcement_id_fkey"
+      columns: ["announcement_id"]
+isOneToOne: false
+      referencedRelation: "announcements"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "announcement_emails_guardian_id_fkey"
+      columns: ["guardian_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"announcement_reads": {
                   Row: {
                     "announcement_id": string,"profile_id": string,"read_at": string
                   }
@@ -651,6 +676,19 @@ isOneToOne: false
               "email": string,"email_alerts": boolean,"email_confirmed": boolean,"guardian_id": string,"profile_status": Database["public"]['Enums']["profile_status"],"school_alerts": boolean,"school_name": string,"title": string
             }[]
                            },
+"announcement_email_eligible":
+{ Args: { "p_announcement": string }; Returns: {
+              "email": string,"guardian_id": string
+            }[]
+                           },
+"announcement_email_summary":
+{ Args: { "p_announcements": string[] }; Returns: {
+              "announcement_id": string,"sending": boolean,"sent": number,"total": number
+            }[]
+                           },
+"announcement_emails_sending":
+{ Args: { "p_announcement": string }; Returns: boolean
+                           },
 "announcement_seen_counts":
 { Args: { "p_announcements": string[] }; Returns: {
               "announcement_id": string,"parents": number
@@ -679,6 +717,14 @@ isOneToOne: false
                            },
 "auth_school":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"claim_announcement_emails":
+{ Args: { "p_announcement": string,"p_limit": number }; Returns: {
+              "email": string,"guardian_id": string
+            }[]
+                           },
+"claim_attempt":
+{ Args: { "p_buckets": string[],"p_max": number[],"p_window_seconds": number }; Returns: number[]
                            },
 "claim_incident_notifications":
 { Args: { "p_guardians": string[],"p_incident": string }; Returns: string[]
@@ -752,6 +798,9 @@ isOneToOne: false
 "purge_demo_requests":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"queue_announcement_emails":
+{ Args: { "p_announcement": string }; Returns: number
+                           },
 "reads_announcement":
 { Args: { "p_announcement": string }; Returns: boolean
                            },
@@ -762,6 +811,12 @@ isOneToOne: false
                            },
 "redeem_link_code":
 { Args: { "p_code": string,"p_ip_hash": string,"p_parent": string }; Returns: string
+                           },
+"retry_announcement_emails":
+{ Args: { "p_announcement": string }; Returns: number
+                           },
+"release_attempt":
+{ Args: { "p_ids": number[] }; Returns: undefined
                            },
 "revoke_link_code":
 { Args: { "p_student": string }; Returns: undefined

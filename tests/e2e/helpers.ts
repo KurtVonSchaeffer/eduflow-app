@@ -1,6 +1,7 @@
 import { execSync } from "node:child_process";
 import type { Page } from "@playwright/test";
-import { SEED } from "./seed-ids";
+import { SEED, SEED_TOTP_SECRET } from "./seed-ids";
+import { totp } from "./totp";
 
 export const MAILPIT = "http://localhost:54324/api/v1";
 
@@ -27,6 +28,16 @@ export async function login(page: Page, email: string, password = "Password123!"
   await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill(password);
   await page.getByRole("button", { name: /sign in/i }).click();
+  if (email === SEED.emails.admin || email === SEED.emails.superAdmin) await enterTwoFactorCode(page);
+}
+
+/** Second step for administrators. */
+export async function enterTwoFactorCode(page: Page, secret: string = SEED_TOTP_SECRET) {
+  await page.waitForURL(/\/auth\/two-factor/);
+  await page.waitForLoadState("networkidle");
+  await page.locator('input[name="code"]').fill(totp(secret));
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/auth/"));
 }
 
 /** Run SQL as postgres against the local Supabase DB (test setup only). */
@@ -59,7 +70,7 @@ export async function latestEmailLink(to: string): Promise<string> {
 export function generateCodeFor(admissionNumber: string): string {
   const out = sql(`begin;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"${SEED.users.admin}","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"${SEED.users.admin}","role":"authenticated","aal":"aal2"}', true);
 select public.generate_link_code(id) from public.students where admission_number = '${admissionNumber}';
 commit;`);
   return out.split("\n").pop()!.trim();

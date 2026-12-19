@@ -11,13 +11,14 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   const contact = contactEmail();
   return (
-    <LegalPage title="Privacy policy" updated="1 November 2026">
+    <LegalPage title="Privacy policy" updated="11 December 2026">
       <section className="space-y-2">
         <h2>Who we are</h2>
         <p>
-          EduFlow provides school-to-home communication software to schools in South Africa. For information that schools keep in
-          EduFlow about learners, parents and staff, the school is the responsible party and EduFlow is an operator acting on the
-          school&apos;s instructions. For information you send us through our demo request form, EduFlow is the responsible party.
+          EduFlow is school-to-home communication software for schools in South Africa, built and run by Miitekk (&quot;we&quot;). For
+          information that schools keep in EduFlow about learners, parents and staff, the school is the responsible party and Miitekk
+          is an operator acting on the school&apos;s instructions. For information you send us through our demo request form, Miitekk
+          is the responsible party.
         </p>
       </section>
       <section className="space-y-2">
@@ -28,16 +29,25 @@ export default function PrivacyPage() {
       </section>
       <section className="space-y-2">
         <h2>Information schools keep in EduFlow</h2>
-        <p>Schools decide what information to record. EduFlow processes it to provide the service: showing each person only what their role allows, sending account emails, and keeping an audit log of key actions. EduFlow&apos;s platform administrators can view school records only to set up and support the school.</p>
-        <p>Schools and parents can record learners&apos; emergency contacts and health information, such as allergies, conditions and medication. The school is the responsible party for this information. It is visible only to the school&apos;s administrators, to the staff who work with the learner and to the learner&apos;s parents; EduFlow&apos;s platform administrators cannot view it. Every change is recorded in the audit log with who made it, without copying the health information itself.</p>
+        <p>Schools decide what information to record. This can include learners&apos; names, admission numbers, dates of birth and classes; teachers&apos; observations and the reviewed updates shared with parents; photos and documents attached to updates and announcements; attendance registers; announcements and which parents have read them; and parents&apos; and staff members&apos; names, email addresses and email preferences.</p>
+        <p>We process this information only to provide the service: showing each person only what their role allows, sending account, alert, absence and announcement emails, and keeping an audit log of key actions. We don&apos;t sell it or use it for advertising. Miitekk&apos;s platform administrators can view school records only to set up and support the school.</p>
+        <p>Schools and parents can record learners&apos; emergency contacts and health information, such as allergies, conditions and medication. The school is the responsible party for this information. It is visible only to the school&apos;s administrators, to the staff who work with the learner and to the learner&apos;s parents; Miitekk&apos;s platform administrators cannot view it. Every change is recorded in the audit log with who made it, without copying the health information itself.</p>
+        <p>Schools can correct records, withdraw learners who leave, and remove announcements, attached files and emergency contacts. Learner records, updates, attendance and the audit log can&apos;t be deleted in EduFlow itself. How long records are kept, and how they are deleted when a school stops using EduFlow, is set out in each school&apos;s agreement with Miitekk.</p>
+        <p>When a parent enters a link code, we record whether it worked, with a one-way hash of their network address, to stop codes being guessed.</p>
+        <p>To stop passwords being guessed, we also record failed sign-ins and password-reset requests for about a day, using one-way hashes of the email and network address.</p>
       </section>
       <section className="space-y-2">
         <h2>Service providers</h2>
         <ul>
           <li>Vercel: application hosting</li>
-          <li>Supabase: database and sign-in</li>
-          <li>Our email provider: sending account and notification emails</li>
+          <li>Supabase: database, sign-in and file storage</li>
+          <li>Resend: sending account, alert and announcement emails</li>
         </ul>
+        <p>These providers store and process information outside South Africa, including in the European Union and the United States. We use them under data processing terms that require them to protect it.</p>
+      </section>
+      <section className="space-y-2">
+        <h2>Security</h2>
+        <p>Each school&apos;s records are kept separate from other schools&apos; by rules in the database itself, connections are encrypted, and access is limited by role. If we have reason to believe personal information was accessed without authority, we tell the affected school without undue delay so it can inform the people concerned and the Information Regulator.</p>
       </section>
       <section className="space-y-2">
         <h2>Your rights</h2>

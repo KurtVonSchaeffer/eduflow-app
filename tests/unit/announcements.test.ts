@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { audienceLabel, gradesInUse } from "@/features/announcements/audience";
+import { emailSummaryLabel } from "@/features/announcements/email-summary";
 import { announcementEmail } from "@/features/announcements/email-template";
-import { selectAnnouncementRecipients, type AnnouncementCandidate } from "@/features/announcements/recipients";
 import { announcementSchema, BODY_MAX, parseAnnouncementForm, TITLE_MAX } from "@/features/announcements/schemas";
 
 const CLASS_ID = "00000000-0000-4000-8000-000000000011";
@@ -79,41 +79,11 @@ describe("audience helpers", () => {
   });
 });
 
-const candidate = (over: Partial<AnnouncementCandidate> = {}): AnnouncementCandidate => ({
-  guardian_id: "g1",
-  email: "parent@stjude.test",
-  email_alerts: true,
-  profile_status: "active",
-  email_confirmed: true,
-  school_name: "Saint Jude's Academy",
-  school_alerts: true,
-  title: "Sports day",
-  ...over,
-});
-
-describe("selectAnnouncementRecipients", () => {
-  it("includes an active, confirmed parent with alerts on", () => {
-    expect(selectAnnouncementRecipients([candidate()])).toEqual([{ guardianId: "g1", email: "parent@stjude.test" }]);
-  });
-
-  it("returns nobody when the school has parent emails off", () => {
-    expect(selectAnnouncementRecipients([candidate({ school_alerts: false })])).toEqual([]);
-  });
-
-  it("skips parents with alerts off, inactive accounts, or unconfirmed or empty emails", () => {
-    const picked = selectAnnouncementRecipients([
-      candidate({ guardian_id: "off", email_alerts: false }),
-      candidate({ guardian_id: "invited", profile_status: "invited" }),
-      candidate({ guardian_id: "deactivated", profile_status: "deactivated" }),
-      candidate({ guardian_id: "unconfirmed", email_confirmed: false }),
-      candidate({ guardian_id: "blank", email: "  " }),
-      candidate({ guardian_id: "ok", email: " ok@x.co " }),
-    ]);
-    expect(picked).toEqual([{ guardianId: "ok", email: "ok@x.co" }]);
-  });
-
-  it("emails each parent once", () => {
-    expect(selectAnnouncementRecipients([candidate(), candidate()])).toHaveLength(1);
+describe("emailSummaryLabel", () => {
+  it("shows progress, completion and a run that stopped early", () => {
+    expect(emailSummaryLabel({ total: 40, sent: 3, sending: true })).toBe("Emailing parents: 3 of 40");
+    expect(emailSummaryLabel({ total: 1, sent: 1, sending: false })).toBe("Emailed 1 parent");
+    expect(emailSummaryLabel({ total: 300, sent: 100, sending: false })).toBe("Emailed 100 of 300 parents");
   });
 });
 

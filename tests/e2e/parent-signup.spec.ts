@@ -21,7 +21,7 @@ test("parent signs up with code", async ({ page }) => {
   const code = generateCodeFor("SJA-010");
   const email = "new.parent@stjude.test";
   await fillSignup(page, { name: "New Parent", email, password: "ParentPass123!", code });
-  await expect(page.getByText(/check your email/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /check your email/i })).toBeVisible();
 
   await followEmailLink(page, email);
   await expect(page).toHaveURL(/\/parent\/dashboard/);
@@ -62,7 +62,7 @@ test("unconfirmed parent is told to confirm and gets a new link", async ({ page 
   const code = generateCodeFor("SJA-012");
   const email = "unconfirmed.parent@stjude.test";
   await fillSignup(page, { name: "Slow Confirmer", email, password: "ParentPass123!", code });
-  await expect(page.getByText(/check your email/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /check your email/i })).toBeVisible();
   sql(`delete from public.link_code_attempts;`);
 
   await page.goto("/auth/login");

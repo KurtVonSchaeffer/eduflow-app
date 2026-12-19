@@ -60,6 +60,16 @@ for (const [role, email, home] of [
   });
 }
 
+test("a withdrawn learner disappears from their parent's portal", async ({ page }) => {
+  const learner = SEED.guardianships.parent2;
+  sql(`update public.students set status = 'withdrawn' where id = '${learner}';`);
+  await login(page, SEED.emails.parent2);
+  await expect(page.getByRole("heading", { name: "No children linked yet" })).toBeVisible();
+  await page.goto(`/parent/children/${learner}`);
+  await expect(page.getByText(/could not be found/i)).toBeVisible();
+  sql(`update public.students set status = 'active' where id = '${learner}';`);
+});
+
 test("a parent with no linked children sees an empty state with Add a child", async ({ page }) => {
   sql(`delete from public.guardianships where parent_id = '${SEED.users.parent2}';`);
   await login(page, SEED.emails.parent2);

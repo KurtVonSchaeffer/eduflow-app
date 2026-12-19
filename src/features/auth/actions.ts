@@ -6,34 +6,71 @@ import { redirect } from "next/navigation";
 import { fail, fromZodError, ok, SESSION_EXPIRED, type ActionResult } from "@/lib/action-result";
 import { hashIp } from "@/lib/ip";
 import { INVALID_LINK_CODE } from "@/lib/link-code";
-import { roleHome } from "@/lib/routing";
+import { needsTwoFactor, type Role } from "@/lib/roles";
+import { roleHome, twoFactorUrl } from "@/lib/routing";
 import { publicEnv } from "@/lib/env";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { forgotSchema, safeNext, setPasswordSchema, signInSchema, signUpParentSchema } from "./schemas";
+import { claimAttempt, releaseAttempt, RESET_LIMIT, SIGN_IN_LIMIT } from "./attempt-limits";
+import {
+  CAPTCHA_FAILED,
+  captchaTokenFrom,
+  forgotSchema,
+  safeNext,
+  setPasswordSchema,
+  SIGN_IN_UNAVAILABLE,
+  signInErrorMessage,
+  signInSchema,
+  signUpParentSchema,
+} from "./schemas";
 
 const NOT_ACTIVE = "Your account is not active. Contact your school administrator.";
 const EXISTING_ACCOUNT = "We could not create your account. If you already have one, sign in instead.";
+
+/** Where to go after the password step: administrators still have to enter a code. */
+function afterPassword(role: Role, next: string): string {
+  return needsTwoFactor(role, null) ? twoFactorUrl(next) : next;
+}
 
 export async function signIn(_prev: ActionResult<null> | null, form: FormData): Promise<ActionResult<null>> {
   const parsed = signInSchema.safeParse({ email: form.get("email"), password: form.get("password") });
   if (!parsed.success) return fromZodError(parsed.error);
 
+  const attempt = await claimAttempt(SIGN_IN_LIMIT, parsed.data.email);
+  if (!attempt) return fail(SIGN_IN_LIMIT.message);
+
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { data, error } = await supabase.auth.signInWithPassword({
+    ...parsed.data,
+    options: { captchaToken: captchaTokenFrom(form) },
+  });
+  if (error?.code === "captcha_failed") {
+    await releaseAttempt(attempt); // otherwise bots failing the check could lock people out
+    return fail(CAPTCHA_FAILED);
+  }
   if (error?.code === "email_not_confirmed") {
     // Parents who missed the confirmation email get a fresh one instead of a dead end.
     await supabase.auth.resend({ type: "signup", email: parsed.data.email });
     return fail("Please confirm your email first. We've sent you a new confirmation link.");
   }
-  if (error || !data.user) return fail("Incorrect email or password.");
+  // Only wrong passwords count, so a school sharing one address can all sign in.
+  if (error?.code !== "invalid_credentials") await releaseAttempt(attempt);
+  if (error) {
+    if (error.code !== "invalid_credentials") console.error("signInWithPassword failed", error.code, error.status, error.message);
+    return fail(signInErrorMessage(error));
+  }
 
-  const { data: profile } = await supabase.from("profiles").select("role, status").eq("id", data.user.id).maybeSingle();
+  const { data: profile, error: profileError } = await supabase.from("profiles").select("role, status").eq("id", data.user.id).maybeSingle();
+  if (profileError) {
+    console.error("sign-in profile lookup failed", profileError.message);
+    await supabase.auth.signOut();
+    return fail(SIGN_IN_UNAVAILABLE);
+  }
   if (!profile || profile.status !== "active") {
     await supabase.auth.signOut();
     return fail(NOT_ACTIVE);
   }
-  redirect(safeNext(form.get("next")) ?? roleHome(profile.role));
+  redirect(afterPassword(profile.role, safeNext(form.get("next")) ?? roleHome(profile.role)));
 }
 
 export async function signOut(): Promise<void> {
@@ -48,9 +85,19 @@ export async function requestPasswordReset(
 ): Promise<ActionResult<null>> {
   const parsed = forgotSchema.safeParse({ email: form.get("email") });
   if (!parsed.success) return fromZodError(parsed.error);
+  const attempt = await claimAttempt(RESET_LIMIT, parsed.data.email);
+  if (!attempt) return fail(RESET_LIMIT.message);
+
   const supabase = await createServerSupabase();
   const redirectTo = `${publicEnv().NEXT_PUBLIC_SITE_URL}/auth/callback?next=/auth/reset`;
-  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, { redirectTo });
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo,
+    captchaToken: captchaTokenFrom(form),
+  });
+  if (error?.code === "captcha_failed") {
+    await releaseAttempt(attempt);
+    return fail(CAPTCHA_FAILED);
+  }
   if (error) console.error("resetPasswordForEmail failed", error.message);
   return ok(null); // never reveal whether the account exists
 }
@@ -84,7 +131,7 @@ export async function setPassword(_prev: ActionResult<null> | null, form: FormDa
     await supabase.auth.signOut();
     return fail(NOT_ACTIVE);
   }
-  redirect(roleHome(profile.role));
+  redirect(afterPassword(profile.role, roleHome(profile.role)));
 }
 
 export async function signUpParent(
@@ -119,8 +166,10 @@ export async function signUpParent(
     options: {
       emailRedirectTo: `${publicEnv().NEXT_PUBLIC_SITE_URL}/auth/callback?next=/parent/dashboard`,
       data: { full_name: fullName },
+      captchaToken: captchaTokenFrom(form),
     },
   });
+  if (error?.code === "captcha_failed") return fail(CAPTCHA_FAILED);
   // An existing email comes back as an error or as a user with no identities; never touch that account.
   if (error || !data.user || (data.user.identities?.length ?? 0) === 0) return fail(EXISTING_ACCOUNT);
   const userId = data.user.id;
