@@ -43,17 +43,11 @@ language sql stable security definer set search_path = '' as $$
      where p.id = auth.uid()
        and p.status = 'active'
        and p.role = 'teacher'
-       and (
-         exists (
-           select 1 from public.grade_head_assignments a
-            where a.profile_id = p.id
-              and a.grade_id = g.id
-              and public.year_is_current(a.school_id, a.academic_year_id)
-         )
-         or exists (
-           select 1 from public.grade_heads gh
-            where gh.profile_id = p.id and gh.grade = g.ordinal and gh.school_id = p.school_id
-         )
+       and exists (
+         select 1 from public.grade_head_assignments a
+          where a.profile_id = p.id
+            and a.grade_id = g.id
+            and public.year_is_current(a.school_id, a.academic_year_id)
        )
   )
 $$;
@@ -96,7 +90,11 @@ language sql stable security definer set search_path = '' as $$
            and (
              p.role = 'admin'
              or c.id in (select public.teacher_class_ids())
-             or (c.grade_id is not null and public.is_grade_head(c.grade_id))
+             or (
+               c.grade_id is not null
+               and public.is_grade_head(c.grade_id)
+               and public.year_is_current(c.school_id, c.academic_year_id)
+             )
              or public.is_hod_of_class(c.id)
              or (
                p.role = 'parent'
@@ -243,12 +241,13 @@ begin
   );
 end $$;
 
--- Active grades of the caller's school. SECURITY DEFINER so the app can read them
+-- Grades visible to the caller. SECURITY DEFINER so the app can read them
 -- while the new tables stay deny-by-default until the RLS PR adds policies.
+-- school_id is included so a super_admin listing every school stays unambiguous.
 create function public.list_school_grades(p_active_only boolean default true)
-returns table (id uuid, ordinal smallint, code text, label text, is_active boolean, phase_id uuid)
+returns table (id uuid, school_id uuid, ordinal smallint, code text, label text, is_active boolean, phase_id uuid)
 language sql stable security definer set search_path = '' as $$
-  select g.id, g.ordinal, g.code, g.label, g.is_active, g.phase_id
+  select g.id, g.school_id, g.ordinal, g.code, g.label, g.is_active, g.phase_id
     from public.grades g
     join public.profiles p on p.id = auth.uid()
    where p.status = 'active'
@@ -257,7 +256,7 @@ language sql stable security definer set search_path = '' as $$
        or g.school_id = p.school_id
      )
      and (not p_active_only or g.is_active)
-   order by g.ordinal
+   order by g.school_id, g.ordinal
 $$;
 
 revoke execute on function

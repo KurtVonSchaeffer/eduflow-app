@@ -33,20 +33,20 @@ update public.school_phases sp
 
 create index school_phases_phase_id_idx on public.school_phases (phase_id);
 
--- Keep the CAPS link in sync when a school phase is renamed to a CAPS name.
+-- Keep the CAPS link in sync on insert and on every update.
+-- A name that matches no CAPS phase clears phase_id.
 create function public.school_phases_link_caps() returns trigger
-language plpgsql set search_path = '' as $$
+language plpgsql security definer set search_path = '' as $$
 begin
-  if new.phase_id is null then
-    select p.id into new.phase_id
-      from public.phases p
-     where pg_catalog.lower(p.name) = pg_catalog.lower(new.name);
-  end if;
+  new.phase_id := (
+    select p.id from public.phases p
+     where pg_catalog.lower(p.name) = pg_catalog.lower(new.name)
+  );
   return new;
 end $$;
 
 create trigger school_phases_link_caps
-  before insert or update of name, phase_id on public.school_phases
+  before insert or update on public.school_phases
   for each row execute function public.school_phases_link_caps();
 
 -- school_id null = national CAPS catalogue row; otherwise a school's own subject.

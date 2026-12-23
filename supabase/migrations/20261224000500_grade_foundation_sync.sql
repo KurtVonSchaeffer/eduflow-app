@@ -172,14 +172,35 @@ end $$;
 
 create function public.classes_sync_homeroom_assignment() returns trigger
 language plpgsql security definer set search_path = '' as $$
+declare
+  v_old uuid;
 begin
   if new.academic_year_id is null then
     return new;
   end if;
 
+  if tg_op = 'UPDATE' then
+    v_old := old.homeroom_teacher_id;
+  end if;
+
   update public.teaching_assignments
      set is_homeroom = false
    where class_id = new.id and is_homeroom;
+
+  -- Drop the previous homeroom row unless that teacher still teaches a subject
+  -- or remains a class teacher. teacher_class_ids() counts any assignment row.
+  if v_old is not null and v_old is distinct from new.homeroom_teacher_id then
+    if not exists (
+      select 1 from public.teaching_assignments a
+       where a.class_id = new.id and a.teacher_id = v_old and a.subject_id is not null
+    ) and not exists (
+      select 1 from public.class_teachers ct
+       where ct.class_id = new.id and ct.teacher_id = v_old
+    ) then
+      delete from public.teaching_assignments
+       where class_id = new.id and teacher_id = v_old and subject_id is null;
+    end if;
+  end if;
 
   if new.homeroom_teacher_id is not null
      and exists (
@@ -209,10 +230,13 @@ create trigger classes_zz_sync_homeroom_assignment
   on public.classes
   for each row execute function public.classes_sync_homeroom_assignment();
 
--- A new school gets a calendar-year placeholder as current. The first class year replaces
--- that placeholder so helpers that honour only the current year still see the class.
+-- A new school gets a calendar-year placeholder (label YYYY) as current. The first
+-- class insert replaces that placeholder only; a real YYYY-YYYY current year is left alone.
 create function public.classes_claim_current_year() returns trigger
 language plpgsql security definer set search_path = '' as $$
+declare
+  v_current uuid;
+  v_label text;
 begin
   if new.academic_year_id is null then
     return new;
@@ -223,24 +247,24 @@ begin
   ) then
     return new;
   end if;
-  if not exists (
-    select 1 from public.classes c
-     where c.school_id = new.school_id
-       and c.academic_year_id = public.current_academic_year(new.school_id)
-       and c.id is distinct from new.id
-  ) then
-    update public.academic_years
-       set is_current = false
-     where school_id = new.school_id and is_current;
-    update public.academic_years
-       set is_current = true
-     where id = new.academic_year_id;
+
+  v_current := public.current_academic_year(new.school_id);
+  select y.label into v_label from public.academic_years y where y.id = v_current;
+  if v_label is null or v_label !~ '^\d{4}$' then
+    return new;
   end if;
+
+  update public.academic_years
+     set is_current = false
+   where school_id = new.school_id and is_current;
+  update public.academic_years
+     set is_current = true
+   where id = new.academic_year_id;
   return new;
 end $$;
 
 create trigger classes_zz_claim_current_year
-  after insert or update of academic_year_id
+  after insert
   on public.classes
   for each row execute function public.classes_claim_current_year();
 

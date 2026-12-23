@@ -2,6 +2,23 @@
 -- classes_archive_guard blocks UPDATEs on archived classes, so it is disabled only for
 -- the class FK backfill and re-enabled before the migration commits.
 
+-- Existing class years must fit academic_years.label (1–20 characters after trim).
+do $$
+declare
+  v_id uuid;
+  v_label text;
+begin
+  select c.id, c.academic_year into v_id, v_label
+    from public.classes c
+   where c.academic_year is not null
+     and pg_catalog.char_length(pg_catalog.btrim(c.academic_year)) > 20
+   limit 1;
+  if found then
+    raise exception 'classes.academic_year "%" on class % is longer than 20 characters and cannot be stored in academic_years.label',
+      v_label, v_id;
+  end if;
+end $$;
+
 -- 1. Grades 0–12 for every school.
 select public.seed_school_grades(s.id) from public.schools s;
 

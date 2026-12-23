@@ -1140,7 +1140,7 @@ isOneToOne: false
                            },
 "list_school_grades":
 { Args: { "p_active_only"?: boolean }; Returns: {
-              "code": string,"id": string,"is_active": boolean,"label": string,"ordinal": number,"phase_id": string
+              "code": string,"id": string,"is_active": boolean,"label": string,"ordinal": number,"phase_id": string,"school_id": string
             }[]
                            },
 "manages_attachments_of":

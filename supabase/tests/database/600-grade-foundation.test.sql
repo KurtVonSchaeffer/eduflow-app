@@ -1,6 +1,6 @@
 -- Grade R–12 foundation: reference data, sync triggers, helpers, seed invariants.
 begin;
-select plan(40);
+select plan(74);
 
 select is((select count(*)::int from public.phases), 4, 'four CAPS phases');
 select is((select min_ordinal || '-' || max_ordinal from public.phases where code = 'foundation'), '0-3', 'Foundation R-3');
@@ -120,15 +120,125 @@ select throws_ok(
 
 -- Helpers honour the current year: last year's teacher loses access after the year moves.
 insert into public.class_teachers (class_id, teacher_id) values (:'c5', :'teacher_a');
+insert into public.students (school_id, first_name, last_name, admission_number, class_id)
+  values (:'sa', 'Sipho', 'Khumalo', 'FHS-2', :'c5') returning id as s5 \gset
+insert into public.grade_heads (school_id, profile_id, grade) values (:'sa', :'teacher_b', 5);
+select id as g5 from public.grades where school_id = :'sa' and ordinal = 5 \gset
+select id as g5b from public.grades where school_id = :'sb' and ordinal = 5 \gset
+
 select tests.authenticate_as(:'teacher_a');
 select ok(public.can_view_class(:'c5'), 'teacher can view a current-year class they teach');
 select tests.clear_authentication();
+
+select tests.authenticate_as(:'teacher_b');
+select ok(public.is_grade_head(:'g5'), 'grade head is_grade_head for the current-year grade');
+select ok(public.can_view_class(:'c5'), 'grade head can view a current-year class in their grade');
+select ok(public.can_view_student(:'s5'), 'grade head can view a current-year learner in their grade');
+select tests.clear_authentication();
+
+-- Homeroom change drops the old homeroom assignment unless that teacher still teaches a subject.
+select tests.create_user('teacher', :'sa') as teacher_c \gset
+insert into public.classes (school_id, name, academic_year, grade, homeroom_teacher_id)
+  values (:'sa', 'Grade 7H', '2026-2027', 7, :'teacher_a') returning id as c7h \gset
+insert into public.classes (school_id, name, academic_year, grade, homeroom_teacher_id)
+  values (:'sa', 'Grade 8H', '2026-2027', 8, :'teacher_a') returning id as c8h \gset
+insert into public.teaching_assignments (school_id, teacher_id, class_id, subject_id, academic_year_id, is_homeroom)
+select :'sa', :'teacher_a', :'c8h', s.id, c.academic_year_id, false
+  from public.classes c
+  join public.subjects s on s.school_id is null and s.code = 'MATH' and s.phase_id = public.caps_phase_for_ordinal(8::smallint)
+ where c.id = :'c8h';
+
+update public.classes set homeroom_teacher_id = :'teacher_c' where id = :'c7h';
+update public.classes set homeroom_teacher_id = :'teacher_c' where id = :'c8h';
+
+select tests.authenticate_as(:'teacher_a');
+select ok(not public.can_view_class(:'c7h'), 'old homeroom teacher loses can_view_class when homeroom changes');
+select ok(public.can_view_class(:'c8h'), 'old homeroom teacher who still teaches a subject keeps can_view_class');
+select tests.clear_authentication();
+
+-- HOD and parent paths of can_view_class.
+insert into public.hod_assignments (school_id, profile_id, subject_id, academic_year_id)
+select :'sa', :'teacher_c', s.id, public.current_academic_year(:'sa')
+  from public.subjects s
+ where s.school_id is null and s.code = 'MATH' and s.phase_id = public.caps_phase_for_ordinal(5::smallint);
+insert into public.guardianships (parent_id, student_id) values (:'parent_a', :'s5');
+
+select tests.authenticate_as(:'teacher_c');
+select ok(public.can_view_class(:'c5'), 'HOD can view a class whose grade offers their subject');
+select ok(not public.can_view_class(:'c_r'), 'HOD cannot view a class whose grade does not offer their subject');
+select tests.clear_authentication();
+
+select tests.authenticate_as(:'parent_a');
+select ok(public.can_view_class(:'c5'), 'parent can view the class of their linked learner');
+select ok(not public.can_view_class(:'c_r'), 'parent cannot view a class their child is not in');
+select tests.clear_authentication();
+
+select tests.authenticate_as(:'teacher_a');
+select ok(
+  (public.user_scope() -> 'class_ids') @> to_jsonb(:'c5'::text),
+  'user_scope includes a class the teacher teaches');
+select ok(
+  (select count(*) from public.list_school_grades(true)) = 13,
+  'list_school_grades returns the school''s active grades');
+select throws_ok($$select 1 from public.phases$$, '42501', null, 'authenticated cannot read phases');
+select throws_ok($$select 1 from public.grades$$, '42501', null, 'authenticated cannot read grades');
+select throws_ok($$select 1 from public.academic_years$$, '42501', null, 'authenticated cannot read academic_years');
+select throws_ok($$select 1 from public.subjects$$, '42501', null, 'authenticated cannot read subjects');
+select throws_ok($$select 1 from public.grade_subjects$$, '42501', null, 'authenticated cannot read grade_subjects');
+select throws_ok($$select 1 from public.student_enrolments$$, '42501', null, 'authenticated cannot read student_enrolments');
+select throws_ok($$select 1 from public.teaching_assignments$$, '42501', null, 'authenticated cannot read teaching_assignments');
+select throws_ok($$select 1 from public.grade_head_assignments$$, '42501', null, 'authenticated cannot read grade_head_assignments');
+select throws_ok($$select 1 from public.hod_assignments$$, '42501', null, 'authenticated cannot read hod_assignments');
+select tests.clear_authentication();
+
+-- Authenticated admin can rename a phase; the CAPS link is re-derived or cleared.
+select tests.authenticate_as(:'admin_a');
+select lives_ok(
+  $$update public.school_phases set name = 'Senior Phase' where name = 'Intermediate Phase'$$,
+  'school admin can rename a phase');
+select lives_ok(
+  $$update public.school_phases set name = 'Middle Years' where name = 'Senior Phase' and min_grade = 4$$,
+  'school admin can rename a phase to a custom name');
+select tests.clear_authentication();
+select is(
+  (select phase_id from public.school_phases where school_id = :'sa' and name = 'Middle Years'),
+  null,
+  'renaming a phase to a non-CAPS name clears phase_id');
+select tests.authenticate_as(:'admin_a');
+select lives_ok(
+  $$update public.school_phases set name = 'Intermediate Phase' where name = 'Middle Years'$$,
+  'school admin can rename a custom phase back to a CAPS name');
+select tests.clear_authentication();
+select is(
+  (select phase_id from public.school_phases where school_id = :'sa' and name = 'Intermediate Phase' and min_grade = 4),
+  (select id from public.phases where code = 'intermediate'),
+  'renaming a phase to a CAPS name updates phase_id');
 
 update public.academic_years set is_current = false where school_id = :'sa' and is_current;
 update public.academic_years set is_current = true where school_id = :'sa' and label = '2027-2028';
 
 select tests.authenticate_as(:'teacher_a');
 select ok(not public.can_view_class(:'c5'), 'after the current year moves, last year''s teacher loses can_view_class');
+select tests.clear_authentication();
+
+select tests.authenticate_as(:'teacher_b');
+select ok(not public.is_grade_head(:'g5'), 'after the current year moves, last year''s grade head loses is_grade_head');
+select ok(not public.can_view_class(:'c5'), 'after the current year moves, last year''s grade head loses can_view_class');
+select ok(not public.can_view_student(:'s5'), 'after the current year moves, last year''s grade head loses can_view_student');
+select tests.clear_authentication();
+
+-- Cross-school isolation on the helpers touched by this review.
+select tests.authenticate_as(:'teacher_other');
+select ok(not public.is_grade_head(:'g5'), 'a teacher at another school is not grade head of this school''s grade');
+select ok(public.is_grade_head(:'g5b') is not true, 'a teacher is not grade head of their own school unless assigned');
+select ok(not public.can_view_class(:'c5'), 'a teacher at another school cannot view this school''s class');
+select is(
+  (select count(*)::int from public.list_school_grades(false) g where g.school_id = :'sa'),
+  0,
+  'list_school_grades does not return another school''s grades');
+select ok(
+  (select count(*) from public.list_school_grades(false) g where g.school_id = :'sb') = 13,
+  'list_school_grades returns the caller''s own school grades');
 select tests.clear_authentication();
 
 -- Seed tenants (present after db reset). Skip counts if seed was not applied.
@@ -153,6 +263,13 @@ select is((select count(*)::int from public.classes where school_id = '00000000-
 select tests.authenticate_as(:'teacher_other');
 select is((select count(*)::int from public.teacher_class_ids() t where t = :'c5'), 0,
   'a teacher at another school does not see this school''s class ids');
+select tests.clear_authentication();
+
+select tests.create_user('super_admin', null) as super \gset
+select tests.authenticate_as(:'super');
+select ok(
+  (select count(distinct school_id) from public.list_school_grades(false)) >= 2,
+  'super_admin list_school_grades includes school_id so rows from different schools stay distinct');
 select tests.clear_authentication();
 
 select * from finish();
