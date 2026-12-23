@@ -7,7 +7,7 @@ export async function listActiveClassesForRollover(): Promise<RolloverClass[]> {
   const supabase = await createServerSupabase();
   const { data, error } = await supabase
     .from("classes")
-    .select("id, name, grade, academic_year, students(count)")
+    .select("id, name, grade, academic_year, students(id)")
     .is("archived_at", null)
     .eq("students.status", "active")
     .order("grade", { ascending: true, nullsFirst: false })
@@ -18,6 +18,6 @@ export async function listActiveClassesForRollover(): Promise<RolloverClass[]> {
     name: c.name,
     grade: c.grade,
     academicYear: c.academic_year,
-    learnerCount: c.students?.[0]?.count ?? 0,
+    learnerCount: c.students?.length ?? 0,
   }));
 }

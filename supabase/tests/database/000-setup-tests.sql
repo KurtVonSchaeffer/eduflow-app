@@ -77,7 +77,9 @@ end $$;
 
 create or replace function tests.end_consent_grace(p_school uuid) returns void
 language sql as $$
-  update public.schools set consent_grace_ends_on = current_date - 1 where id = p_school;
+  update public.schools
+     set consent_grace_ends_on = (now() at time zone 'Africa/Johannesburg')::date - 1
+   where id = p_school;
 $$;
 
 grant usage on schema tests to public;

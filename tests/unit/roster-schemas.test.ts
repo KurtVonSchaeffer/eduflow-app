@@ -25,6 +25,11 @@ describe("studentSchema", () => {
     expect(r.dateOfBirth).toBeUndefined();
     expect(r.classId).toBeUndefined();
   });
+
+  it("treats a missing date of birth as absent", () => {
+    const r = studentSchema.parse({ ...base, dateOfBirth: null });
+    expect(r.dateOfBirth).toBeUndefined();
+  });
 });
 
 describe("escapeIlike", () => {

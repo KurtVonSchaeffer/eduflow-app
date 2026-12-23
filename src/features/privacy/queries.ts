@@ -126,7 +126,7 @@ export type ChildCopy = {
  */
 export async function getChildCopy(studentId: string, parentId: string): Promise<ChildCopy> {
   const supabase = await createServerSupabase();
-  const [learner, link, attendance, marks, slips, messages] = await Promise.all([
+  const [learner, link, attendance, marks, slips, messages, dob] = await Promise.all([
     supabase.from("students").select("admission_number").eq("id", studentId).single(),
     supabase.from("guardianships").select("privacy_accepted_at").eq("student_id", studentId).eq("parent_id", parentId).single(),
     allRows((after) => supabase.from("attendance").select("id, date, status").eq("student_id", studentId).gt("id", after).order("id").limit(PAGE)),
@@ -136,7 +136,7 @@ export async function getChildCopy(studentId: string, parentId: string): Promise
     allRows((after) =>
       supabase.from("slip_answers").select("id, allowed, answered_at, permission_slips!inner(title, on_date)").eq("student_id", studentId).gt("id", after).order("id").limit(PAGE),
     ),
-    allRows((after) =>     supabase.from("messages").select("id, body, sender_name, created_at").eq("student_id", studentId).gt("id", after).order("id").limit(PAGE)),
+    allRows((after) => supabase.from("messages").select("id, body, sender_name, created_at").eq("student_id", studentId).gt("id", after).order("id").limit(PAGE)),
     supabase.rpc("student_date_of_birth", { p_student: studentId }),
   ]);
   if (learner.error) throw learner.error;

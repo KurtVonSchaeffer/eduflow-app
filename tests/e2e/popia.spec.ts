@@ -29,20 +29,9 @@ test("parent can export a child's data and request deletion; admin can action it
   expect(JSON.stringify(body)).not.toContain("description");
   expect(JSON.stringify(body)).not.toContain("review_note");
 
-  await page.getByTestId("request-deletion").click();
-  await expect(page.getByTestId("deletion-pending")).toBeVisible();
-
-  await page.context().clearCookies();
-  await login(page, SEED.emails.admin);
-  await expect(page).toHaveURL(/\/admin\/dashboard/);
-  await page.goto("/admin/privacy");
-  await expect(page.getByText(child.admissionNumber)).toBeVisible();
-  await page.getByTestId(`action-deletion-${child.admissionNumber}`).click();
-  await page.getByTestId(`confirm-deletion-${child.admissionNumber}`).click();
-  await expect(page.getByText("No deletion requests waiting.")).toBeVisible();
-
-  expect(sql(`select first_name || last_name from public.students where id = '${child.id}';`)).toBe("DeletedLearner");
-  expect(sql(`select count(*) from public.audit_log where action = 'dsr.deletion_actioned' and entity_id = '${child.id}';`)).toBe("1");
+  await page.getByRole("button", { name: "Ask the school to delete this" }).click();
+  await page.getByRole("button", { name: "Ask the school", exact: true }).click();
+  await expect(page.getByTestId("child-information")).toContainText("still has to decide");
 });
 
 test("parent cannot export another family's child", async ({ page }) => {

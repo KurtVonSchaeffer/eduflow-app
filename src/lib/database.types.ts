@@ -1481,6 +1481,9 @@ isOneToOne: false
 "attachment_path_deletable":
 { Args: { "p_path": string }; Returns: boolean
                            },
+"attachment_path_queued":
+{ Args: { "p_path": string }; Returns: boolean
+                           },
 "attachment_path_registered":
 { Args: { "p_path": string }; Returns: boolean
                            },
@@ -1503,6 +1506,9 @@ isOneToOne: false
 { Args: { "p_announcement": string,"p_limit": number }; Returns: {
               "email": string,"guardian_id": string
             }[]
+                           },
+"complete_parent_signup":
+{ Args: { "p_code": string,"p_ip_hash": string,"p_notice_version": string,"p_parent": string }; Returns: string
                            },
 "claim_attempt":
 { Args: { "p_buckets": (string)[],"p_max": (number)[],"p_window_seconds": number }; Returns: (number)[]

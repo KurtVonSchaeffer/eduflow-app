@@ -21,7 +21,7 @@ export async function listClasses({ archived = false }: { archived?: boolean } =
   const supabase = await createServerSupabase();
   const base = supabase
     .from("classes")
-    .select("*, class_teachers(profiles(full_name)), students(count)")
+    .select("*, class_teachers(profiles(full_name)), students(id)")
     .eq("students.status", "active");
   const { data, error } = await (archived ? base.not("archived_at", "is", null) : base.is("archived_at", null))
     .order("academic_year", { ascending: false })
@@ -30,7 +30,7 @@ export async function listClasses({ archived = false }: { archived?: boolean } =
   return (data ?? []).map(({ class_teachers, students, ...c }) => ({
     ...c,
     teacherNames: (class_teachers ?? []).map((t) => t.profiles?.full_name).filter((n): n is string => !!n),
-    studentCount: students?.[0]?.count ?? 0,
+    studentCount: students?.length ?? 0,
   }));
 }
 

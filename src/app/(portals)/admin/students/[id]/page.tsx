@@ -39,8 +39,8 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   if (!student) notFound();
   const profile = await requireRole("admin");
   const school = profile.school_id ? await getSchool(profile.school_id) : null;
-  const graceOpen = !!school?.consent_grace_ends_on && school.consent_grace_ends_on >= new Date().toISOString().slice(0, 10);
   const today = sastToday(new Date());
+  const graceOpen = !!school?.consent_grace_ends_on && school.consent_grace_ends_on >= today;
   const recentFrom = schoolDaysBack(today, HISTORY_SCHOOL_DAYS);
   const yearFrom = yearStart(today);
   const [classes, guardians, code, care, attendance, photos, threads, fees, arrangement, detentions, consent] = await Promise.all([

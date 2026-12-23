@@ -30,6 +30,30 @@ test("parent signs up with code", async ({ page }) => {
   await expect(page.getByText(studentFirstName("SJA-010"))).toBeVisible();
 });
 
+test("consent failure rolls back signup and leaves the link code usable", async ({ page }) => {
+  const code = generateCodeFor("SJA-014");
+  const email = "consent.fail@stjude.test";
+  sql(`insert into public.privacy_notices (version, summary, published_at)
+       values ('2099-01-01', 'Temporary notice for rollback test.', now() + interval '1 day');`);
+  try {
+    await fillSignup(page, { name: "Consent Fail", email, password: "ParentPass123!", code });
+    await expect(page.getByText(/consent could not be recorded/i)).toBeVisible();
+    expect(countRows(`auth.users where email = '${email}'`)).toBe(0);
+    expect(countRows(`public.profiles where email = '${email}'`)).toBe(0);
+  } finally {
+    sql(`delete from public.privacy_notices where version = '2099-01-01';`);
+  }
+
+  await fillSignup(page, { name: "Consent Fail", email, password: "ParentPass123!", code });
+  await expect(page.getByRole("heading", { name: /check your email/i })).toBeVisible();
+  expect(countRows(`auth.users where email = '${email}'`)).toBe(1);
+  expect(
+    Number(sql(`select count(*) from public.guardianships g
+                join public.students s on s.id = g.student_id
+                where s.admission_number = 'SJA-014';`)),
+  ).toBe(1);
+});
+
 test("bad code shows generic error and creates no user", async ({ page }) => {
   const before = countRows("auth.users");
   await fillSignup(page, { name: "Wrong Code", email: "wrong.code@stjude.test", password: "ParentPass123!", code: "SJA-ABC-DEF" });
