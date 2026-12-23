@@ -1,6 +1,6 @@
 -- Grade R–12 foundation: reference data, sync triggers, helpers, seed invariants.
 begin;
-select plan(74);
+select plan(90);
 
 select is((select count(*)::int from public.phases), 4, 'four CAPS phases');
 select is((select min_ordinal || '-' || max_ordinal from public.phases where code = 'foundation'), '0-3', 'Foundation R-3');
@@ -156,6 +156,15 @@ select ok(not public.can_view_class(:'c7h'), 'old homeroom teacher loses can_vie
 select ok(public.can_view_class(:'c8h'), 'old homeroom teacher who still teaches a subject keeps can_view_class');
 select tests.clear_authentication();
 
+insert into public.classes (school_id, name, academic_year, grade, homeroom_teacher_id)
+  values (:'sa', 'Grade 9H', '2026-2027', 9, :'teacher_a') returning id as c9h \gset
+update public.classes set homeroom_teacher_id = null where id = :'c9h';
+select is(
+  (select count(*)::int from public.teaching_assignments
+    where class_id = :'c9h' and teacher_id = :'teacher_a'),
+  0,
+  'clearing the homeroom deletes the old teacher''s homeroom assignment row');
+
 -- HOD and parent paths of can_view_class.
 insert into public.hod_assignments (school_id, profile_id, subject_id, academic_year_id)
 select :'sa', :'teacher_c', s.id, public.current_academic_year(:'sa')
@@ -189,6 +198,33 @@ select throws_ok($$select 1 from public.student_enrolments$$, '42501', null, 'au
 select throws_ok($$select 1 from public.teaching_assignments$$, '42501', null, 'authenticated cannot read teaching_assignments');
 select throws_ok($$select 1 from public.grade_head_assignments$$, '42501', null, 'authenticated cannot read grade_head_assignments');
 select throws_ok($$select 1 from public.hod_assignments$$, '42501', null, 'authenticated cannot read hod_assignments');
+select tests.clear_authentication();
+
+set local role anon;
+select throws_ok($$select 1 from public.phases$$, '42501', null, 'anon cannot read phases');
+select throws_ok($$select 1 from public.grades$$, '42501', null, 'anon cannot read grades');
+select throws_ok($$select 1 from public.academic_years$$, '42501', null, 'anon cannot read academic_years');
+select throws_ok($$select 1 from public.subjects$$, '42501', null, 'anon cannot read subjects');
+select throws_ok($$select 1 from public.grade_subjects$$, '42501', null, 'anon cannot read grade_subjects');
+select throws_ok($$select 1 from public.student_enrolments$$, '42501', null, 'anon cannot read student_enrolments');
+select throws_ok($$select 1 from public.teaching_assignments$$, '42501', null, 'anon cannot read teaching_assignments');
+select throws_ok($$select 1 from public.grade_head_assignments$$, '42501', null, 'anon cannot read grade_head_assignments');
+select throws_ok($$select 1 from public.hod_assignments$$, '42501', null, 'anon cannot read hod_assignments');
+reset role;
+
+select tests.create_user('teacher', :'sa') as teacher_free \gset
+select tests.authenticate_as(:'teacher_free');
+select is(public.user_scope() -> 'class_ids', '[]'::jsonb, 'an unassigned teacher gets an empty class scope');
+select is(public.user_scope() -> 'grade_ids', '[]'::jsonb, 'an unassigned teacher gets an empty grade scope');
+select tests.clear_authentication();
+
+select tests.authenticate_as(:'teacher_other');
+select ok(
+  not ((public.user_scope() -> 'class_ids') @> to_jsonb(:'c5'::text)),
+  'user_scope does not include another school''s class');
+select ok(
+  not ((public.user_scope() -> 'grade_ids') @> to_jsonb(:'g5'::text)),
+  'user_scope does not include another school''s grade');
 select tests.clear_authentication();
 
 -- Authenticated admin can rename a phase; the CAPS link is re-derived or cleared.
@@ -271,6 +307,22 @@ select ok(
   (select count(distinct school_id) from public.list_school_grades(false)) >= 2,
   'super_admin list_school_grades includes school_id so rows from different schools stay distinct');
 select tests.clear_authentication();
+
+-- A class in a different year must not replace the calendar-year placeholder.
+select tests.create_school('Placeholder School', 'PLS') as sp \gset
+select label as placeholder from public.academic_years where school_id = :'sp' and is_current \gset
+insert into public.classes (school_id, name, academic_year, grade)
+  values (:'sp', 'Old Year', '2020-2021', 5);
+select is(
+  (select label from public.academic_years where school_id = :'sp' and is_current),
+  :'placeholder',
+  'inserting a class for a different year does not claim the placeholder year');
+insert into public.classes (school_id, name, academic_year, grade)
+  values (:'sp', 'Current Year', :'placeholder' || '-' || (:'placeholder'::int + 1)::text, 5);
+select is(
+  (select label from public.academic_years where school_id = :'sp' and is_current),
+  :'placeholder' || '-' || (:'placeholder'::int + 1)::text,
+  'inserting a class for the placeholder school year claims that year');
 
 select * from finish();
 rollback;

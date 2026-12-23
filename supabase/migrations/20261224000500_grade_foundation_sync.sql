@@ -253,6 +253,12 @@ begin
   if v_label is null or v_label !~ '^\d{4}$' then
     return new;
   end if;
+  -- Claim only when the inserted class belongs to the placeholder year, or to the
+  -- school-year label that starts in that placeholder year (2026 -> 2026-2027).
+  if pg_catalog.btrim(coalesce(new.academic_year, '')) is distinct from v_label
+     and pg_catalog.btrim(coalesce(new.academic_year, '')) not like v_label || '-%' then
+    return new;
+  end if;
 
   update public.academic_years
      set is_current = false
