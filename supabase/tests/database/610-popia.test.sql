@@ -1,6 +1,6 @@
 -- POPIA: consent, export, deletion, RLS on the new tables.
 begin;
-select plan(38);
+select plan(44);
 
 select tests.create_school('Alpha', 'POP') as sa \gset
 select tests.create_school('Beta', 'POB') as sb \gset
@@ -54,6 +54,37 @@ select throws_ok(
   format($$select public.record_learner_consent(%L, public.current_privacy_notice_version())$$, :'s2'),
   '42501', null, 'parent cannot consent for another child');
 select tests.clear_authentication();
+
+-- Signup helper is service-role only: anon and authenticated must not forge consent.
+select ok(not has_function_privilege('anon',
+  'public.record_learner_consent_for_parent(uuid,uuid,text)', 'execute'),
+  'anon has no execute on record_learner_consent_for_parent');
+select ok(not has_function_privilege('authenticated',
+  'public.record_learner_consent_for_parent(uuid,uuid,text)', 'execute'),
+  'authenticated has no execute on record_learner_consent_for_parent');
+select ok(has_function_privilege('service_role',
+  'public.record_learner_consent_for_parent(uuid,uuid,text)', 'execute'),
+  'service_role can execute record_learner_consent_for_parent');
+select tests.authenticate_as(:'parent_other');
+select throws_ok(
+  format($$select public.record_learner_consent_for_parent(%L::uuid, %L::uuid, '2026-12-23')$$,
+    :'s2', :'parent_other'),
+  '42501',
+  'permission denied for function record_learner_consent_for_parent',
+  'authenticated cannot call the signup consent function');
+select tests.clear_authentication();
+set local role anon;
+select throws_ok(
+  format($$select public.record_learner_consent_for_parent(%L::uuid, %L::uuid, '2026-12-23')$$,
+    :'s2', :'parent_other'),
+  '42501',
+  'permission denied for function record_learner_consent_for_parent',
+  'anon cannot call the signup consent function');
+reset role;
+select is(
+  (select count(*)::int from learner_consents where student_id = :'s2'),
+  0,
+  'failed signup consent calls write no consent row');
 
 select ok(public.learner_has_consent(:'s1'), 'consent is active');
 select is(
