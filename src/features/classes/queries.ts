@@ -2,6 +2,7 @@ import "server-only";
 import { isUuid } from "@/lib/ids";
 import type { Tables } from "@/lib/database.types";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { GRADE_OPTIONS, gradeOptionsFrom, type GradeOption } from "./grade";
 
 export type ClassRecord = Tables<"classes">;
 export type ClassRow = ClassRecord & { teacherNames: string[]; studentCount: number };
@@ -132,6 +133,14 @@ export async function countClassesWithoutHomeroom(): Promise<number> {
     .is("homeroom_teacher_id", null);
   if (error) throw error;
   return count ?? 0;
+}
+
+/** Active grades of the caller's school. Falls back to Grade R–12 if the RPC is unavailable. */
+export async function listSchoolGradeOptions(keepOrdinal?: number | null): Promise<GradeOption[]> {
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.rpc("list_school_grades", { p_active_only: false });
+  if (error || !data) return GRADE_OPTIONS;
+  return gradeOptionsFrom(data, keepOrdinal);
 }
 
 export async function getVisibleStudent(id: string) {

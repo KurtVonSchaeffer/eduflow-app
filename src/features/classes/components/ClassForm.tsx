@@ -3,10 +3,18 @@
 import { useActionState } from "react";
 import { createClass, updateClass } from "@/features/classes/actions";
 import type { ClassRecord, TeacherOption } from "@/features/classes/queries";
-import { GRADE_OPTIONS } from "@/features/classes/grade";
+import { GRADE_OPTIONS, type GradeOption } from "@/features/classes/grade";
 import { cardClass, fieldClass, firstError, labelClass, primaryButtonClass } from "@/components/ui/form-styles";
 
-export function ClassForm({ teachers, cls }: { teachers: TeacherOption[]; cls?: ClassRecord }) {
+export function ClassForm({
+  teachers,
+  cls,
+  gradeOptions = GRADE_OPTIONS,
+}: {
+  teachers: TeacherOption[];
+  cls?: ClassRecord;
+  gradeOptions?: GradeOption[];
+}) {
   const action = cls ? updateClass.bind(null, cls.id) : createClass;
   const [state, formAction, pending] = useActionState(action, null);
   const error = firstError(state);
@@ -27,7 +35,7 @@ export function ClassForm({ teachers, cls }: { teachers: TeacherOption[]; cls?: 
           <label htmlFor="class-grade" className={labelClass}>Grade</label>
           <select id="class-grade" name="grade" defaultValue={cls?.grade ?? ""} className={fieldClass}>
             <option value="">Not set</option>
-            {GRADE_OPTIONS.map((g) => (
+            {gradeOptions.map((g) => (
               <option key={g.value} value={g.value}>{g.label}</option>
             ))}
           </select>

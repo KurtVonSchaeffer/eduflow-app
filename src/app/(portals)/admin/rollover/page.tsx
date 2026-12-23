@@ -5,9 +5,10 @@ import { PageHeader } from "@/components/ui/page-header";
 import { nextAcademicYear } from "@/features/rollover/logic";
 import { RolloverWizard } from "@/features/rollover/components/RolloverWizard";
 import { listActiveClassesForRollover } from "@/features/rollover/queries";
+import { listSchoolGradeOptions } from "@/features/classes/queries";
 
 export default async function RolloverPage() {
-  const classes = await listActiveClassesForRollover();
+  const [classes, gradeOptions] = await Promise.all([listActiveClassesForRollover(), listSchoolGradeOptions()]);
   return (
     <div className="mx-auto max-w-5xl">
       <PageHeader title="Move to a new year" subtitle="Move every class and learner on to the next school year." backHref="/admin/classes" />
@@ -23,7 +24,7 @@ export default async function RolloverPage() {
           }
         />
       ) : (
-        <RolloverWizard classes={classes} defaultYear={nextAcademicYear(classes.map((c) => c.academicYear))} />
+        <RolloverWizard classes={classes} defaultYear={nextAcademicYear(classes.map((c) => c.academicYear))} gradeOptions={gradeOptions} />
       )}
     </div>
   );

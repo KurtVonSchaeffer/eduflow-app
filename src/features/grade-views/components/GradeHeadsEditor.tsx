@@ -5,12 +5,20 @@ import { startTransition, useActionState, useState, useTransition, type FormEven
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Select } from "@/components/ui/field";
 import { IconButton } from "@/components/ui/icon-button";
-import { formatGrade, GRADE_OPTIONS } from "@/features/classes/grade";
+import { formatGrade, GRADE_OPTIONS, type GradeOption } from "@/features/classes/grade";
 import { addGradeHead, removeGradeHead } from "@/features/grade-views/actions";
 import type { GradeHeadRow } from "@/features/grade-views/queries";
 
 /** Assign and remove grade heads: teachers who can see every class in a grade (read-only). */
-export function GradeHeadsEditor({ heads, teachers }: { heads: GradeHeadRow[]; teachers: { id: string; fullName: string }[] }) {
+export function GradeHeadsEditor({
+  heads,
+  teachers,
+  gradeOptions = GRADE_OPTIONS,
+}: {
+  heads: GradeHeadRow[];
+  teachers: { id: string; fullName: string }[];
+  gradeOptions?: GradeOption[];
+}) {
   const [state, formAction, adding] = useActionState(addGradeHead, null);
   const [removing, startRemove] = useTransition();
   const [removeError, setRemoveError] = useState<string | null>(null);
@@ -72,7 +80,7 @@ export function GradeHeadsEditor({ heads, teachers }: { heads: GradeHeadRow[]; t
             <Field label="Grade" error={fe?.grade}>
               <Select name="grade" defaultValue="" required>
                 <option value="" disabled>Choose a grade</option>
-                {GRADE_OPTIONS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
+                {gradeOptions.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
               </Select>
             </Field>
           </div>

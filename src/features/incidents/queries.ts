@@ -4,6 +4,7 @@ import type { Tables } from "@/lib/database.types";
 import { getProfile } from "@/lib/auth";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { applyIncidentFilters, INCIDENT_PAGE_SIZE, studentEmbed, type IncidentFilters } from "./filters";
+import { listSchoolGradeOptions } from "@/features/classes/queries";
 
 export type Incident = Tables<"incidents">;
 export type IncidentStatus = Incident["status"];
@@ -122,18 +123,20 @@ export async function listFilteredIncidents(
 export type IncidentFilterOptions = {
   classes: { id: string; name: string }[];
   observationTypes: { id: string; label: string }[];
+  grades: { value: number; label: string }[];
 };
 
 /** Classes and observation types for the filter form (whatever the caller can read under RLS). */
 export async function listIncidentFilterOptions(): Promise<IncidentFilterOptions> {
   const supabase = await createServerSupabase();
-  const [classes, types] = await Promise.all([
+  const [classes, types, grades] = await Promise.all([
     supabase.from("classes").select("id, name").is("archived_at", null).order("name"),
     supabase.from("observation_types").select("id, label").order("position").order("label"),
+    listSchoolGradeOptions(),
   ]);
   if (classes.error) throw classes.error;
   if (types.error) throw types.error;
-  return { classes: classes.data ?? [], observationTypes: types.data ?? [] };
+  return { classes: classes.data ?? [], observationTypes: types.data ?? [], grades };
 }
 
 export type AuditEntry = { id: number; action: string; entity: string; createdAt: string; actorName: string | null; details: unknown };

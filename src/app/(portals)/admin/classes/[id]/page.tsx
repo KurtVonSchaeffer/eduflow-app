@@ -5,7 +5,7 @@ import { ClassForm } from "@/features/classes/components/ClassForm";
 import { ClassStudentsEditor } from "@/features/classes/components/ClassStudentsEditor";
 import { ClassTeachersEditor } from "@/features/classes/components/ClassTeachersEditor";
 import { UnarchiveClassButton } from "@/features/classes/components/UnarchiveClassButton";
-import { getClassWithStudents, listStudentsNotInClass, listTeachers } from "@/features/classes/queries";
+import { getClassWithStudents, listSchoolGradeOptions, listStudentsNotInClass, listTeachers } from "@/features/classes/queries";
 import { formatDate, plural } from "@/lib/format";
 
 export default async function AdminClassPage({ params }: { params: Promise<{ id: string }> }) {
@@ -32,11 +32,15 @@ export default async function AdminClassPage({ params }: { params: Promise<{ id:
     );
   }
 
-  const [teachers, candidates] = await Promise.all([listTeachers(), listStudentsNotInClass(id)]);
+  const [teachers, candidates, gradeOptions] = await Promise.all([
+    listTeachers(),
+    listStudentsNotInClass(id),
+    listSchoolGradeOptions(cls.grade),
+  ]);
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title={cls.name} subtitle={plural(cls.students.length, "student")} backHref="/admin/classes" />
-      <ClassForm teachers={teachers} cls={cls} />
+      <ClassForm teachers={teachers} cls={cls} gradeOptions={gradeOptions} />
       <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
         <ClassTeachersEditor classId={cls.id} teachers={teachers} assigned={cls.teacherIds} />
         <ClassStudentsEditor classId={cls.id} students={cls.students} candidates={candidates} />

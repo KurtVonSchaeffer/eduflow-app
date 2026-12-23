@@ -7,13 +7,17 @@ import { FilterTabs } from "@/components/ui/filter-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { ClassForm } from "@/features/classes/components/ClassForm";
 import { formatGrade } from "@/features/classes/grade";
-import { listClasses, listTeachers } from "@/features/classes/queries";
+import { listClasses, listSchoolGradeOptions, listTeachers } from "@/features/classes/queries";
 import { formatDate } from "@/lib/format";
 
 export default async function AdminClassesPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const { view } = await searchParams;
   const archived = view === "archived";
-  const [classes, teachers] = await Promise.all([listClasses({ archived }), archived ? Promise.resolve([]) : listTeachers()]);
+  const [classes, teachers, gradeOptions] = await Promise.all([
+    listClasses({ archived }),
+    archived ? Promise.resolve([]) : listTeachers(),
+    archived ? Promise.resolve([]) : listSchoolGradeOptions(),
+  ]);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -34,7 +38,7 @@ export default async function AdminClassesPage({ searchParams }: { searchParams:
           { href: "/admin/classes?view=archived", label: "Archived", active: archived },
         ]}
       />
-      {!archived && <ClassForm teachers={teachers} />}
+      {!archived && <ClassForm teachers={teachers} gradeOptions={gradeOptions} />}
       <DataTable
         caption={archived ? "Archived classes" : "Classes"}
         rows={classes}

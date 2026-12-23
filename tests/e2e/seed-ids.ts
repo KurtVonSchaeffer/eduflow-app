@@ -50,3 +50,25 @@ export const SEED = {
   /** students[0] has one emergency contact (Ngozi Adeyemi, aunt) and medical notes (mild asthma, no allergies). */
   contacts: { amaraAunt: id(71) },
 } as const;
+
+/** Second tenant used by isolation tests. Password is the same as SJA seed users. */
+export const RVP = {
+  school: id(100),
+  users: {
+    admin: id(101),
+    teacher: id(102),
+    teacher2: id(103),
+    parent: id(104),
+  },
+  emails: {
+    admin: "admin@riverside.test",
+    teacher: "teacher@riverside.test",
+    teacher2: "teacher2@riverside.test",
+    parent: "parent@riverside.test",
+  },
+  classes: { gradeR: id(111), grade4: id(112), grade10: id(113) },
+  students: Array.from({ length: 6 }, (_, i) => ({
+    id: id(121 + i),
+    admissionNumber: `RVP-${String(i + 1).padStart(3, "0")}`,
+  })),
+} as const;

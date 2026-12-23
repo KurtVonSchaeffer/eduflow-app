@@ -75,7 +75,7 @@ export function IncidentFilterForm({
           <Field label="Grade">
             <Select name="grade" defaultValue={filters.grade === null ? "" : filters.grade === 0 ? "R" : String(filters.grade)}>
               <option value="">All grades</option>
-              {GRADE_OPTIONS.map((g) => (
+              {(options.grades?.length ? options.grades : GRADE_OPTIONS).map((g) => (
                 <option key={g.value} value={g.value === 0 ? "R" : String(g.value)}>
                   {g.label}
                 </option>

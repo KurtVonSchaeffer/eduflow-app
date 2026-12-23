@@ -11,7 +11,7 @@ import { ConfirmDialog } from "@/components/ui/dialog";
 import { Field, FormError, Input, Select } from "@/components/ui/field";
 import { GradientCard } from "@/components/ui/gradient-card";
 import { StatCard } from "@/components/ui/stat-card";
-import { GRADE_OPTIONS, formatGrade } from "@/features/classes/grade";
+import { GRADE_OPTIONS, formatGrade, type GradeOption } from "@/features/classes/grade";
 import { confirmRollover, type RolloverResult } from "@/features/rollover/actions";
 import {
   MAX_CLASS_NAME,
@@ -40,7 +40,15 @@ const toTarget = (classId: string, d: Draft): RolloverTarget =>
   d.leaving ? { classId, leaving: true } : { classId, leaving: false, name: d.name, grade: d.grade };
 
 /** Pick year → choose where each class goes → preview and confirm → next steps. */
-export function RolloverWizard({ classes, defaultYear }: { classes: RolloverClass[]; defaultYear: string }) {
+export function RolloverWizard({
+  classes,
+  defaultYear,
+  gradeOptions = GRADE_OPTIONS,
+}: {
+  classes: RolloverClass[];
+  defaultYear: string;
+  gradeOptions?: GradeOption[];
+}) {
   const [step, setStep] = useState<Step>("year");
   const [year, setYear] = useState(defaultYear);
   const [yearError, setYearError] = useState<string>();
@@ -150,7 +158,7 @@ export function RolloverWizard({ classes, defaultYear }: { classes: RolloverClas
                           onChange={(e) => update(c.id, { grade: e.target.value === "" ? null : Number(e.target.value) })}
                         >
                           <option value="">No grade</option>
-                          {GRADE_OPTIONS.map((g) => (
+                          {gradeOptions.map((g) => (
                             <option key={g.value} value={g.value}>
                               {g.label}
                             </option>
