@@ -14,15 +14,16 @@ export async function loadImportContext(admissionNumbers: string[]): Promise<{ s
   for (let i = 0; i < unique.length; i += CHUNK) {
     const { data, error } = await supabase
       .from("students")
-      .select("admission_number, first_name, last_name, date_of_birth, class_id, status")
+      .select("id, admission_number, first_name, last_name, class_id, status")
       .in("admission_number", unique.slice(i, i + CHUNK));
     if (error) throw error;
     for (const s of data ?? []) {
+      const { data: dob } = await supabase.rpc("student_date_of_birth", { p_student: s.id });
       students.push({
         admissionNumber: s.admission_number,
         firstName: s.first_name,
         lastName: s.last_name,
-        dateOfBirth: s.date_of_birth,
+        dateOfBirth: dob ?? null,
         classId: s.class_id,
         status: s.status,
       });

@@ -104,6 +104,25 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"attachment_deletion_queue": {
+                  Row: {
+                    "created_at": string,"id": string,"last_error": string | null,"path": string,"removed_at": string | null,"school_id": string,"student_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"last_error"?: string | null,"path": string,"removed_at"?: string | null,"school_id": string,"student_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"last_error"?: string | null,"path"?: string,"removed_at"?: string | null,"school_id"?: string,"student_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "attachment_deletion_queue_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"attachments": {
                   Row: {
                     "announcement_id": string | null,"created_at": string,"file_name": string,"id": string,"incident_id": string | null,"mime_type": string,"path": string,"school_id": string,"shared_with_parents": boolean,"size_bytes": number,"student_id": string | null,"uploaded_by": string | null
@@ -1219,13 +1238,13 @@ isOneToOne: false
                   ]
                 },"schools": {
                   Row: {
-                    "created_at": string,"direct_parent_contact": boolean,"fee_payment_details": string | null,"id": string,"link_code_prefix": string,"name": string,"parent_absence_alerts": boolean,"parent_email_alerts": boolean,"read_only_from": string | null,"slug": string
+                    "consent_grace_ends_on": string | null,"created_at": string,"direct_parent_contact": boolean,"fee_payment_details": string | null,"id": string,"link_code_prefix": string,"name": string,"parent_absence_alerts": boolean,"parent_email_alerts": boolean,"read_only_from": string | null,"slug": string
                   }
                   Insert: {
-                    "created_at"?: string,"direct_parent_contact"?: boolean,"fee_payment_details"?: string | null,"id"?: string,"link_code_prefix": string,"name": string,"parent_absence_alerts"?: boolean,"parent_email_alerts"?: boolean,"read_only_from"?: string | null,"slug": string
+                    "consent_grace_ends_on"?: string | null,"created_at"?: string,"direct_parent_contact"?: boolean,"fee_payment_details"?: string | null,"id"?: string,"link_code_prefix": string,"name": string,"parent_absence_alerts"?: boolean,"parent_email_alerts"?: boolean,"read_only_from"?: string | null,"slug": string
                   }
                   Update: {
-                    "created_at"?: string,"direct_parent_contact"?: boolean,"fee_payment_details"?: string | null,"id"?: string,"link_code_prefix"?: string,"name"?: string,"parent_absence_alerts"?: boolean,"parent_email_alerts"?: boolean,"read_only_from"?: string | null,"slug"?: string
+                    "consent_grace_ends_on"?: string | null,"created_at"?: string,"direct_parent_contact"?: boolean,"fee_payment_details"?: string | null,"id"?: string,"link_code_prefix"?: string,"name"?: string,"parent_absence_alerts"?: boolean,"parent_email_alerts"?: boolean,"read_only_from"?: string | null,"slug"?: string
                   }
                   Relationships: [
                     
@@ -1494,9 +1513,6 @@ isOneToOne: false
 "class_homeroom_name":
 { Args: { "p_class": string }; Returns: string
                            },
-"consent_required":
-{ Args: Record<PropertyKey, never>; Returns: boolean
-                           },
 "current_privacy_notice_version":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -1543,6 +1559,9 @@ isOneToOne: false
 "learner_has_consent":
 { Args: { "p_student": string }; Returns: boolean
                            },
+"learner_processing_allowed":
+{ Args: { "p_student": string }; Returns: boolean
+                           },
 "link_code_hash":
 { Args: { "p_normalized": string }; Returns: string
                            },
@@ -1559,6 +1578,12 @@ isOneToOne: false
                            },
 "mark_announcements_read":
 { Args: { "p_announcements": (string)[] }; Returns: number
+                           },
+"mark_attachment_deletion_failed":
+{ Args: { "p_error": string,"p_path": string }; Returns: undefined
+                           },
+"mark_attachment_deletions_removed":
+{ Args: { "p_paths": (string)[] }; Returns: undefined
                            },
 "mark_incidents_read":
 { Args: { "p_incidents": (string)[] }; Returns: number
@@ -1641,6 +1666,9 @@ isOneToOne: false
 "record_learner_consent":
 { Args: { "p_notice_version": string,"p_student": string }; Returns: string
                            },
+"record_learner_consent_for_parent":
+{ Args: { "p_notice_version": string,"p_parent": string,"p_student": string }; Returns: string
+                           },
 "record_staff_notifications":
 { Args: { "p_incident": string,"p_kind": Database["public"]['Enums']["staff_notification_kind"],"p_recipients": (string)[] }; Returns: {
               "id": string,"recipient_id": string
@@ -1691,6 +1719,9 @@ isOneToOne: false
                            },
 "staff_reads_student_care":
 { Args: { "p_student": string }; Returns: boolean
+                           },
+"student_date_of_birth":
+{ Args: { "p_student": string }; Returns: string
                            },
 "submit_demo_request":
 { Args: { "p_email": string,"p_full_name": string,"p_ip_hash": string,"p_learner_band": Database["public"]['Enums']["learner_band"],"p_message": string,"p_phone": string,"p_role": string,"p_school_name": string }; Returns: string

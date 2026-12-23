@@ -152,9 +152,11 @@ export async function getVisibleStudent(id: string) {
   const supabase = await createServerSupabase();
   const { data, error } = await supabase
     .from("students")
-    .select("id, first_name, last_name, admission_number, date_of_birth, classes(name)")
+    .select("id, first_name, last_name, admission_number, classes(name)")
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
-  return data;
+  if (!data) return null;
+  const { data: dob } = await supabase.rpc("student_date_of_birth", { p_student: id });
+  return { ...data, date_of_birth: dob ?? null };
 }

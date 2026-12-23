@@ -15,20 +15,21 @@ import { listMyChildren } from "@/features/guardians/queries";
 import { ParentSlips } from "@/features/permission-slips/components/ParentSlips";
 import { listParentSlips } from "@/features/permission-slips/queries";
 import { AcceptPolicyCard } from "@/features/privacy/components/AcceptPolicyCard";
-import { hasPolicyToAccept } from "@/features/privacy/queries";
+import { childrenNeedingConsent, hasPolicyToAccept } from "@/features/privacy/queries";
 
 /** How long a fundraiser that ended stays, so parents see what the school raised. */
 const ENDED_FUNDRAISER_DAYS = 14;
 
 export default async function ParentDashboard() {
   const today = sastToday(new Date());
-  const [children, announcements, fundraisers, policyToAccept, slips, feesDue] = await Promise.all([
+  const [children, announcements, fundraisers, policyToAccept, slips, feesDue, needingConsent] = await Promise.all([
     listMyChildren(),
     listAnnouncements({ limit: 3, pinnedFirst: true }),
     listFundraisersOrNone({ endingFrom: addDays(today, -ENDED_FUNDRAISER_DAYS) }),
     hasPolicyToAccept(),
     listParentSlips(),
     listFeesDue(),
+    childrenNeedingConsent(),
   ]);
   await markAnnouncementsRead(announcements.map((a) => a.id)); // shown in full here, so seen (spec §4)
   return (
@@ -38,6 +39,19 @@ export default async function ParentDashboard() {
         <p className="mt-1 text-sm text-ink-muted">Updates from school about your children.</p>
       </header>
       {policyToAccept && <AcceptPolicyCard />}
+      {needingConsent.length > 0 && (
+        <div className="rounded-card bg-surface p-5 shadow-card" data-testid="consent-prompt">
+          <p className="font-semibold text-ink">Please record consent for your child</p>
+          <ul className="mt-2 text-sm text-ink-muted">
+            {needingConsent.map((c) => (
+              <li key={c.id}>
+                <Link href={`/parent/children/${c.id}`} className="font-semibold text-ink underline">{c.firstName}</Link>
+                {" "}needs a parent or guardian to accept the privacy notice.
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <ParentSlips slips={slips} today={today} />
       <FeesDue due={feesDue} />
       <LatestAnnouncements announcements={announcements} href="/parent/announcements" />

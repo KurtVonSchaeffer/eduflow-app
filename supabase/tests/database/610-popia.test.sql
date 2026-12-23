@@ -1,11 +1,11 @@
 -- POPIA: consent, export, deletion, RLS on the new tables.
 begin;
-select plan(30);
-
-drop trigger if exists tests_autogrant_consent on public.students;
+select plan(38);
 
 select tests.create_school('Alpha', 'POP') as sa \gset
 select tests.create_school('Beta', 'POB') as sb \gset
+select tests.end_consent_grace(:'sa');
+select tests.end_consent_grace(:'sb');
 select tests.create_user('admin', :'sa') as admin_a \gset
 select tests.create_user('admin', :'sb') as admin_b \gset
 select tests.create_user('teacher', :'sa') as teacher_a \gset
@@ -133,6 +133,47 @@ select throws_ok(
            values (%L, %L, %L, 'other', 'low', 'x', 'y', now())$$, :'sa', :'s2', :'teacher_a'),
   '42501', null, 'teacher cannot log an incident after consent is withdrawn');
 select tests.clear_authentication();
+
+-- Reads: DOB column is not selectable; parent attachment reads need processing allowed.
+select tests.authenticate_as(:'teacher_a');
+select throws_ok('select date_of_birth from students', '42501', null,
+  'teacher cannot read the date_of_birth column directly');
+select tests.clear_authentication();
+
+select tests.authenticate_as(:'parent_other');
+select is(public.student_date_of_birth(:'s2'), null, 'parent cannot read DOB after grace without consent');
+select tests.clear_authentication();
+
+-- Parent export omits staff-only incident fields.
+select tests.grant_consent(:'s2', :'admin_a');
+insert into incidents (school_id, student_id, reported_by, type, severity, title, description, occurred_at, status, parent_summary, review_note)
+  values (:'sa', :'s2', :'teacher_a', 'other', 'low', 'Shared title', 'SECRET DESCRIPTION', now(), 'approved', 'Parent summary', 'SECRET NOTE');
+select tests.authenticate_as(:'parent_other');
+select ok(public.export_learner_data(:'s2')::text not like '%SECRET DESCRIPTION%',
+  'parent export does not include incident description');
+select ok(public.export_learner_data(:'s2')::text not like '%SECRET NOTE%',
+  'parent export does not include review notes');
+select ok(public.export_learner_data(:'s2') ? 'updates', 'parent export uses parent-visible updates');
+select tests.clear_authentication();
+
+-- Attendance is essential: a register saves even when a learner has no consent after grace.
+insert into students (school_id, first_name, last_name, admission_number, class_id)
+  values (:'sa', 'No', 'Consent', 'P-3', :'c5a') returning id as s3 \gset
+select tests.authenticate_as(:'teacher_a');
+select lives_ok(
+  format($$select public.save_register(%L, (now() at time zone 'Africa/Johannesburg')::date,
+    %L::jsonb)$$, :'c5a', format('[{"student_id":"%s","status":"present"}]', :'s3')),
+  'attendance register saves for a learner without consent');
+select tests.clear_authentication();
+
+-- Grace: before the end date, unconsented processing is allowed.
+select tests.create_school('Grace', 'GRC') as sg \gset
+select ok(
+  (select consent_grace_ends_on = current_date + 30 from schools where id = :'sg'),
+  'new school grace ends in 30 days');
+select ok(
+  exists (select 1 from audit_log where school_id = :'sg' and action = 'consent.grace_started'),
+  'grace start is audited');
 
 select * from finish();
 rollback;

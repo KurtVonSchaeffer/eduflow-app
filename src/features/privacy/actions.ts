@@ -106,3 +106,53 @@ export async function approveDeletion(requestId: string): Promise<ActionResult<n
   const { error } = await supabase.rpc("approve_learner_deletion", { p_request: requestId });
   return error ? fromDbError(error) : ok(null);
 }
+
+async function removeQueuedFiles(studentId?: string): Promise<ActionResult<null>> {
+  const supabase = await createServerSupabase();
+  let query = supabase.from("attachment_deletion_queue").select("path").is("removed_at", null);
+  if (studentId) query = query.eq("student_id", studentId);
+  const { data: queued, error: queueError } = await query;
+  if (queueError) return fromDbError(queueError);
+  const paths = (queued ?? []).map((q) => q.path);
+  if (paths.length === 0) return ok(null);
+
+  const admin = createAdminSupabase();
+  const { error: storageError } = await admin.storage.from("attachments").remove(paths);
+  if (storageError) {
+    for (const path of paths) {
+      await supabase.rpc("mark_attachment_deletion_failed", { p_path: path, p_error: storageError.message });
+    }
+    return fail("The learner was anonymised, but some files could not be removed. Retry file deletion.");
+  }
+  const { error: markError } = await supabase.rpc("mark_attachment_deletions_removed", { p_paths: paths });
+  if (markError) return fromDbError(markError);
+  return ok(null);
+}
+
+export async function actionDeletion(requestId: string): Promise<ActionResult<null>> {
+  const caller = await requireActionRole("admin");
+  if (isActionFailure(caller)) return caller;
+  if (!isUuid(requestId)) return fail(NO_PERMISSION);
+  const supabase = await createServerSupabase();
+  const { data: req } = await supabase
+    .from("data_subject_requests")
+    .select("student_id")
+    .eq("id", requestId)
+    .maybeSingle();
+  if (!req) return fail(NO_PERMISSION);
+
+  const { error } = await supabase.rpc("action_learner_deletion", { p_request: requestId });
+  if (error) return fromDbError(error);
+
+  const files = await removeQueuedFiles(req.student_id);
+  refreshLearner(req.student_id);
+  return files;
+}
+
+export async function retryAttachmentDeletions(): Promise<ActionResult<null>> {
+  const caller = await requireActionRole("admin");
+  if (isActionFailure(caller)) return caller;
+  const result = await removeQueuedFiles();
+  revalidatePath("/admin/privacy");
+  return result;
+}

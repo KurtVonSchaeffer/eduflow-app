@@ -57,7 +57,10 @@ export async function updateStudent(
   if (!parsed.success) return fromZodError(parsed.error);
 
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase.from("students").update(toRow(parsed.data)).eq("id", id).select("id");
+  const row = toRow(parsed.data);
+  // A disabled date field is omitted from the form. Do not write null over a stored date of birth.
+  if (!form.has("dateOfBirth")) delete (row as { date_of_birth?: string | null }).date_of_birth;
+  const { data, error } = await supabase.from("students").update(row).eq("id", id).select("id");
   if (error) return fromDbError(error);
   if (!data?.length) return fail("You do not have permission to do that.");
   revalidatePath("/admin/students", "layout");

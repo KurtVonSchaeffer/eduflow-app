@@ -30,11 +30,16 @@ import { HISTORY_SCHOOL_DAYS, sastToday, schoolDaysBack, yearStart } from "@/fea
 import { listLearnerAttendance } from "@/features/attendance/queries";
 import { AdminConsentCard } from "@/features/privacy/components/AdminConsentCard";
 import { getLearnerConsent } from "@/features/privacy/queries";
+import { getSchool } from "@/features/schools/queries";
+import { requireRole } from "@/lib/auth";
 
 export default async function StudentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, me] = await Promise.all([params, requireRole("admin")]);
   const student = await getStudent(id);
   if (!student) notFound();
+  const profile = await requireRole("admin");
+  const school = profile.school_id ? await getSchool(profile.school_id) : null;
+  const graceOpen = !!school?.consent_grace_ends_on && school.consent_grace_ends_on >= new Date().toISOString().slice(0, 10);
   const today = sastToday(new Date());
   const recentFrom = schoolDaysBack(today, HISTORY_SCHOOL_DAYS);
   const yearFrom = yearStart(today);
@@ -82,7 +87,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
       />
       <div className="grid gap-5 lg:grid-cols-[3fr_2fr] lg:items-start">
         <div className="flex flex-col gap-5">
-          <StudentForm classes={classes} student={student} consentOnFile={consent.consented} />
+          <StudentForm classes={classes} student={student} consentOnFile={consent.consented || graceOpen} />
           <AdminConsentCard consent={consent} />
           <Card title="Attendance">
             <div className="flex flex-col gap-4" data-testid="learner-attendance">

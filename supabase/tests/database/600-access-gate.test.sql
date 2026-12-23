@@ -181,7 +181,7 @@ select tests.clear_authentication();
 
 -- anon
 set local role anon;
-select is((select count(*)::int from students), 0, 'anon sees no students');
+select throws_ok('select id from students', '42501', null, 'anon cannot read students');
 select is((select count(*)::int from incidents), 0, 'anon sees no incidents');
 select throws_ok('select * from student_medical', '42501', null, 'anon cannot read medical notes');
 select throws_ok('select * from learner_consents', '42501', null, 'anon cannot read consents');

@@ -35,6 +35,28 @@ export async function updateSchoolEmailAlerts(
   return ok({ enabled });
 }
 
+/** School admins set the last day of the consent grace period. The change is audited in the database. */
+export async function updateConsentGrace(
+  _prev: ActionResult<{ endsOn: string }> | null,
+  form: FormData,
+): Promise<ActionResult<{ endsOn: string }>> {
+  const caller = await requireActionRole("admin");
+  if (isActionFailure(caller)) return caller;
+  if (!caller.school_id) return fail(NO_PERMISSION);
+  const endsOn = String(form.get("endsOn") ?? "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(endsOn)) return fail("Enter the date the grace period ends.");
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase
+    .from("schools")
+    .update({ consent_grace_ends_on: endsOn })
+    .eq("id", caller.school_id)
+    .select("id");
+  if (error) return fromDbError(error);
+  if (!data?.length) return fail(NO_PERMISSION);
+  revalidatePath("/admin/privacy");
+  return ok({ endsOn });
+}
+
 /** School admins only: email parents when their child is marked absent (default off). */
 export async function updateSchoolAbsenceAlerts(
   _prev: ActionResult<{ enabled: boolean }> | null,

@@ -9,7 +9,7 @@ export function AdminConsentCard({ consent }: { consent: ConsentState }) {
       <p className="text-sm text-ink-muted" data-testid="admin-consent-status">
         {consent.consented
           ? `Consent on file (notice ${consent.noticeVersion}).`
-          : "No parental consent yet. Date of birth, contacts, health notes, updates and attendance stay blocked."}
+          : "No parental consent yet. After the school grace period, date of birth, contacts, health notes and updates stay blocked. Attendance continues."}
       </p>
       <div className="mt-4">
         <h3 className="text-sm font-semibold text-ink">Fields flagged for review</h3>

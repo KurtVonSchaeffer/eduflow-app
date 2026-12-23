@@ -27,13 +27,11 @@ select is_empty(format('select 1 from incidents where id = %L', :'inc_health'),
   'super admin cannot read a health incident');
 select tests.clear_authentication();
 
-select todo('TODO PR 2: super admin must not read learner date of birth', 1);
 select tests.authenticate_as(:'super');
-select is((select date_of_birth from students where id = :'s5'), null,
-  'super admin cannot read date of birth');
+select throws_ok('select date_of_birth from students', '42501', null,
+  'super admin cannot read the date_of_birth column');
 select tests.clear_authentication();
 
-select todo('TODO PR 2: revoke leftover anon table grants on core tables', 1);
 select ok(not has_table_privilege('anon', 'public.students', 'select'),
   'anon has no SELECT grant on students');
 

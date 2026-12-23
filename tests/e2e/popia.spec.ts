@@ -25,6 +25,9 @@ test("parent can export a child's data and request deletion; admin can action it
   const body = await exportRes.json();
   expect(body.learner.first_name).toBeTruthy();
   expect(body.learner.id).toBe(child.id);
+  expect(body.incidents).toBeUndefined();
+  expect(JSON.stringify(body)).not.toContain("description");
+  expect(JSON.stringify(body)).not.toContain("review_note");
 
   await page.getByTestId("request-deletion").click();
   await expect(page.getByTestId("deletion-pending")).toBeVisible();
@@ -35,6 +38,7 @@ test("parent can export a child's data and request deletion; admin can action it
   await page.goto("/admin/privacy");
   await expect(page.getByText(child.admissionNumber)).toBeVisible();
   await page.getByTestId(`action-deletion-${child.admissionNumber}`).click();
+  await page.getByTestId(`confirm-deletion-${child.admissionNumber}`).click();
   await expect(page.getByText("No deletion requests waiting.")).toBeVisible();
 
   expect(sql(`select first_name || last_name from public.students where id = '${child.id}';`)).toBe("DeletedLearner");

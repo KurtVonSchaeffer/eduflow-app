@@ -201,21 +201,16 @@ export async function signUpParent(
     .update({ privacy_version: PRIVACY_VERSION, privacy_accepted_at: new Date().toISOString() })
     .eq("parent_id", userId);
   if (privacyError) console.error("could not record the accepted privacy policy", privacyError.message);
-  const { data: learner } = await admin.from("students").select("school_id").eq("id", studentId).single();
-  if (learner) {
-    const { error: consentError } = await admin.from("learner_consents").insert({
-      school_id: learner.school_id,
-      student_id: studentId,
-      guardian_id: userId,
-      recorded_by: userId,
-      notice_version: PRIVACY_NOTICE_VERSION,
-    });
-    if (consentError) {
-      console.error("could not record learner consent", consentError.message);
-      await admin.from("guardianships").delete().eq("parent_id", userId);
-      await admin.auth.admin.deleteUser(userId);
-      return fail("Something went wrong. Please try again.");
-    }
+  const { error: consentError } = await admin.rpc("record_learner_consent_for_parent", {
+    p_student: studentId,
+    p_parent: userId,
+    p_notice_version: PRIVACY_NOTICE_VERSION,
+  });
+  if (consentError) {
+    await admin.from("guardianships").delete().eq("parent_id", userId);
+    const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
+    if (deleteError) console.error("could not remove auth user after failed consent", userId, deleteError);
+    return fail("Your account could not be created because consent could not be recorded. Please try again.");
   }
   return ok({ email });
 }
