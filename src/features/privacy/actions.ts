@@ -7,9 +7,18 @@ import { isUuid } from "@/lib/ids";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { PRIVACY_VERSION, REASON_MAX } from "./policy";
+import { PRIVACY_NOTICE_VERSION } from "./notice";
 
 const NOT_FOUND = "That could not be found.";
+const NO_PERMISSION = "You do not have permission to do that.";
 const FILES_AT_ONCE = 100;
+
+function refreshLearner(studentId: string) {
+  revalidatePath(`/parent/children/${studentId}`);
+  revalidatePath(`/admin/students/${studentId}`);
+  revalidatePath("/admin/privacy");
+  revalidatePath("/parent", "layout");
+}
 
 /** The signed-in parent accepts the current policy, for all their children. */
 export async function acceptPrivacyPolicy(): Promise<ActionResult<null>> {
@@ -19,6 +28,31 @@ export async function acceptPrivacyPolicy(): Promise<ActionResult<null>> {
   const { error } = await supabase.rpc("accept_privacy_policy", { p_version: PRIVACY_VERSION });
   if (error) return fromDbError(error);
   revalidatePath("/parent", "layout");
+  return ok(null);
+}
+
+export async function recordConsent(studentId: string): Promise<ActionResult<null>> {
+  const caller = await requireActionRole("parent", "admin");
+  if (isActionFailure(caller)) return caller;
+  if (!isUuid(studentId)) return fail(NO_PERMISSION);
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.rpc("record_learner_consent", {
+    p_student: studentId,
+    p_notice_version: PRIVACY_NOTICE_VERSION,
+  });
+  if (error) return fromDbError(error);
+  refreshLearner(studentId);
+  return ok(null);
+}
+
+export async function withdrawConsent(studentId: string): Promise<ActionResult<null>> {
+  const caller = await requireActionRole("parent");
+  if (isActionFailure(caller)) return caller;
+  if (!isUuid(studentId)) return fail(NO_PERMISSION);
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.rpc("withdraw_learner_consent", { p_student: studentId });
+  if (error) return fromDbError(error);
+  refreshLearner(studentId);
   return ok(null);
 }
 

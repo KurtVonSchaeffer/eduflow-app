@@ -28,6 +28,8 @@ import { requireRole } from "@/lib/auth";
 import { AttendanceCounts, AttendanceDayList } from "@/features/attendance/components/AttendanceSummary";
 import { HISTORY_SCHOOL_DAYS, sastToday, schoolDaysBack, yearStart } from "@/features/attendance/logic";
 import { listLearnerAttendance } from "@/features/attendance/queries";
+import { AdminConsentCard } from "@/features/privacy/components/AdminConsentCard";
+import { getLearnerConsent } from "@/features/privacy/queries";
 
 export default async function StudentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, me] = await Promise.all([params, requireRole("admin")]);
@@ -36,7 +38,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   const today = sastToday(new Date());
   const recentFrom = schoolDaysBack(today, HISTORY_SCHOOL_DAYS);
   const yearFrom = yearStart(today);
-  const [classes, guardians, code, care, attendance, photos, threads, fees, arrangement, detentions] = await Promise.all([
+  const [classes, guardians, code, care, attendance, photos, threads, fees, arrangement, detentions, consent] = await Promise.all([
     listClassOptions(student.class_id),
     listGuardians(id),
     getLinkCodeStatus(id),
@@ -47,6 +49,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
     listFeeEntries(id),
     hasFeeArrangement(id),
     listDetentions(id),
+    getLearnerConsent(id),
   ]);
   const conversations = threads.filter((t) => t.lastAt);
   const withdrawn = student.status === "withdrawn";
@@ -79,7 +82,8 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
       />
       <div className="grid gap-5 lg:grid-cols-[3fr_2fr] lg:items-start">
         <div className="flex flex-col gap-5">
-          <StudentForm classes={classes} student={student} />
+          <StudentForm classes={classes} student={student} consentOnFile={consent.consented} />
+          <AdminConsentCard consent={consent} />
           <Card title="Attendance">
             <div className="flex flex-col gap-4" data-testid="learner-attendance">
               <div className="flex flex-col gap-2">

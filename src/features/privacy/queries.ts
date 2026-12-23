@@ -1,5 +1,6 @@
 import "server-only";
 import { allRows, PAGE } from "@/lib/all-rows";
+import { isUuid } from "@/lib/ids";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { AttendanceStatus } from "@/features/attendance/logic";
 import { PRIVACY_VERSION } from "./policy";
@@ -153,5 +154,29 @@ export async function getChildCopy(studentId: string, parentId: string): Promise
     messages: messages
       .map((m) => ({ id: m.id, body: m.body, senderName: m.sender_name, createdAt: m.created_at }))
       .toSorted((a, b) => a.createdAt.localeCompare(b.createdAt)),
+  };
+}
+
+export type ConsentState = {
+  consented: boolean;
+  noticeVersion: string | null;
+  consentedAt: string | null;
+  guardianId: string | null;
+};
+
+export async function getLearnerConsent(studentId: string): Promise<ConsentState> {
+  if (!isUuid(studentId)) return { consented: false, noticeVersion: null, consentedAt: null, guardianId: null };
+  const supabase = await createServerSupabase();
+  const { data } = await supabase
+    .from("learner_consents")
+    .select("notice_version, consented_at, guardian_id")
+    .eq("student_id", studentId)
+    .is("withdrawn_at", null)
+    .maybeSingle();
+  return {
+    consented: !!data,
+    noticeVersion: data?.notice_version ?? null,
+    consentedAt: data?.consented_at ?? null,
+    guardianId: data?.guardian_id ?? null,
   };
 }

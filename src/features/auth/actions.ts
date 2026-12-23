@@ -11,6 +11,7 @@ import { needsTwoFactor, type Role } from "@/lib/roles";
 import { PRIVACY_VERSION } from "@/features/privacy/policy";
 import { roleHome, twoFactorUrl } from "@/lib/routing";
 import { publicEnv } from "@/lib/env";
+import { PRIVACY_NOTICE_VERSION } from "@/features/privacy/notice";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { claimAttempt, releaseAttempt, RESET_LIMIT, SIGN_IN_LIMIT } from "./attempt-limits";
@@ -200,6 +201,22 @@ export async function signUpParent(
     .update({ privacy_version: PRIVACY_VERSION, privacy_accepted_at: new Date().toISOString() })
     .eq("parent_id", userId);
   if (privacyError) console.error("could not record the accepted privacy policy", privacyError.message);
+  const { data: learner } = await admin.from("students").select("school_id").eq("id", studentId).single();
+  if (learner) {
+    const { error: consentError } = await admin.from("learner_consents").insert({
+      school_id: learner.school_id,
+      student_id: studentId,
+      guardian_id: userId,
+      recorded_by: userId,
+      notice_version: PRIVACY_NOTICE_VERSION,
+    });
+    if (consentError) {
+      console.error("could not record learner consent", consentError.message);
+      await admin.from("guardianships").delete().eq("parent_id", userId);
+      await admin.auth.admin.deleteUser(userId);
+      return fail("Something went wrong. Please try again.");
+    }
+  }
   return ok({ email });
 }
 

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { DeletionDecision } from "@/features/privacy/components/DeletionDecision";
+import { flaggedLearnerFields } from "@/features/privacy/inventory";
 import { listDecidedDeletionRequests, listNotAccepted, listOpenDeletionRequests, NOT_ACCEPTED_SHOWN } from "@/features/privacy/queries";
 import { requireRole } from "@/lib/auth";
 import { formatDate, plural } from "@/lib/format";
@@ -12,6 +13,7 @@ const linkClass = "font-semibold text-ink underline underline-offset-2";
 export default async function PrivacyRequestsPage() {
   await requireRole("admin");
   const [open, decided, notAccepted] = await Promise.all([listOpenDeletionRequests(), listDecidedDeletionRequests(), listNotAccepted()]);
+  const flagged = flaggedLearnerFields();
   return (
     <div className="flex max-w-4xl flex-col gap-5">
       <PageHeader title="Privacy" subtitle="Requests from parents about their child's information." />
@@ -56,6 +58,15 @@ export default async function PrivacyRequestsPage() {
             {notAccepted.total > NOT_ACCEPTED_SHOWN && <p className="text-ink-muted">{`Showing the first ${NOT_ACCEPTED_SHOWN}.`}</p>}
           </div>
         )}
+      </Card>
+      <Card title="Learner fields under review">
+        <ul className="list-disc pl-5 text-sm text-ink-muted">
+          {flagged.map((f) => (
+            <li key={`${f.table}.${f.field}`}>
+              {f.table}.{f.field}
+            </li>
+          ))}
+        </ul>
       </Card>
       {decided.length > 0 && (
         <Card title="Answered">

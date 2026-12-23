@@ -26,7 +26,8 @@ import { listReportCards, listSharedMarks } from "@/features/marks/queries";
 import { MessageAboutLink } from "@/features/messages/components/MessageAboutLink";
 import { isDirectContactOn } from "@/features/messages/queries";
 import { ChildInformationCard } from "@/features/privacy/components/ChildInformationCard";
-import { getDeletionRequest } from "@/features/privacy/queries";
+import { ConsentPanel } from "@/features/privacy/components/ConsentPanel";
+import { getDeletionRequest, getLearnerConsent } from "@/features/privacy/queries";
 import { unreadIds } from "@/features/read-receipts/logic";
 import { markIncidentsRead, readIncidentIds } from "@/features/read-receipts/queries";
 import { getSchool } from "@/features/schools/queries";
@@ -47,7 +48,7 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
   const today = sastToday(new Date());
   const child = await getChild(id); // RLS: only the parent's own children
   if (!child) notFound();
-  const [updates, attendance, photos, contactOn, homework, fees, school, absences, active, marks, reports, deletion] = await Promise.all([
+  const [updates, attendance, photos, contactOn, homework, fees, school, absences, active, marks, reports, deletion, consent] = await Promise.all([
     listChildUpdates(child.id),
     listLearnerAttendance(child.id, yearStart(today)),
     listLearnerPhotos(child.id),
@@ -60,6 +61,7 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
     listSharedMarks(child.id),
     listReportCards(child.id),
     getDeletionRequest(child.id),
+    getLearnerConsent(child.id),
   ]);
   // RLS: only files an administrator shared, on approved updates.
   const files = await listIncidentAttachments(updates.map((u) => u.id));
@@ -189,7 +191,15 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
         </div>
       )}
 
-      <ParentCareSection studentId={child.id} firstName={child.firstName} />
+      {consent.consented ? (
+        <ParentCareSection studentId={child.id} firstName={child.firstName} />
+      ) : (
+        <p className="rounded-card bg-surface p-5 text-sm text-ink-muted">
+          Contact and medical details stay hidden until a parent or guardian records consent.
+        </p>
+      )}
+
+      <ConsentPanel studentId={child.id} firstName={child.firstName} consent={consent} />
 
       <ChildInformationCard studentId={child.id} firstName={child.firstName} request={deletion} />
     </div>

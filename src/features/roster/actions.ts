@@ -38,7 +38,7 @@ export async function createStudent(
   const supabase = await createServerSupabase();
   const { data, error } = await supabase
     .from("students")
-    .insert({ ...toRow(parsed.data), school_id: caller.school_id! })
+    .insert({ ...toRow(parsed.data), date_of_birth: null, school_id: caller.school_id! })
     .select("id")
     .single();
   if (error) return fromDbError(error);
