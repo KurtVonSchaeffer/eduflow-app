@@ -4,6 +4,7 @@ import { sendAlert } from "@/features/push/send-alert";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { incidentAlertEmail } from "./email-template";
 import { selectAlertRecipients } from "./recipients";
+import { translatorForEmail } from "@/lib/i18n/server";
 
 /**
  * Emails the parents of an approved incident's learner. Runs after the approval has
@@ -37,12 +38,10 @@ export async function sendIncidentAlerts(incidentId: string): Promise<void> {
       recipients
         .filter((r) => claimedIds.has(r.guardianId))
         .map(async (r) => {
-          const content = incidentAlertEmail({
-            firstName: r.firstName,
-            schoolName: r.schoolName,
-            childUrl: `${site}/parent/children/${r.studentId}`,
-            settingsUrl: `${site}/parent/settings`,
-          });
+          const content = incidentAlertEmail(
+            { firstName: r.firstName, schoolName: r.schoolName, childUrl: `${site}/parent/children/${r.studentId}`, settingsUrl: `${site}/parent/settings` },
+            await translatorForEmail(r.email),
+          );
           const result = await sendAlert({ to: r.email, ...content }, `${site}/parent/children/${r.studentId}`);
           const outcome = result.ok
             ? { status: "sent" as const, sent_at: new Date().toISOString(), error: null }

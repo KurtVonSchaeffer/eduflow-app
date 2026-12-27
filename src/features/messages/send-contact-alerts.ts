@@ -4,8 +4,9 @@ import { mailEnv, publicEnv } from "@/lib/env";
 import { sendAlert } from "@/features/push/send-alert";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { contactAlertEmail, type ContactAlertKind } from "./email-template";
+import { translatorForEmail } from "@/lib/i18n/server";
 
-type Alert = { email: string; school_name: string; first_name: string; path: string; portal: "parent" | "teacher" };
+type Alert = { email: string; school_name: string; first_names: string[]; path: string; portal: "parent" | "teacher" };
 
 /**
  * Emails whoever a new message, photo, homework, fee or report card is for (`id`: its row; for a
@@ -25,22 +26,14 @@ export async function sendContactAlerts(kind: ContactAlertKind, id: string): Pro
       if (Date.now() >= deadline) throw new Error(`ran out of time with ${alerts.length - from} not sent`);
       const nextBatchAt = Date.now() + BATCH_INTERVAL_MS;
       await Promise.all(
-        alerts.slice(from, from + SEND_BATCH).map((a) =>
-          // sendAlert logs its own failures.
-          sendAlert(
-            {
-              to: a.email,
-              ...contactAlertEmail({
-                kind,
-                firstName: a.first_name,
-                schoolName: a.school_name,
-                url: `${site}${a.path}`,
-                settingsUrl: `${site}/${a.portal}/settings`,
-              }),
-            },
-            `${site}${a.path}`,
-          ),
-        ),
+        alerts.slice(from, from + SEND_BATCH).map(async (a) => {
+          const url = `${site}${a.path}`;
+          const content = contactAlertEmail(
+            { kind, firstNames: a.first_names, schoolName: a.school_name, url, settingsUrl: `${site}/${a.portal}/settings` },
+            await translatorForEmail(a.email),
+          );
+          await sendAlert({ to: a.email, ...content }, url); // logs its own failures
+        }),
       );
       if (from + SEND_BATCH < alerts.length) await new Promise((resolve) => setTimeout(resolve, Math.max(0, nextBatchAt - Date.now())));
     }
@@ -52,7 +45,7 @@ export async function sendContactAlerts(kind: ContactAlertKind, id: string): Pro
 async function photoAlerts(id: string): Promise<Alert[]> {
   const { data, error } = await createAdminSupabase().rpc("photo_alert_recipients", { p_photo: id });
   if (error) throw error;
-  return (data ?? []).map((r) => ({ ...r, portal: "parent", path: `/parent/children/${r.student_id}` }));
+  return (data ?? []).map((r) => ({ ...r, first_names: [r.first_name], portal: "parent", path: `/parent/children/${r.student_id}` }));
 }
 
 async function messageAlerts(id: string): Promise<Alert[]> {
@@ -60,13 +53,12 @@ async function messageAlerts(id: string): Promise<Alert[]> {
   if (error) throw error;
   return (data ?? []).map((r) =>
     r.from_parent
-      ? { ...r, portal: "teacher", path: `/teacher/messages/${r.student_id}/${r.parent_id}` }
-      : { ...r, portal: "parent", path: `/parent/messages/${r.student_id}` },
+      ? { ...r, first_names: [r.first_name], portal: "teacher", path: `/teacher/messages/${r.student_id}/${r.parent_id}` }
+      : { ...r, first_names: [r.first_name], portal: "parent", path: `/parent/messages/${r.student_id}` },
   );
 }
 
 const PAGE = 1000; // PostgREST returns at most this many rows at once
-const names = new Intl.ListFormat("en-ZA", { type: "conjunction" });
 
 /** One alert per parent, linked to the child's page, or to all their children when it concerns several. */
 async function familyAlerts(kind: "homework" | "fee" | "report", id: string): Promise<Alert[]> {
@@ -85,7 +77,7 @@ async function familyAlerts(kind: "homework" | "fee" | "report", id: string): Pr
       ...data.map((r): Alert => ({
         email: r.email,
         school_name: r.school_name,
-        first_name: names.format(r.first_names),
+        first_names: r.first_names,
         portal: "parent",
         path: r.student_ids.length === 1 ? `/parent/children/${r.student_ids[0]}` : "/parent/dashboard",
       })),

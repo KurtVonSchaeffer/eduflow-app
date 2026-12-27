@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
 import { removeSubscription, saveSubscription } from "@/features/push/actions";
+import { useT } from "@/lib/i18n/client";
 
 type State = "checking" | "unsupported" | "off" | "on";
 
@@ -15,6 +16,7 @@ export function PhoneNotifications() {
 }
 
 function DeviceSwitch({ publicKey }: { publicKey: string }) {
+  const t = useT();
   const [state, setState] = useState<State>("checking");
   const [busy, setBusy] = useState(false);
 
@@ -30,14 +32,14 @@ function DeviceSwitch({ publicKey }: { publicKey: string }) {
 
   async function turnOn() {
     if ((await Notification.requestPermission()) !== "granted") {
-      return toast({ title: "Notifications are blocked. Allow them for EduFlow in your browser's settings.", tone: "danger" });
+      return toast({ title: t("Notifications are blocked. Allow them for EduFlow in your browser's settings."), tone: "danger" });
     }
     const registration = await navigator.serviceWorker.ready;
     const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKey });
     const result = await saveSubscription(subscription.toJSON());
     if (!result.ok) {
       await subscription.unsubscribe();
-      return toast({ title: result.error, tone: "danger" });
+      return toast({ title: t.message(result.error), tone: "danger" });
     }
     setState("on");
   }
@@ -57,28 +59,28 @@ function DeviceSwitch({ publicKey }: { publicKey: string }) {
     try {
       await (state === "on" ? turnOff() : turnOn());
     } catch {
-      toast({ title: "That didn't work. Please try again.", tone: "danger" });
+      toast({ title: t("That didn't work. Please try again."), tone: "danger" });
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Card title="Notifications on this device">
+    <Card title={t("Notifications on this device")}>
       <div className="flex flex-col gap-4" data-testid="phone-notifications">
         {state === "unsupported" ? (
           <p className="text-sm text-ink-muted">
-            On an iPhone or iPad, first tap Share, then Add to Home Screen. Open EduFlow from there and come back to this page. Other browsers may not support notifications.
+            {t("On an iPhone or iPad, first tap Share, then Add to Home Screen. Open EduFlow from there and come back to this page. Other browsers may not support notifications.")}
           </p>
         ) : (
           <>
             <p className="text-sm text-ink-muted">
               {state === "on"
-                ? "On. You get a notification here whenever we email you. Signing out turns it off."
-                : "Get a notification here whenever we email you. It can show your child's or a learner's first name on your lock screen."}
+                ? t("On. You get a notification here whenever we email you. Signing out turns it off.")
+                : t("Get a notification here whenever we email you. It can show your child's or a learner's first name on your lock screen.")}
             </p>
             <Button type="button" variant={state === "on" ? "soft" : undefined} loading={busy} disabled={state === "checking"} onClick={toggle} className="self-start">
-              {state === "on" ? "Turn off" : "Turn on"}
+              {state === "on" ? t("Turn off") : t("Turn on")}
             </Button>
           </>
         )}

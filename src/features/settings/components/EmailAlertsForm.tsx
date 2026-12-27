@@ -6,6 +6,7 @@ import { Checkbox } from "@/components/ui/field";
 import { firstError } from "@/components/ui/form-styles";
 import type { ActionResult } from "@/lib/action-result";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n/client";
 
 type Action = (prev: ActionResult<{ enabled: boolean }> | null, form: FormData) => Promise<ActionResult<{ enabled: boolean }>>;
 
@@ -19,7 +20,7 @@ export function EmailAlertsForm({
   onMessage,
   offMessage,
   testId,
-  title = "Email alerts",
+  title,
 }: {
   action: Action;
   name: string;
@@ -31,14 +32,15 @@ export function EmailAlertsForm({
   testId: string;
   title?: string;
 }) {
+  const t = useT();
   const [state, formAction, pending] = useActionState(action, null);
   const hintId = useId();
   const error = firstError(state);
-  const message = state?.ok ? (state.data.enabled ? onMessage : offMessage) : error;
+  const message = state?.ok ? (state.data.enabled ? onMessage : offMessage) : error && t.message(error);
 
   return (
     <form action={formAction} className="flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card sm:p-6" data-testid={testId}>
-      <h2 className="font-headline text-lg font-bold text-ink">{title}</h2>
+      <h2 className="font-headline text-lg font-bold text-ink">{title ?? t("Email alerts")}</h2>
       <div>
         <Checkbox name={name} label={<span className="font-semibold">{label}</span>} defaultChecked={enabled} aria-describedby={hintId} />
         <p id={hintId} className="pl-8 text-xs text-ink-muted">{hint}</p>
@@ -49,7 +51,7 @@ export function EmailAlertsForm({
         </p>
       )}
       <Button type="submit" loading={pending} className="self-start">
-        Save
+        {t("Save")}
       </Button>
     </form>
   );

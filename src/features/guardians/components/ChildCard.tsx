@@ -9,6 +9,7 @@ import { newUpdatesLabel } from "@/features/read-receipts/logic";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import type { Tone } from "@/styles/tokens";
+import { getT } from "@/lib/i18n/server";
 
 const LOOKS: { tone: Tone; illustration: IllustrationName }[] = [
   { tone: "peach", illustration: "book" },
@@ -18,9 +19,10 @@ const LOOKS: { tone: Tone; illustration: IllustrationName }[] = [
 ];
 
 /** A child's hero card on the parent dashboard; `index` picks the colour so siblings look distinct. */
-export function ChildCard({ child, index = 0 }: { child: ChildSummary; index?: number }) {
+export async function ChildCard({ child, index = 0 }: { child: ChildSummary; index?: number }) {
+  const t = await getT();
   const look = LOOKS[index % LOOKS.length];
-  const fresh = newUpdatesLabel(child.newUpdates);
+  const fresh = newUpdatesLabel(child.newUpdates, t);
   return (
     <Link
       href={`/parent/children/${child.id}`}
@@ -36,7 +38,7 @@ export function ChildCard({ child, index = 0 }: { child: ChildSummary; index?: n
         {child.firstName} {child.lastName}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Chip tone="neutral" className="bg-surface/70 text-ink">{child.className ?? "Class not assigned yet"}</Chip>
+        <Chip tone="neutral" className="bg-surface/70 text-ink">{child.className ?? t("Class not assigned yet")}</Chip>
         {child.homeroomTeacher && <Chip tone="neutral" className="bg-surface/70 text-ink">{child.homeroomTeacher}</Chip>}
         {fresh && (
           <Chip icon={BellDot} className="bg-ink text-white" title={fresh}>
@@ -51,14 +53,14 @@ export function ChildCard({ child, index = 0 }: { child: ChildSummary; index?: n
         <span className="min-w-0 flex-1 text-sm">
           {child.latestUpdate ? (
             <>
-              <span className="block truncate font-semibold text-ink">Latest update: {child.latestUpdate.title}</span>
-              <span className="text-xs text-ink-muted">{formatDate(child.latestUpdate.occurredAt)}</span>
+              <span className="block truncate font-semibold text-ink">{t("Latest update: {title}", { title: child.latestUpdate.title })}</span>
+              <span className="text-xs text-ink-muted">{formatDate(child.latestUpdate.occurredAt, t.language)}</span>
             </>
           ) : (
-            <span className="font-semibold text-ink">No updates yet</span>
+            <span className="font-semibold text-ink">{t("No updates yet")}</span>
           )}
         </span>
-        <span className="sr-only">View updates</span>
+        <span className="sr-only">{t("View updates")}</span>
         <span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-ink text-white transition-transform duration-150 group-hover:rotate-45">
           <ArrowUpRight className="size-4" />
         </span>

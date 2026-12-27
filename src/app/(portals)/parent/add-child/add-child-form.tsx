@@ -6,20 +6,22 @@ import { Field, Input } from "@/components/ui/field";
 import { Illustration } from "@/components/ui/illustration";
 import { addChild } from "@/features/guardians/actions";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n/client";
 
 export function AddChildForm() {
+  const t = useT();
   const [state, formAction, pending] = useActionState(addChild, null);
   const message = state?.ok
-    ? `${state.data.studentName} is now linked to your account.`
+    ? t("{name} is now linked to your account.", { name: t.message(state.data.studentName) })
     : state
-      ? (state.fieldErrors ? Object.values(state.fieldErrors)[0]?.[0] : undefined) ?? state.error
+      ? t.message((state.fieldErrors ? Object.values(state.fieldErrors)[0]?.[0] : undefined) ?? state.error)
       : null;
 
   return (
     <form action={formAction} className="relative flex flex-col gap-4 overflow-hidden rounded-card bg-surface p-5 shadow-card sm:p-6">
       <Illustration name="star" size={96} className="absolute -top-2 -right-2 size-20 max-[359px]:hidden" />
-      <h2 className="pr-16 font-headline text-lg font-bold text-ink">Add a child</h2>
-      <Field label="Learner link code" hint="Your school office gives each family a one-time code.">
+      <h2 className="pr-16 font-headline text-lg font-bold text-ink">{t("Add a child")}</h2>
+      <Field label={t("Learner link code")} hint={t("Your school office gives each family a one-time code.")}>
         <Input name="code" required autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} enterKeyHint="done" placeholder="ABC-123-456" className="font-mono tracking-widest" />
       </Field>
       {message && (
@@ -28,7 +30,7 @@ export function AddChildForm() {
         </p>
       )}
       <Button type="submit" size="lg" loading={pending}>
-        Add child
+        {t("Add child")}
       </Button>
     </form>
   );

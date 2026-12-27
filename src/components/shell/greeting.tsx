@@ -1,4 +1,5 @@
 import { Avatar } from "@/components/ui/avatar";
+import { getT } from "@/lib/i18n/server";
 
 /** Greeting by South African time; small hours count as evening. */
 export function greetingFor(date: Date): "Good morning" | "Good afternoon" | "Good evening" {
@@ -8,7 +9,8 @@ export function greetingFor(date: Date): "Good morning" | "Good afternoon" | "Go
   return "Good evening";
 }
 
-export function Greeting({ userName, roleLabel }: { userName: string; roleLabel: string }) {
+export async function Greeting({ userName, roleLabel }: { userName: string; roleLabel: string }) {
+  const t = await getT();
   const first = userName.trim().split(/\s+/)[0] || userName;
   return (
     <div className="flex min-w-0 items-center gap-3">
@@ -16,7 +18,7 @@ export function Greeting({ userName, roleLabel }: { userName: string; roleLabel:
       <div className="min-w-0">
         <p className="truncate text-xs font-medium text-ink-muted">{roleLabel}</p>
         <p className="truncate font-headline text-base font-bold text-ink" title={userName}>
-          {greetingFor(new Date())}, {first}
+          {t(greetingFor(new Date()))}, {first}
         </p>
       </div>
     </div>

@@ -3,6 +3,7 @@ import { publicEnv } from "@/lib/env";
 import { sendAlert } from "@/features/push/send-alert";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { announcementEmail } from "./email-template";
+import { translatorForEmail } from "@/lib/i18n/server";
 
 /** Emails per second. Resend allows 10 requests a second; this leaves room for other emails. */
 export const SEND_BATCH = 5;
@@ -20,12 +21,12 @@ export async function sendAnnouncementEmails(announcementId: string): Promise<vo
     const { data: announcement, error } = await supabase.from("announcements").select("title, schools(name)").eq("id", announcementId).single();
     if (error) throw error;
     const site = publicEnv().NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "");
-    const content = announcementEmail({
+    const details = {
       title: announcement.title,
       schoolName: announcement.schools?.name ?? "Your school",
       readUrl: `${site}/parent/announcements`,
       settingsUrl: `${site}/parent/settings`,
-    });
+    };
 
     const deadline = Date.now() + SEND_BUDGET_MS;
     while (Date.now() < deadline) {
@@ -39,6 +40,7 @@ export async function sendAnnouncementEmails(announcementId: string): Promise<vo
 
       await Promise.all(
         batch.map(async ({ guardian_id, email }) => {
+          const content = announcementEmail(details, await translatorForEmail(email));
           const result = await sendAlert({ to: email, ...content }, `${site}/parent/announcements`);
           const outcome = result.ok
             ? { status: "sent" as const, sent_at: new Date().toISOString() }

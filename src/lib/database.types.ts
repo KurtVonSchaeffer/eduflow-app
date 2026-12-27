@@ -753,13 +753,13 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"email": string,"email_alerts": boolean,"full_name": string,"id": string,"role": Database["public"]['Enums']["user_role"],"school_id": string | null,"status": Database["public"]['Enums']["profile_status"]
+                    "created_at": string,"email": string,"email_alerts": boolean,"full_name": string,"id": string,"language": string,"role": Database["public"]['Enums']["user_role"],"school_id": string | null,"status": Database["public"]['Enums']["profile_status"]
                   }
                   Insert: {
-                    "created_at"?: string,"email": string,"email_alerts"?: boolean,"full_name": string,"id": string,"role": Database["public"]['Enums']["user_role"],"school_id"?: string | null,"status"?: Database["public"]['Enums']["profile_status"]
+                    "created_at"?: string,"email": string,"email_alerts"?: boolean,"full_name": string,"id": string,"language"?: string,"role": Database["public"]['Enums']["user_role"],"school_id"?: string | null,"status"?: Database["public"]['Enums']["profile_status"]
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string,"email_alerts"?: boolean,"full_name"?: string,"id"?: string,"role"?: Database["public"]['Enums']["user_role"],"school_id"?: string | null,"status"?: Database["public"]['Enums']["profile_status"]
+                    "created_at"?: string,"email"?: string,"email_alerts"?: boolean,"full_name"?: string,"id"?: string,"language"?: string,"role"?: Database["public"]['Enums']["user_role"],"school_id"?: string | null,"status"?: Database["public"]['Enums']["profile_status"]
                   }
                   Relationships: [
                     {

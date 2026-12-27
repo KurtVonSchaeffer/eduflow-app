@@ -128,3 +128,8 @@ export function formatFileSize(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
+
+/** Where a file opens: the route checks access, then redirects to a short-lived signed URL. */
+export function attachmentHref(id: string, download = false): string {
+  return `/attachments/${id}${download ? "?download=1" : ""}`;
+}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Illustration } from "@/components/ui/illustration";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useT } from "@/lib/i18n/client";
 
 function StateCard({ illustration, title, body, children }: { illustration: "bell" | "folder"; title: string; body: string; children: React.ReactNode }) {
   return (
@@ -17,29 +18,32 @@ function StateCard({ illustration, title, body, children }: { illustration: "bel
 }
 
 export function PortalError({ home, reset }: { home: string; reset: () => void }) {
+  const t = useT();
   return (
-    <StateCard illustration="bell" title="Something went wrong." body="Please try again. If it keeps happening, contact your school office.">
-      <Button onClick={reset}>Try again</Button>
+    <StateCard illustration="bell" title={t("Something went wrong.")} body={t("Please try again. If it keeps happening, contact your school office.")}>
+      <Button onClick={reset}>{t("Try again")}</Button>
       <Button asChild variant="soft">
-        <Link href={home}>Back to dashboard</Link>
+        <Link href={home}>{t("Back to dashboard")}</Link>
       </Button>
     </StateCard>
   );
 }
 
 export function PortalNotFound({ home }: { home: string }) {
+  const t = useT();
   return (
-    <StateCard illustration="folder" title="This page could not be found." body="It may have been removed, or you may not have access to it.">
+    <StateCard illustration="folder" title={t("This page could not be found.")} body={t("It may have been removed, or you may not have access to it.")}>
       <Button asChild>
-        <Link href={home}>Back to dashboard</Link>
+        <Link href={home}>{t("Back to dashboard")}</Link>
       </Button>
     </StateCard>
   );
 }
 
 export function PortalLoading() {
+  const t = useT();
   return (
-    <div aria-busy="true" aria-label="Loading" className="flex flex-col gap-4">
+    <div aria-busy="true" aria-label={t("Loading")} className="flex flex-col gap-4">
       <Skeleton className="h-9 w-1/2 max-w-xs rounded-full" />
       <Skeleton className="h-36 rounded-hero" />
       <Skeleton className="h-24" />

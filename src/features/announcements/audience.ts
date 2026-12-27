@@ -1,11 +1,11 @@
-import { formatGrade } from "@/features/classes/grade";
+import { english, type Translator } from "@/lib/i18n";
 import type { Audience } from "./schemas";
 
 /** "Whole school", "Grade R", "Grade 4B" — who an announcement is for. */
-export function audienceLabel(a: { audience: Audience; grade: number | null; className: string | null }): string {
-  if (a.audience === "grade") return formatGrade(a.grade) ?? "One grade";
-  if (a.audience === "class") return a.className ?? "One class";
-  return "Whole school";
+export function audienceLabel(a: { audience: Audience; grade: number | null; className: string | null }, t: Translator = english): string {
+  if (a.audience === "grade") return a.grade === null ? t("One grade") : a.grade === 0 ? t("Grade R") : t("Grade {grade}", { grade: a.grade });
+  if (a.audience === "class") return a.className ?? t("One class");
+  return t("Whole school");
 }
 
 /** Distinct grades of the school's classes, lowest first (Grade R = 0). */

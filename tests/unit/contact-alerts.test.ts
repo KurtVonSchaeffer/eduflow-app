@@ -1,10 +1,13 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import { translatorIn } from "@/lib/i18n";
 
 const sendMail = vi.fn<(message: { to: string; subject: string; text: string; html: string }) => Promise<{ ok: true }>>(async () => ({ ok: true }));
 const rpc = vi.fn();
 vi.mock("@/lib/mailer", () => ({ sendMail }));
 vi.mock("@/lib/env", () => ({ mailEnv: () => ({ smtpUrl: "smtp://x", from: "x" }), pushEnv: () => null, publicEnv: () => ({ NEXT_PUBLIC_SITE_URL: "https://site.test/" }) }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminSupabase: () => ({ rpc }) }));
+const language = vi.fn(async () => "en");
+vi.mock("@/lib/i18n/server", () => ({ translatorForEmail: async () => translatorIn(await language()) }));
 
 const { sendContactAlerts } = await import("@/features/messages/send-contact-alerts");
 const row = { email: "a@x.test", school_name: "Alpha", first_name: "Lerato", student_id: "s1", parent_id: "p1" };
@@ -44,6 +47,16 @@ it("emails a parent once about homework, naming their children in the class", as
   expect(mail.text).toContain("There is new homework for Ayanda and Lerato in EduFlow.");
   expect(mail.text).toContain("https://site.test/parent/dashboard");
   expect(mail.text).toContain("https://site.test/parent/settings");
+});
+
+it("writes to a parent in Afrikaans when they chose it", async () => {
+  language.mockResolvedValueOnce("af");
+  rpc.mockReturnValueOnce(pages([{ email: "a@x.test", school_name: "Alpha", first_names: ["Ayanda", "Lerato"], student_ids: ["s1", "s2"] }]));
+  await sendContactAlerts("homework", "h1");
+  const mail = sendMail.mock.calls[0][0];
+  expect(mail.subject).toBe("Nuwe huiswerk vir Ayanda en Lerato");
+  expect(mail.html).toContain('<html lang="af">');
+  expect(mail.text).not.toMatch(/Sign in|Settings/);
 });
 
 it("links a fee email to the only child it is about", async () => {

@@ -4,6 +4,7 @@ import * as RadixDialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { useState, useTransition, type ReactElement, type ReactNode } from "react";
 import { Button } from "./button";
+import { useT } from "@/lib/i18n/client";
 
 export function Dialog({
   open,
@@ -20,6 +21,7 @@ export function Dialog({
   description?: string;
   children?: ReactNode;
 }) {
+  const t = useT();
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Trigger asChild>{trigger}</RadixDialog.Trigger>
@@ -37,7 +39,7 @@ export function Dialog({
                 <RadixDialog.Description className="sr-only">{title}</RadixDialog.Description>
               )}
             </div>
-            <RadixDialog.Close aria-label="Close" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-surface-muted">
+            <RadixDialog.Close aria-label={t("Close")} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-surface-muted">
               <X aria-hidden className="size-5" />
             </RadixDialog.Close>
           </div>
@@ -63,13 +65,14 @@ export function ConfirmDialog({
   tone?: "danger" | "primary";
   onConfirm: () => void | Promise<void>;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   return (
     <Dialog open={open} onOpenChange={setOpen} trigger={trigger} title={title} description={description}>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="soft" onClick={() => setOpen(false)}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button
           variant={tone}

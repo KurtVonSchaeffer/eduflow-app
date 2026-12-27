@@ -12,7 +12,7 @@ import {
   type AttachmentTarget,
 } from "@/features/attachments/actions";
 import { uploadAttachment } from "@/features/attachments/upload";
-import { attachmentHref } from "@/features/attachments/components/AttachmentList";
+import { attachmentHref } from "@/features/attachments/rules";
 import {
   ATTACHMENT_ACCEPT,
   ATTACHMENT_MAX_COUNT,

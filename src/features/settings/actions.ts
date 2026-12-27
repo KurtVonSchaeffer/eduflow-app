@@ -4,6 +4,7 @@ import { revalidatePath } from "@/lib/revalidate";
 import { fail, fromDbError, isActionFailure, ok, type ActionResult } from "@/lib/action-result";
 import { requireActionRole } from "@/lib/auth";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { LANGUAGES } from "@/lib/i18n";
 
 const NO_PERMISSION = "You do not have permission to do that.";
 
@@ -103,4 +104,18 @@ export async function updateMyEmailAlerts(
   if (!data?.length) return fail(NO_PERMISSION);
   revalidatePath(`/${caller.role}/settings`);
   return ok({ enabled });
+}
+
+/** The language a parent reads EduFlow and its emails in (profiles_guard: only the account holder may change it). */
+export async function updateMyLanguage(_prev: ActionResult<null> | null, form: FormData): Promise<ActionResult<null>> {
+  const caller = await requireActionRole("parent");
+  if (isActionFailure(caller)) return caller;
+  const language = LANGUAGES.find((l) => l.value === form.get("language"))?.value;
+  if (!language) return fail("Choose a language.");
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.from("profiles").update({ language }).eq("id", caller.id).select("id");
+  if (error) return fromDbError(error);
+  if (!data?.length) return fail(NO_PERMISSION);
+  revalidatePath("/parent", "layout");
+  return ok(null);
 }
