@@ -1,4 +1,4 @@
-import { execSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import type { Page } from "@playwright/test";
 import { SEED, SEED_TOTP_SECRET } from "./seed-ids";
 import { totp } from "./totp";
@@ -11,6 +11,7 @@ export function resetDb() {
   for (let attempt = 1; ; attempt++) {
     try {
       execSync("supabase db reset", { stdio: "pipe", timeout: 240_000 });
+      waitForApi();
       return;
     } catch (error) {
       if (attempt >= 2) {
@@ -19,6 +20,31 @@ export function resetDb() {
       }
     }
   }
+}
+
+/** The API restarts and re-reads the tables after a reset, and refuses sign-ins until then: waits until it
+ * can read a table made after the reset. */
+function waitForApi() {
+  process.loadEnvFile(".env.local");
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
+  for (let i = 0; i < 60; i++) {
+    try {
+      sql("create table if not exists public.reset_done (); grant select on public.reset_done to anon; notify pgrst, 'reload schema';");
+      const status = execFileSync(
+        "curl",
+        ["-s", "-o", "/dev/null", "-w", "%{http_code}", "-H", `apikey: ${key}`, "http://localhost:54321/rest/v1/reset_done"],
+        { encoding: "utf8" },
+      );
+      if (status === "200") {
+        sql("drop table public.reset_done;");
+        return;
+      }
+    } catch {
+      // The database or the API is still restarting.
+    }
+    execSync("sleep 1");
+  }
+  throw new Error("The API did not come back after the database reset.");
 }
 
 export async function login(page: Page, email: string, password = "Password123!") {

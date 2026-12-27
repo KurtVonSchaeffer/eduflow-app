@@ -14,6 +14,9 @@ import { getSchool } from "@/features/schools/queries";
 import { requireRole } from "@/lib/auth";
 import { plural } from "@/lib/format";
 
+// Charging a whole school emails its parents a few a second after the save (see send-contact-alerts.ts).
+export const maxDuration = 300;
+
 export default async function AdminFeesPage() {
   const profile = await requireRole("admin");
   const [balances, batches, options, school] = await Promise.all([

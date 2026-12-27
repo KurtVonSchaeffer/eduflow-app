@@ -1,10 +1,24 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { SEED } from "./seed-ids";
-import { login, resetDb, sql } from "./helpers";
+import { MAILPIT, login, resetDb, sql } from "./helpers";
 
 const CHILD = SEED.students[0]; // taught by `teacher`, guarded by `parent`
 
-test.beforeAll(() => resetDb());
+test.beforeAll(async () => {
+  resetDb();
+  await fetch(`${MAILPIT}/messages`, { method: "DELETE" }); // start with an empty inbox
+});
+
+/** Waits for exactly one email to the parent whose subject starts with `subject`, and returns its text. */
+async function emailToParent(subject: string): Promise<string> {
+  const find = async (): Promise<{ ID: string }[]> => {
+    const { messages } = await fetch(`${MAILPIT}/messages?limit=200`).then((r) => r.json());
+    return (messages ?? []).filter((m: { Subject: string; To: { Address: string }[] }) => m.Subject.startsWith(subject) && m.To.some((t) => t.Address === SEED.emails.parent));
+  };
+  await expect.poll(async () => (await find()).length, { timeout: 20_000 }).toBe(1);
+  const mail = await fetch(`${MAILPIT}/message/${(await find())[0].ID}`).then((r) => r.json());
+  return `${mail.Subject}\n${mail.Text}\n${mail.HTML}`;
+}
 
 async function signedIn(browser: Browser, email: string, home: RegExp): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
@@ -27,6 +41,7 @@ test("a teacher sets homework; the parent sees it and asks about it", async ({ b
   await form.getByLabel("Due").fill("2099-01-20");
   await form.getByRole("button", { name: "Set homework" }).click();
   await expect(teacher.getByTestId("homework-list")).toContainText("Maths, page 12");
+  expect(await emailToParent("New homework for ")).not.toContain("Maths"); // the details stay in EduFlow
 
   const parent = await signedIn(browser, SEED.emails.parent, /\/parent\/dashboard/);
   await parent.goto(`/parent/children/${CHILD.id}`);
@@ -60,6 +75,7 @@ test("an admin charges fees and records a payment; the parent sees the balance",
   await charge.getByLabel("Class", { exact: true }).selectOption(CHILD.classId);
   await charge.getByRole("button", { name: "Charge fee" }).click();
   await expect(admin.getByTestId("fee-batches")).toContainText("Term 1 fees");
+  expect(await emailToParent("New school fee for ")).not.toMatch(/Term 1|1\s?500/);
 
   await admin.goto(`/admin/students/${CHILD.id}`);
   await admin.waitForLoadState("networkidle");

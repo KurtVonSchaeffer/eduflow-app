@@ -6,7 +6,7 @@ const rpc = vi.fn();
 const updates: { guardian: string; status: string }[] = [];
 
 vi.mock("@/lib/mailer", () => ({ sendMail: (...a: unknown[]) => sendMail(...a) }));
-vi.mock("@/lib/env", () => ({ publicEnv: () => ({ NEXT_PUBLIC_SITE_URL: "https://app.example/" }) }));
+vi.mock("@/lib/env", () => ({ pushEnv: () => null, publicEnv: () => ({ NEXT_PUBLIC_SITE_URL: "https://app.example/" }) }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminSupabase: () => ({
     rpc,

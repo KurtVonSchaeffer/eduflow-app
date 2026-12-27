@@ -1,6 +1,8 @@
 "use server";
 
+import { after } from "next/server";
 import { sastToday } from "@/features/attendance/logic";
+import { sendContactAlerts } from "@/features/messages/send-contact-alerts";
 import { fail, fromDbError, fromZodError, isActionFailure, ok, type ActionResult } from "@/lib/action-result";
 import { requireActionRole } from "@/lib/auth";
 import { isUuid } from "@/lib/ids";
@@ -28,15 +30,16 @@ export async function setHomework(classId: string, _prev: ActionResult<null> | n
   if (!parsed.success) return fromZodError(parsed.error);
 
   const supabase = await createServerSupabase();
-  const { error } = await supabase.from("homework").insert({
+  const { data, error } = await supabase.from("homework").insert({
     school_id: caller.school_id,
     class_id: classId,
     title: parsed.data.title,
     details: parsed.data.details,
     due_date: parsed.data.dueDate,
     created_by: caller.id,
-  });
+  }).select("id").single();
   if (error) return fromDbError(error);
+  after(() => sendContactAlerts("homework", data.id));
   refresh(classId);
   return ok(null);
 }

@@ -1,5 +1,5 @@
 import {
-  BookOpen, CalendarCheck, ClipboardList, Home, Inbox, Layers, LayoutDashboard, Megaphone, MessageCircle, NotebookPen, PlusCircle, School, ScrollText, Settings, ShieldCheck, UserPlus, Users, Wallet,
+  BookOpen, CalendarCheck, CalendarDays, ClipboardList, GraduationCap, Home, Inbox, Layers, LayoutDashboard, Megaphone, MessageCircle, NotebookPen, PlusCircle, School, ScrollText, Settings, ShieldCheck, UserPlus, Users, Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -23,6 +23,8 @@ export const navIcons = {
   attendance: CalendarCheck,
   messages: MessageCircle,
   fees: Wallet,
+  calendar: CalendarDays,
+  reports: GraduationCap,
 } satisfies Record<string, LucideIcon>;
 
 export type NavIconName = keyof typeof navIcons;

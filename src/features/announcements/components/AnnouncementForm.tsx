@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Checkbox, Field, FormError, Input, Select, Textarea } from "@/components/ui/field";
+import { Checkbox, Field, FormError, Input, Textarea } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
 import { createAnnouncement, updateAnnouncement } from "@/features/announcements/actions";
 import type { Announcement, AudienceOptions } from "@/features/announcements/queries";
 import { BODY_MAX, TITLE_MAX, type Audience } from "@/features/announcements/schemas";
-import { formatGrade } from "@/features/classes/grade";
+import { AudienceFields } from "./AudienceFields";
 
 /**
  * Create (no `announcement`) or edit an announcement. "Also email parents" is offered
@@ -71,35 +71,14 @@ export function AnnouncementForm({
         <Field label="Announcement" hint={`Plain text, up to ${BODY_MAX.toLocaleString("en-ZA")} characters. Line breaks are kept.`} error={fieldError("body")}>
           <Textarea name="body" required maxLength={BODY_MAX} rows={6} defaultValue={announcement?.body} />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Who should see this" error={fieldError("audience")}>
-            <Select name="audience" value={audience} onChange={(e) => setAudience(e.target.value as Audience)}>
-              <option value="school">Whole school</option>
-              <option value="grade" disabled={options.grades.length === 0}>One grade</option>
-              <option value="class" disabled={options.classes.length === 0}>One class</option>
-            </Select>
-          </Field>
-          {audience === "grade" && (
-            <Field label="Grade" error={fieldError("grade")}>
-              <Select name="grade" required defaultValue={announcement?.grade ?? ""}>
-                <option value="" disabled>Choose a grade</option>
-                {options.grades.map((g) => (
-                  <option key={g} value={g}>{formatGrade(g)}</option>
-                ))}
-              </Select>
-            </Field>
-          )}
-          {audience === "class" && (
-            <Field label="Class" error={fieldError("classId")}>
-              <Select name="classId" required defaultValue={announcement?.classId ?? ""}>
-                <option value="" disabled>Choose a class</option>
-                {options.classes.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </Select>
-            </Field>
-          )}
-        </div>
+        <AudienceFields
+          options={options}
+          audience={audience}
+          onAudienceChange={setAudience}
+          grade={announcement?.grade}
+          classId={announcement?.classId}
+          fieldError={fieldError}
+        />
         <div className="flex flex-col">
           <Checkbox name="pinned" defaultChecked={announcement?.pinned ?? false} label={<span className="font-semibold">Pin to the top</span>} />
           {!announcement && (

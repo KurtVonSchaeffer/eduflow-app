@@ -28,7 +28,7 @@ export function BottomNav({ items }: { items: NavItem[] }) {
               >
                 <Icon aria-hidden className="size-5 shrink-0" />
                 {/* Below 380px only icons fit (up to five items); the label stays for screen readers. */}
-                <span className={active && !iconsOnly ? "text-sm font-semibold max-[379px]:sr-only" : "sr-only"}>{label}</span>
+                <span className={active && !iconsOnly ? "text-sm font-semibold whitespace-nowrap max-[379px]:sr-only" : "sr-only"}>{label}</span>
                 {!!badge && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-rose-ink" aria-hidden />}
               </Link>
             </li>

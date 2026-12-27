@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Field, Input, Select } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
+import { listReportedAway } from "@/features/absences/queries";
 import { formatGrade } from "@/features/classes/grade";
 import { formatSchoolDate, registerDate, sastToday } from "@/features/attendance/logic";
 import { listAttendanceOverview } from "@/features/attendance/queries";
@@ -18,7 +19,7 @@ export default async function AdminAttendancePage({ searchParams }: { searchPara
   const query = await searchParams;
   const today = sastToday(new Date());
   const date = registerDate(query.date, today);
-  const classes = await listAttendanceOverview(date);
+  const [classes, away] = await Promise.all([listAttendanceOverview(date), listReportedAway(date)]);
   const taken = classes.filter((c) => c.taken).length;
   const absent = classes.reduce((n, c) => n + c.counts.absent, 0);
   const late = classes.reduce((n, c) => n + c.counts.late, 0);
@@ -44,6 +45,19 @@ export default async function AdminAttendancePage({ searchParams }: { searchPara
           <StatCard tone="rose" label="Absent" value={absent} testId="total-absent" />
           <StatCard tone="peach" label="Late" value={late} testId="total-late" />
         </div>
+      )}
+
+      {away.length > 0 && (
+        <Card title="Reported away by parents">
+          <ul className="flex flex-col divide-y divide-line" data-testid="reported-away">
+            {away.map((a) => (
+              <li key={a.id} className="py-3 first:pt-0 last:pb-0">
+                <p className="font-semibold text-ink">{a.className ? `${a.name}, ${a.className}` : a.name}</p>
+                {a.reason && <p className="text-sm [overflow-wrap:anywhere] text-ink-muted">{a.reason}</p>}
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
 
       <section className="flex flex-col gap-3">

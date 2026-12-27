@@ -1,4 +1,6 @@
 import { PageHeader } from "@/components/ui/page-header";
+import { PhoneNotifications } from "@/features/push/components/PhoneNotifications";
+import { pushEnv } from "@/lib/env";
 import { updateMyEmailAlerts } from "@/features/settings/actions";
 import { EmailAlertsForm } from "@/features/settings/components/EmailAlertsForm";
 import { requireRole } from "@/lib/auth";
@@ -18,6 +20,7 @@ export default async function TeacherSettingsPage() {
         offMessage="Saved. We will not email you. You can still see reviews and messages in EduFlow."
         testId="my-email-alerts"
       />
+      {pushEnv() && <PhoneNotifications />}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { CalendarCheck, NotebookPen } from "lucide-react";
+import { CalendarCheck, GraduationCap, NotebookPen } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -25,12 +25,20 @@ export default async function TeacherClassPage({ params }: { params: Promise<{ i
           <>
             {canSendPhotos && <SendPhotos learners={cls.students.map((s) => ({ id: s.id, name: `${s.firstName} ${s.lastName}` }))} />}
             {isTaughtBy(cls, me.id) && (
-              <Button asChild variant="soft">
-                <Link href={`/teacher/classes/${cls.id}/homework`}>
-                  <NotebookPen aria-hidden className="size-4" />
-                  Homework
-                </Link>
-              </Button>
+              <>
+                <Button asChild variant="soft">
+                  <Link href={`/teacher/classes/${cls.id}/homework`}>
+                    <NotebookPen aria-hidden className="size-4" />
+                    Homework
+                  </Link>
+                </Button>
+                <Button asChild variant="soft">
+                  <Link href={`/teacher/classes/${cls.id}/marks`}>
+                    <GraduationCap aria-hidden className="size-4" />
+                    Marks
+                  </Link>
+                </Button>
+              </>
             )}
             <Button asChild size="md">
               <Link href={`/teacher/classes/${cls.id}/register`}>

@@ -3,11 +3,14 @@ import { beforeEach, expect, it, vi } from "vitest";
 const sendMail = vi.fn<(message: { to: string; subject: string; text: string; html: string }) => Promise<{ ok: true }>>(async () => ({ ok: true }));
 const rpc = vi.fn();
 vi.mock("@/lib/mailer", () => ({ sendMail }));
-vi.mock("@/lib/env", () => ({ mailEnv: () => ({ smtpUrl: "smtp://x", from: "x" }), publicEnv: () => ({ NEXT_PUBLIC_SITE_URL: "https://site.test/" }) }));
+vi.mock("@/lib/env", () => ({ mailEnv: () => ({ smtpUrl: "smtp://x", from: "x" }), pushEnv: () => null, publicEnv: () => ({ NEXT_PUBLIC_SITE_URL: "https://site.test/" }) }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminSupabase: () => ({ rpc }) }));
 
 const { sendContactAlerts } = await import("@/features/messages/send-contact-alerts");
 const row = { email: "a@x.test", school_name: "Alpha", first_name: "Lerato", student_id: "s1", parent_id: "p1" };
+
+/** An rpc result read a page at a time with .range(). */
+const pages = (rows: unknown[]) => ({ range: async (from: number, to: number) => ({ data: rows.slice(from, to + 1), error: null }) });
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -29,6 +32,49 @@ it("links a parent to their own pages", async () => {
   expect(sendMail.mock.calls[0][0].text).toContain("https://site.test/parent/messages/s1");
   expect(sendMail.mock.calls[1][0]).toMatchObject({ subject: "New photo of Lerato" });
   expect(sendMail.mock.calls[1][0].text).toContain("https://site.test/parent/children/s1");
+});
+
+it("emails a parent once about homework, naming their children in the class", async () => {
+  const parent = { email: "a@x.test", school_name: "Alpha" };
+  rpc.mockReturnValueOnce(pages([{ ...parent, first_names: ["Ayanda", "Lerato"], student_ids: ["s1", "s2"] }]));
+  await sendContactAlerts("homework", "h1");
+  expect(rpc).toHaveBeenCalledWith("homework_alert_recipients", { p_homework: "h1" });
+  const mail = sendMail.mock.calls[0][0];
+  expect(mail).toMatchObject({ to: "a@x.test", subject: "New homework for Ayanda and Lerato" });
+  expect(mail.text).toContain("There is new homework for Ayanda and Lerato in EduFlow.");
+  expect(mail.text).toContain("https://site.test/parent/dashboard");
+  expect(mail.text).toContain("https://site.test/parent/settings");
+});
+
+it("links a fee email to the only child it is about", async () => {
+  rpc.mockReturnValueOnce(pages([{ email: "a@x.test", school_name: "Alpha", first_names: ["Lerato"], student_ids: ["s1"] }]));
+  await sendContactAlerts("fee", "f1");
+  expect(rpc).toHaveBeenCalledWith("fee_alert_recipients", { p_charge: "f1" });
+  expect(sendMail.mock.calls[0][0]).toMatchObject({ subject: "New school fee for Lerato" });
+  expect(sendMail.mock.calls[0][0].text).toContain("https://site.test/parent/children/s1");
+});
+
+it("tells a parent about a new report card, without any marks", async () => {
+  rpc.mockReturnValueOnce(pages([{ email: "a@x.test", school_name: "Alpha", first_names: ["Lerato"], student_ids: ["s1"] }]));
+  await sendContactAlerts("report", "r1");
+  expect(rpc).toHaveBeenCalledWith("report_alert_recipients", { p_release: "r1" });
+  expect(sendMail.mock.calls[0][0]).toMatchObject({ subject: "New report card for Lerato" });
+  expect(sendMail.mock.calls[0][0].text).toContain("https://site.test/parent/children/s1");
+});
+
+it("sends a whole school's emails a few a second, past the 1,000-row page", async () => {
+  vi.useFakeTimers();
+  const parents = Array.from({ length: 1003 }, (_, i) => ({ email: `p${i}@x.test`, school_name: "Alpha", first_names: ["Lerato"], student_ids: ["s1"] }));
+  rpc.mockImplementation(() => pages(parents));
+  const done = sendContactAlerts("fee", "b1");
+  await vi.advanceTimersByTimeAsync(500);
+  expect(sendMail).toHaveBeenCalledTimes(5);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(sendMail).toHaveBeenCalledTimes(10);
+  await vi.runAllTimersAsync();
+  await done;
+  expect(new Set(sendMail.mock.calls.map(([m]) => m.to)).size).toBe(1003);
+  vi.useRealTimers();
 });
 
 it("never throws when the lookup fails", async () => {

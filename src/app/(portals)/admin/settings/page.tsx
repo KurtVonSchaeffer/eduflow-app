@@ -2,6 +2,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { ObservationTypesEditor } from "@/features/grade-views/components/ObservationTypesEditor";
 import { PhasesForm } from "@/features/grade-views/components/PhasesForm";
 import { listObservationTypes, listPhases } from "@/features/grade-views/queries";
+import { PhoneNotifications } from "@/features/push/components/PhoneNotifications";
+import { pushEnv } from "@/lib/env";
 import { getSchool } from "@/features/schools/queries";
 import { updateMyEmailAlerts, updateSchoolAbsenceAlerts, updateSchoolDirectContact, updateSchoolEmailAlerts } from "@/features/settings/actions";
 import { EmailAlertsForm } from "@/features/settings/components/EmailAlertsForm";
@@ -28,12 +30,13 @@ export default async function AdminSettingsPage() {
         offMessage="Saved. We will not email you. Updates to review still show under Incidents."
         testId="my-email-alerts"
       />
+      {pushEnv() && <PhoneNotifications />}
       <EmailAlertsForm
         action={updateSchoolEmailAlerts}
         name="parentEmailAlerts"
         title="Parent email alerts"
-        label="Email parents about updates, photos and messages"
-        hint="Parents get a short email saying there is something new, with a link to sign in. The email never includes what happened, the photo or the message. Each parent can also turn these emails off for themselves."
+        label="Email parents about updates, photos, messages, homework, fees and report cards"
+        hint="Parents get a short email saying there is something new, with a link to sign in. The email never includes the details, such as what happened, the photo or the amount. Each parent can also turn these emails off for themselves."
         enabled={school?.parent_email_alerts ?? true}
         onMessage="Saved. Parents will be emailed when there is something new."
         offMessage="Saved. Parents will not be emailed. They can still see everything when they sign in."
