@@ -98,7 +98,7 @@ test("a parent who turns alerts off gets no email", async ({ browser }) => {
   const box = parent.getByRole("checkbox", { name: /email me when there is something new from school/i });
   await expect(box).toBeChecked();
   await box.uncheck();
-  await parent.getByRole("button", { name: "Save", exact: true }).click();
+  await parent.getByTestId("my-email-alerts").getByRole("button", { name: "Save", exact: true }).click();
   await expect(parent.getByTestId("my-email-alerts").getByRole("status")).toContainText("We will not email you");
   expect(sql(`select email_alerts from public.profiles where id = '${SEED.users.parent}';`)).toBe("f");
 
