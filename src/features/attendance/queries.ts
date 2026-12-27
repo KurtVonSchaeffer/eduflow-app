@@ -15,6 +15,8 @@ export type RegisterLearner = {
   admissionNumber: string;
   status: AttendanceStatus | null;
   note: string;
+  /** The reason a parent gave for the learner being away that day ("" when none), or null when not reported. */
+  reportedAway: string | null;
 };
 
 export type Register = {
@@ -41,14 +43,24 @@ export async function getRegister(classId: string, date: string, viewerId: strin
   if (error) throw error;
   if (!cls) return null;
 
-  const { data: rows, error: rowsError } = await supabase
-    .from("attendance")
-    .select("student_id, status, note, recorded_at, recorder:profiles!attendance_recorded_by_fkey(full_name)")
-    .eq("class_id", classId)
-    .eq("date", date)
-    .order("recorded_at", { ascending: false })
-    .limit(CHUNK);
+  const [{ data: rows, error: rowsError }, { data: reports, error: reportsError }] = await Promise.all([
+    supabase
+      .from("attendance")
+      .select("student_id, status, note, recorded_at, recorder:profiles!attendance_recorded_by_fkey(full_name)")
+      .eq("class_id", classId)
+      .eq("date", date)
+      .order("recorded_at", { ascending: false })
+      .limit(CHUNK),
+    supabase
+      .from("absence_reports")
+      .select("student_id, reason, students!inner(class_id)")
+      .eq("students.class_id", classId)
+      .lte("from_date", date)
+      .gte("to_date", date),
+  ]);
   if (rowsError) throw rowsError;
+  if (reportsError) throw reportsError;
+  const reasons = new Map(reports.map((r) => [r.student_id, r.reason]));
   const byStudent = new Map((rows ?? []).map((r) => [r.student_id, r]));
 
   const learners = (cls.students ?? [])
@@ -62,6 +74,7 @@ export async function getRegister(classId: string, date: string, viewerId: strin
         admissionNumber: s.admission_number,
         status: r?.status ?? null,
         note: r?.note ?? "",
+        reportedAway: reasons.get(s.id) ?? null,
       };
     })
     .sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName));

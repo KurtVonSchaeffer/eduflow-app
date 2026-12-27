@@ -1,6 +1,6 @@
 import "server-only";
 import { mailEnv, publicEnv } from "@/lib/env";
-import { sendMail } from "@/lib/mailer";
+import { sendAlert } from "@/features/push/send-alert";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { absenceAlertEmail } from "./email-template";
 import { selectAbsenceRecipients } from "./recipients";
@@ -37,7 +37,7 @@ export async function sendAbsenceAlerts(classId: string, date: string, studentId
           childUrl: `${site}/parent/children/${r.studentId}`,
           settingsUrl: `${site}/parent/settings`,
         });
-        const result = await sendMail({ to: r.email, ...content });
+        const result = await sendAlert({ to: r.email, ...content }, `${site}/parent/children/${r.studentId}`);
         if (!result.ok && !("skipped" in result)) console.error("absence email failed for a guardian", r.guardianId);
       }),
     );

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LatestAnnouncements } from "@/features/announcements/components/LatestAnnouncements";
 import { listAnnouncements } from "@/features/announcements/queries";
+import { ComingUp } from "@/features/calendar/components/ComingUp";
 import { markAnnouncementsRead } from "@/features/read-receipts/queries";
 import { ChildCard } from "@/features/guardians/components/ChildCard";
 import { listMyChildren } from "@/features/guardians/queries";
@@ -17,6 +18,7 @@ export default async function ParentDashboard() {
         <p className="mt-1 text-sm text-ink-muted">Updates from school about your children.</p>
       </header>
       <LatestAnnouncements announcements={announcements} href="/parent/announcements" />
+      <ComingUp href="/parent/calendar" />
       {children.length === 0 ? (
         <EmptyState
           illustration="star"

@@ -7,6 +7,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { gradientBg } from "@/components/ui/tone-classes";
 import { LatestAnnouncements } from "@/features/announcements/components/LatestAnnouncements";
 import { listAnnouncements } from "@/features/announcements/queries";
+import { ComingUp } from "@/features/calendar/components/ComingUp";
 import { markAnnouncementsRead } from "@/features/read-receipts/queries";
 import { listMyClasses } from "@/features/classes/queries";
 import { IncidentList } from "@/features/incidents/components/IncidentList";
@@ -86,6 +87,8 @@ export default async function TeacherDashboard() {
           </ul>
         </section>
       )}
+
+      <ComingUp href="/teacher/calendar" />
 
       {classes.length > 0 && (
         <div className="grid grid-cols-2 gap-3 sm:gap-4">

@@ -1,6 +1,6 @@
 import "server-only";
 import { mailEnv, publicEnv } from "@/lib/env";
-import { sendMail } from "@/lib/mailer";
+import { sendAlert } from "@/features/push/send-alert";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { staffAlertEmail, type StaffNotificationKind } from "./staff-email-template";
 import { selectStaffRecipients } from "./staff-recipients";
@@ -45,7 +45,7 @@ export async function sendStaffAlerts(incidentId: string, kind: StaffNotificatio
             incidentUrl: `${site}/${portal}/incidents/${incidentId}`,
             settingsUrl: `${site}/${portal}/settings`,
           });
-          const result = await sendMail({ to: r.email, ...content });
+          const result = await sendAlert({ to: r.email, ...content }, `${site}/${portal}/incidents/${incidentId}`);
           const outcome = result.ok
             ? { status: "sent" as const, error: null }
             : { status: "failed" as const, error: "skipped" in result ? "SMTP is not configured" : result.error.slice(0, 500) };

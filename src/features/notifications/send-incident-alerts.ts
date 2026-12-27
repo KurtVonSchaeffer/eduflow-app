@@ -1,6 +1,6 @@
 import "server-only";
 import { mailEnv, publicEnv } from "@/lib/env";
-import { sendMail } from "@/lib/mailer";
+import { sendAlert } from "@/features/push/send-alert";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { incidentAlertEmail } from "./email-template";
 import { selectAlertRecipients } from "./recipients";
@@ -43,7 +43,7 @@ export async function sendIncidentAlerts(incidentId: string): Promise<void> {
             childUrl: `${site}/parent/children/${r.studentId}`,
             settingsUrl: `${site}/parent/settings`,
           });
-          const result = await sendMail({ to: r.email, ...content });
+          const result = await sendAlert({ to: r.email, ...content }, `${site}/parent/children/${r.studentId}`);
           const outcome = result.ok
             ? { status: "sent" as const, sent_at: new Date().toISOString(), error: null }
             : { status: "failed" as const, error: "skipped" in result ? "SMTP is not configured" : result.error.slice(0, 500) };

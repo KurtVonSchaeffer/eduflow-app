@@ -7,6 +7,8 @@ import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { GradientCard } from "@/components/ui/gradient-card";
 import { IconButton } from "@/components/ui/icon-button";
+import { ReportAbsence } from "@/features/absences/components/ReportAbsence";
+import { listUpcomingAbsences } from "@/features/absences/queries";
 import { AttachmentList } from "@/features/attachments/components/AttachmentList";
 import { LearnerPhotos } from "@/features/attachments/components/LearnerPhotos";
 import { listIncidentAttachments, listLearnerPhotos } from "@/features/attachments/queries";
@@ -19,6 +21,8 @@ import { listFeeEntries } from "@/features/fees/queries";
 import { HomeworkList } from "@/features/homework/components/HomeworkList";
 import { listHomework } from "@/features/homework/queries";
 import { ParentCareSection } from "@/features/learner-care/components/ParentCareSection";
+import { isStudentActive } from "@/features/learner-care/queries";
+import { listReportCards, listSharedMarks } from "@/features/marks/queries";
 import { MessageAboutLink } from "@/features/messages/components/MessageAboutLink";
 import { isDirectContactOn } from "@/features/messages/queries";
 import { unreadIds } from "@/features/read-receipts/logic";
@@ -41,7 +45,7 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
   const today = sastToday(new Date());
   const child = await getChild(id); // RLS: only the parent's own children
   if (!child) notFound();
-  const [updates, attendance, photos, contactOn, homework, fees, school] = await Promise.all([
+  const [updates, attendance, photos, contactOn, homework, fees, school, absences, active, marks, reports] = await Promise.all([
     listChildUpdates(child.id),
     listLearnerAttendance(child.id, yearStart(today)),
     listLearnerPhotos(child.id),
@@ -49,6 +53,10 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
     listHomework(child.classId, today),
     listFeeEntries(child.id),
     me.school_id ? getSchool(me.school_id) : null,
+    listUpcomingAbsences(child.id, today),
+    isStudentActive(child.id),
+    listSharedMarks(child.id),
+    listReportCards(child.id),
   ]);
   // RLS: only files an administrator shared, on approved updates.
   const files = await listIncidentAttachments(updates.map((u) => u.id));
@@ -83,6 +91,35 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
       {homework.length > 0 && (
         <Card title="Homework">
           <HomeworkList homework={homework} today={today} actionFor={(h) => messageAbout(`homework:${h.id}`, `"${h.title}"`)} />
+        </Card>
+      )}
+
+      {(marks.length > 0 || reports.length > 0) && (
+        <Card title="Marks and reports">
+          {reports.length > 0 && (
+            <ul className="mb-4 flex flex-wrap gap-2 last:mb-0">
+              {reports.map((r) => (
+                <li key={r.id}>
+                  <Button asChild variant="soft">
+                    <Link href={`/parent/children/${child.id}/reports/${r.id}`}>{`Term ${r.term} report, ${r.academicYear}`}</Link>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {marks.length > 0 && (
+            <ul className="flex flex-col divide-y divide-line" data-testid="shared-marks">
+              {marks.map((m) => (
+                <li key={m.id} className="flex items-center justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold [overflow-wrap:anywhere] text-ink">{`${m.subject}: ${m.title}`}</p>
+                    <p className="text-sm text-ink-muted">{formatSchoolDate(m.date)}</p>
+                  </div>
+                  <p className="shrink-0 font-semibold text-ink tabular-nums">{`${m.mark} / ${m.outOf}`}</p>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
       )}
 
@@ -126,6 +163,8 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
           </ol>
         )}
       </section>
+
+      {active && <ReportAbsence studentId={child.id} firstName={child.firstName} today={today} reports={absences} myId={me.id} />}
 
       <ParentAttendanceSection
         rows={attendance}

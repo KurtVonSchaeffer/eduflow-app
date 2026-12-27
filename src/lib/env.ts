@@ -54,6 +54,13 @@ export function mailEnv(): { smtpUrl: string; from: string } | null {
   return smtpUrl && from ? { smtpUrl, from } : null;
 }
 
+/** Keys for phone notifications; null (notifications off) unless both are set. */
+export function pushEnv(): { publicKey: string; privateKey: string } | null {
+  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+  const privateKey = process.env.VAPID_PRIVATE_KEY;
+  return publicKey && privateKey ? { publicKey, privateKey } : null;
+}
+
 /** Public contact address shown in the site footer; null hides it. */
 export function contactEmail(): string | null {
   return process.env.NEXT_PUBLIC_CONTACT_EMAIL || null;

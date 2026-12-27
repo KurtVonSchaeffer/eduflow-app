@@ -1,12 +1,12 @@
 import "server-only";
 import { publicEnv } from "@/lib/env";
-import { sendMail } from "@/lib/mailer";
+import { sendAlert } from "@/features/push/send-alert";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { announcementEmail } from "./email-template";
 
 /** Emails per second. Resend allows 10 requests a second; this leaves room for other emails. */
 export const SEND_BATCH = 5;
-const BATCH_INTERVAL_MS = 1000;
+export const BATCH_INTERVAL_MS = 1000;
 /** Stop claiming well before the page's 300-second maxDuration; the admin can send the rest. */
 export const SEND_BUDGET_MS = 240_000;
 
@@ -39,7 +39,7 @@ export async function sendAnnouncementEmails(announcementId: string): Promise<vo
 
       await Promise.all(
         batch.map(async ({ guardian_id, email }) => {
-          const result = await sendMail({ to: email, ...content });
+          const result = await sendAlert({ to: email, ...content }, `${site}/parent/announcements`);
           const outcome = result.ok
             ? { status: "sent" as const, sent_at: new Date().toISOString() }
             : { status: "failed" as const, error: "skipped" in result ? "SMTP is not configured" : result.error.slice(0, 500) };

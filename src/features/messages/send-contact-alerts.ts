@@ -1,38 +1,49 @@
 import "server-only";
+import { BATCH_INTERVAL_MS, SEND_BATCH, SEND_BUDGET_MS } from "@/features/announcements/send-announcement-emails";
 import { mailEnv, publicEnv } from "@/lib/env";
-import { sendMail } from "@/lib/mailer";
+import { sendAlert } from "@/features/push/send-alert";
 import { createAdminSupabase } from "@/lib/supabase/admin";
-import { contactAlertEmail } from "./email-template";
+import { contactAlertEmail, type ContactAlertKind } from "./email-template";
 
 type Alert = { email: string; school_name: string; first_name: string; path: string; portal: "parent" | "teacher" };
 
 /**
- * Emails whoever a new message or photo is for. The database decides who that is and skips it while
- * an earlier one is unread or recent. Runs after the save (via after()) and never throws.
+ * Emails whoever a new message, photo, homework, fee or report card is for (`id`: its row; for a
+ * group charge, the batch; for reports, the release). The database decides who that is and skips it while an earlier one is unread or recent.
+ * Sends a few a second, as a fee can go to a whole school. Runs after the save (via after()) and never throws.
  */
-export async function sendContactAlerts(kind: "message" | "photo", id: string): Promise<void> {
+export async function sendContactAlerts(kind: ContactAlertKind, id: string): Promise<void> {
   if (!mailEnv()) {
     console.warn("SMTP_URL/MAIL_FROM not set; email skipped for", kind, id);
     return;
   }
   try {
-    const alerts = kind === "photo" ? await photoAlerts(id) : await messageAlerts(id);
+    const alerts = await ALERTS[kind](id);
     const site = publicEnv().NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "");
-    await Promise.all(
-      alerts.map((a) =>
-        // sendMail logs its own failures.
-        sendMail({
-          to: a.email,
-          ...contactAlertEmail({
-            kind,
-            firstName: a.first_name,
-            schoolName: a.school_name,
-            url: `${site}${a.path}`,
-            settingsUrl: `${site}/${a.portal}/settings`,
-          }),
-        }),
-      ),
-    );
+    const deadline = Date.now() + SEND_BUDGET_MS;
+    for (let from = 0; from < alerts.length; from += SEND_BATCH) {
+      if (Date.now() >= deadline) throw new Error(`ran out of time with ${alerts.length - from} not sent`);
+      const nextBatchAt = Date.now() + BATCH_INTERVAL_MS;
+      await Promise.all(
+        alerts.slice(from, from + SEND_BATCH).map((a) =>
+          // sendAlert logs its own failures.
+          sendAlert(
+            {
+              to: a.email,
+              ...contactAlertEmail({
+                kind,
+                firstName: a.first_name,
+                schoolName: a.school_name,
+                url: `${site}${a.path}`,
+                settingsUrl: `${site}/${a.portal}/settings`,
+              }),
+            },
+            `${site}${a.path}`,
+          ),
+        ),
+      );
+      if (from + SEND_BATCH < alerts.length) await new Promise((resolve) => setTimeout(resolve, Math.max(0, nextBatchAt - Date.now())));
+    }
   } catch (err) {
     console.error("contact emails failed for", kind, id, err instanceof Error ? err.message : err);
   }
@@ -53,3 +64,40 @@ async function messageAlerts(id: string): Promise<Alert[]> {
       : { ...r, portal: "parent", path: `/parent/messages/${r.student_id}` },
   );
 }
+
+const PAGE = 1000; // PostgREST returns at most this many rows at once
+const names = new Intl.ListFormat("en-ZA", { type: "conjunction" });
+
+/** One alert per parent, linked to the child's page, or to all their children when it concerns several. */
+async function familyAlerts(kind: "homework" | "fee" | "report", id: string): Promise<Alert[]> {
+  const supabase = createAdminSupabase();
+  const alerts: Alert[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const query =
+      kind === "homework"
+        ? supabase.rpc("homework_alert_recipients", { p_homework: id })
+        : kind === "fee"
+          ? supabase.rpc("fee_alert_recipients", { p_charge: id })
+          : supabase.rpc("report_alert_recipients", { p_release: id });
+    const { data, error } = await query.range(from, from + PAGE - 1);
+    if (error) throw error;
+    alerts.push(
+      ...data.map((r): Alert => ({
+        email: r.email,
+        school_name: r.school_name,
+        first_name: names.format(r.first_names),
+        portal: "parent",
+        path: r.student_ids.length === 1 ? `/parent/children/${r.student_ids[0]}` : "/parent/dashboard",
+      })),
+    );
+    if (data.length < PAGE) return alerts;
+  }
+}
+
+const ALERTS: Record<ContactAlertKind, (id: string) => Promise<Alert[]>> = {
+  message: messageAlerts,
+  photo: photoAlerts,
+  homework: (id) => familyAlerts("homework", id),
+  fee: (id) => familyAlerts("fee", id),
+  report: (id) => familyAlerts("report", id),
+};

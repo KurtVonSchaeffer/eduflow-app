@@ -1,7 +1,18 @@
 import { oneLine, renderEmail, type EmailContent } from "@/features/notifications/email-template";
 
+export type ContactAlertKind = "message" | "photo" | "homework" | "fee" | "report";
+
+const WHAT: Record<ContactAlertKind, string> = {
+  message: "a new message about",
+  photo: "a new photo of",
+  homework: "new homework for",
+  fee: "a new school fee for",
+  report: "a new report card for",
+};
+
 export type ContactAlertInput = {
-  kind: "message" | "photo";
+  kind: ContactAlertKind;
+  /** The learner, or all of the parent's children it concerns ("Ayanda and Lerato"). */
   firstName: string;
   schoolName: string;
   /** Absolute link to the conversation, or to the child's page. */
@@ -9,14 +20,14 @@ export type ContactAlertInput = {
   settingsUrl: string;
 };
 
-/** "New message" or "New photo" email. POPIA: only the learner's first name and the school's name. */
+/** "New message", photo, homework or fee email. POPIA: only learners' first names and the school's name. */
 export function contactAlertEmail(input: ContactAlertInput): EmailContent {
   const firstName = oneLine(input.firstName);
-  const what = input.kind === "photo" ? "photo of" : "message about";
+  const what = WHAT[input.kind];
   return renderEmail({
     schoolName: oneLine(input.schoolName),
-    subject: `New ${what} ${firstName}`,
-    lead: `There is a new ${what} ${firstName} in EduFlow. Sign in to see it.`,
+    subject: `New ${what.replace(/^(a )?new /, "")} ${firstName}`,
+    lead: `There is ${what} ${firstName} in EduFlow. Sign in to see it.`,
     buttonLabel: "Sign in to see it",
     buttonUrl: input.url,
     linkLabel: "Sign in to see it",

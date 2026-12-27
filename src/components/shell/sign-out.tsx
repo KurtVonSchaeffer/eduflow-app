@@ -1,11 +1,26 @@
+"use client";
+
 import { LogOut } from "lucide-react";
 import { signOut } from "@/features/auth/actions";
 import { cn } from "@/lib/cn";
 
+/** Stops this device's notifications, so the next person to use it doesn't see them. */
+async function stopNotifications() {
+  if (!("serviceWorker" in navigator && "PushManager" in window)) return;
+  const registration = await navigator.serviceWorker.getRegistration();
+  const subscription = await registration?.pushManager.getSubscription();
+  await subscription?.unsubscribe();
+}
+
 /** Sign-out form; `withLabel` shows the text next to the icon (sidebar footer). */
 export function SignOut({ withLabel = false, className }: { withLabel?: boolean; className?: string }) {
   return (
-    <form action={signOut}>
+    <form
+      action={async () => {
+        await stopNotifications().catch(() => {}); // never keeps anyone signed in
+        await signOut();
+      }}
+    >
       <button
         type="submit"
         aria-label={withLabel ? undefined : "Sign out"}

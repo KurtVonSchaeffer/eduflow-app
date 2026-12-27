@@ -33,7 +33,7 @@ export function StatusPill({ status }: { status: AttendanceStatus }) {
 type RowState = { status: AttendanceStatus; note: string; noteOpen: boolean };
 
 /**
- * A class register. Everyone starts as Present (or their saved status); one tap moves a learner
+ * A class register. Everyone starts as Present (Excused if a parent reported them away, or their saved status); one tap moves a learner
  * to the next status (Present, Absent, Late, Excused). Notes are optional and tucked away.
  * With `canEdit` false the register is read-only.
  */
@@ -53,7 +53,7 @@ export function RegisterForm({
   savedBy: string | null;
 }) {
   const [rows, setRows] = useState<Record<string, RowState>>(() =>
-    Object.fromEntries(learners.map((l) => [l.id, { status: l.status ?? "present", note: l.note, noteOpen: false }])),
+    Object.fromEntries(learners.map((l) => [l.id, { status: l.status ?? (l.reportedAway === null ? "present" : "excused"), note: l.note, noteOpen: false }])),
   );
   const [state, formAction, pending] = useActionState<SaveRegisterState | null, FormData>(saveRegister, null);
 
@@ -81,7 +81,7 @@ export function RegisterForm({
         {lastSaved
           ? `Saved at ${sastTime(lastSaved)}${!state?.ok && savedBy ? ` by ${savedBy}` : ""}.`
           : canEdit
-            ? "Not taken yet. Everyone starts as Present. Tap a learner to change their status."
+            ? "Not taken yet. Everyone starts as Present, or Excused if a parent reported them away. Tap a learner to change their status."
             : "No register was taken on this day."}
       </p>
 
@@ -133,6 +133,11 @@ export function RegisterForm({
                   </button>
                 )}
               </div>
+              {l.reportedAway !== null && (
+                <p className="px-3 pb-2 text-sm [overflow-wrap:anywhere] text-ink-muted" data-testid="reported-away">
+                  {l.reportedAway ? `A parent reported them away: ${l.reportedAway}` : "A parent reported them away."}
+                </p>
+              )}
               {canEdit && row.noteOpen && (
                 <div id={noteId} className="px-2 pt-1 pb-2">
                   <label htmlFor={`${noteId}-input`} className="mb-1.5 block text-sm font-semibold text-ink">

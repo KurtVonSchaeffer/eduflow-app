@@ -1,5 +1,7 @@
 "use server";
 
+import { after } from "next/server";
+import { sendContactAlerts } from "@/features/messages/send-contact-alerts";
 import { fail, fromDbError, fromZodError, isActionFailure, ok, type ActionResult } from "@/lib/action-result";
 import { requireActionRole } from "@/lib/auth";
 import { isUuid } from "@/lib/ids";
@@ -23,6 +25,7 @@ export async function chargeFees(_prev: ActionResult<{ learners: number }> | nul
   const parsed = chargeSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return fromZodError(parsed.error);
   const c = parsed.data;
+  const batch = crypto.randomUUID();
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.rpc("charge_fees", {
     p_audience: c.audience,
@@ -31,8 +34,10 @@ export async function chargeFees(_prev: ActionResult<{ learners: number }> | nul
     p_description: c.description,
     p_amount_cents: c.amount,
     p_date: c.date,
+    p_batch: batch,
   });
   if (error) return fromDbError(error);
+  after(() => sendContactAlerts("fee", batch));
   refresh();
   return ok({ learners: data });
 }
@@ -45,15 +50,16 @@ export async function addFeeEntry(studentId: string, _prev: ActionResult<null> |
   const parsed = entrySchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return fromZodError(parsed.error);
   const supabase = await createServerSupabase();
-  const { error } = await supabase.from("fee_entries").insert({
+  const { data, error } = await supabase.from("fee_entries").insert({
     school_id: caller.school_id,
     student_id: studentId,
     amount_cents: parsed.data.amountCents,
     description: parsed.data.description,
     entry_date: parsed.data.date,
     created_by: caller.id,
-  });
+  }).select("id").single();
   if (error) return fromDbError(error);
+  if (parsed.data.amountCents > 0) after(() => sendContactAlerts("fee", data.id));
   refresh();
   return ok(null);
 }
