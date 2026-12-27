@@ -3,7 +3,7 @@ import { listClasses } from "@/features/classes/queries";
 import { isUuid } from "@/lib/ids";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { ATTENDANCE_EXPORT_CAP, type AttendanceExportFilters, type ExportAttendance } from "./csv";
-import { countStatuses, type AttendanceStatus, type StatusCounts } from "./logic";
+import { countStatuses, reasonsByLearner, type AttendanceStatus, type StatusCounts } from "./logic";
 
 /** PostgREST returns at most this many rows per request (supabase/config.toml max_rows). */
 const CHUNK = 1000;
@@ -56,11 +56,12 @@ export async function getRegister(classId: string, date: string, viewerId: strin
       .select("student_id, reason, students!inner(class_id)")
       .eq("students.class_id", classId)
       .lte("from_date", date)
-      .gte("to_date", date),
+      .gte("to_date", date)
+      .order("from_date"),
   ]);
   if (rowsError) throw rowsError;
   if (reportsError) throw reportsError;
-  const reasons = new Map(reports.map((r) => [r.student_id, r.reason]));
+  const reasons = reasonsByLearner(reports);
   const byStudent = new Map((rows ?? []).map((r) => [r.student_id, r]));
 
   const learners = (cls.students ?? [])

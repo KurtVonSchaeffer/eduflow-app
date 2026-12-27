@@ -3,6 +3,7 @@ import { ObservationTypesEditor } from "@/features/grade-views/components/Observ
 import { PhasesForm } from "@/features/grade-views/components/PhasesForm";
 import { listObservationTypes, listPhases } from "@/features/grade-views/queries";
 import { PhoneNotifications } from "@/features/push/components/PhoneNotifications";
+import { pushEnv } from "@/lib/env";
 import { getSchool } from "@/features/schools/queries";
 import { updateMyEmailAlerts, updateSchoolAbsenceAlerts, updateSchoolDirectContact, updateSchoolEmailAlerts } from "@/features/settings/actions";
 import { EmailAlertsForm } from "@/features/settings/components/EmailAlertsForm";
@@ -29,7 +30,7 @@ export default async function AdminSettingsPage() {
         offMessage="Saved. We will not email you. Updates to review still show under Incidents."
         testId="my-email-alerts"
       />
-      <PhoneNotifications />
+      {pushEnv() && <PhoneNotifications />}
       <EmailAlertsForm
         action={updateSchoolEmailAlerts}
         name="parentEmailAlerts"

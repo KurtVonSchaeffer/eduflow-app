@@ -23,6 +23,14 @@ export const HISTORY_SCHOOL_DAYS = 30;
 /** "This year" on the parent page: since 1 January, at most this many days back. */
 export const YEAR_MAX_DAYS = 120;
 
+/** Each learner's reported reasons as one text ("" when none was given): parents can report overlapping absences. */
+export function reasonsByLearner(reports: readonly { student_id: string; reason: string }[]): Map<string, string> {
+  const ids = [...new Set(reports.map((r) => r.student_id))];
+  return new Map(
+    ids.map((id) => [id, [...new Set(reports.filter((r) => r.student_id === id && r.reason).map((r) => r.reason))].join("; ")]),
+  );
+}
+
 export function isAttendanceStatus(value: unknown): value is AttendanceStatus {
   return typeof value === "string" && (ATTENDANCE_STATUSES as readonly string[]).includes(value);
 }

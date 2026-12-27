@@ -9,7 +9,7 @@ import { useT } from "@/lib/i18n/client";
 
 type State = "checking" | "unsupported" | "off" | "on";
 
-/** Settings card that turns notifications on or off for this phone or computer. Hidden until the site has keys. */
+/** Settings card that turns notifications on or off for this phone or computer. Show it only when pushEnv() is set. */
 export function PhoneNotifications() {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   return publicKey ? <DeviceSwitch publicKey={publicKey} /> : null;

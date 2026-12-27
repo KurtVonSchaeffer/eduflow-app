@@ -1,5 +1,6 @@
 import { PageHeader } from "@/components/ui/page-header";
 import { PhoneNotifications } from "@/features/push/components/PhoneNotifications";
+import { pushEnv } from "@/lib/env";
 import { getSchool } from "@/features/schools/queries";
 import { updateMyEmailAlerts } from "@/features/settings/actions";
 import { EmailAlertsForm } from "@/features/settings/components/EmailAlertsForm";
@@ -25,7 +26,7 @@ export default async function ParentSettingsPage() {
         offMessage={t("Saved. We will not email you. You can still see everything here.")}
         testId="my-email-alerts"
       />
-      <PhoneNotifications />
+      {pushEnv() && <PhoneNotifications />}
       {school && !school.parent_email_alerts && (
         <p role="note" className="rounded-card bg-surface-muted px-5 py-4 text-sm text-ink-muted">
           {t("{school} has switched off email alerts for now, so you will not get emails even with this setting on.", { school: school.name })}

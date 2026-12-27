@@ -16,6 +16,7 @@ import {
   isAttendanceStatus,
   isWeekend,
   nextStatus,
+  reasonsByLearner,
   registerDate,
   registerPayload,
   sastTime,
@@ -222,4 +223,14 @@ describe("absence emails", () => {
     expect(email.text).toContain("https://app.test/parent/children/s1");
     expect(email.html).toContain("Saint Jude&#39;s");
   });
+});
+
+it("keeps every reason when a parent's absence reports overlap", () => {
+  const reports = [
+    { student_id: "a", reason: "Fever" },
+    { student_id: "a", reason: "" },
+    { student_id: "a", reason: "Clinic visit" },
+    { student_id: "b", reason: "" },
+  ];
+  expect([...reasonsByLearner(reports)]).toEqual([["a", "Fever; Clinic visit"], ["b", ""]]);
 });

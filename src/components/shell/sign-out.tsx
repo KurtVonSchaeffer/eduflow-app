@@ -5,6 +5,8 @@ import { signOut } from "@/features/auth/actions";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n/client";
 
+const STOP_LIMIT_MS = 2000;
+
 /** Stops this device's notifications, so the next person to use it doesn't see them. */
 async function stopNotifications() {
   if (!("serviceWorker" in navigator && "PushManager" in window)) return;
@@ -19,7 +21,8 @@ export function SignOut({ withLabel = false, className }: { withLabel?: boolean;
   return (
     <form
       action={async () => {
-        await stopNotifications().catch(() => {}); // never keeps anyone signed in
+        // A failing or slow push service never keeps anyone signed in.
+        await Promise.race([stopNotifications().catch(() => {}), new Promise((resolve) => setTimeout(resolve, STOP_LIMIT_MS))]);
         await signOut();
       }}
     >

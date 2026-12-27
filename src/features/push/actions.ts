@@ -14,7 +14,11 @@ export async function saveSubscription(subscription: unknown): Promise<ActionRes
   const { endpoint, keys } = parsed.data;
   const { error } = await createAdminSupabase()
     .from("push_subscriptions")
-    .upsert({ profile_id: caller.id, endpoint, p256dh: keys.p256dh, auth: keys.auth }, { onConflict: "endpoint" });
+    .upsert(
+      // Alerts go to a person's newest devices, so turning one on again makes it the newest.
+      { profile_id: caller.id, endpoint, p256dh: keys.p256dh, auth: keys.auth, created_at: new Date().toISOString() },
+      { onConflict: "endpoint" },
+    );
   return error ? fromDbError(error) : ok(null);
 }
 
