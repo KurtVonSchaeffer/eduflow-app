@@ -95,7 +95,7 @@ test("a parent who turns alerts off gets no email", async ({ browser }) => {
   await parent.getByRole("link", { name: "Settings" }).filter({ visible: true }).first().click();
   await expect(parent).toHaveURL(/\/parent\/settings$/);
   await parent.waitForLoadState("networkidle");
-  const box = parent.getByRole("checkbox", { name: /email me when the school shares a new update/i });
+  const box = parent.getByRole("checkbox", { name: /email me when there is something new from school/i });
   await expect(box).toBeChecked();
   await box.uncheck();
   await parent.getByRole("button", { name: "Save", exact: true }).click();
@@ -114,7 +114,7 @@ test("no parent is emailed when the school switches alerts off", async ({ browse
   await admin.getByRole("link", { name: "Settings" }).filter({ visible: true }).first().click();
   await expect(admin).toHaveURL(/\/admin\/settings$/);
   await admin.waitForLoadState("networkidle");
-  const box = admin.getByRole("checkbox", { name: /email parents when an update is approved/i });
+  const box = admin.getByRole("checkbox", { name: /email parents about updates, photos and messages/i });
   await expect(box).toBeChecked();
   await box.uncheck();
   // The admin's own alerts form above has a Save button too.

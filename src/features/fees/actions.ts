@@ -1,0 +1,91 @@
+"use server";
+
+import { fail, fromDbError, fromZodError, isActionFailure, ok, type ActionResult } from "@/lib/action-result";
+import { requireActionRole } from "@/lib/auth";
+import { isUuid } from "@/lib/ids";
+import { revalidatePath } from "@/lib/revalidate";
+import { createServerSupabase } from "@/lib/supabase/server";
+import { chargeSchema, entrySchema, paymentDetailsSchema } from "./schemas";
+
+/** Every action here is for school admins only, which RLS and charge_fees() also enforce. */
+const NO_PERMISSION = "You do not have permission to do that.";
+
+function refresh() {
+  revalidatePath("/admin/fees");
+  revalidatePath("/admin/students", "layout");
+  revalidatePath("/parent", "layout");
+}
+
+/** Charges one fee to every active learner in the school, a grade or a class. */
+export async function chargeFees(_prev: ActionResult<{ learners: number }> | null, form: FormData): Promise<ActionResult<{ learners: number }>> {
+  const caller = await requireActionRole("admin");
+  if (isActionFailure(caller)) return caller;
+  const parsed = chargeSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return fromZodError(parsed.error);
+  const c = parsed.data;
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.rpc("charge_fees", {
+    p_audience: c.audience,
+    p_grade: c.grade as number, // null unless a grade is charged; the generated type can't say so
+    p_class: c.classId as string,
+    p_description: c.description,
+    p_amount_cents: c.amount,
+    p_date: c.date,
+  });
+  if (error) return fromDbError(error);
+  refresh();
+  return ok({ learners: data });
+}
+
+/** Adds a payment, charge or discount to one learner's account. */
+export async function addFeeEntry(studentId: string, _prev: ActionResult<null> | null, form: FormData): Promise<ActionResult<null>> {
+  const caller = await requireActionRole("admin");
+  if (isActionFailure(caller)) return caller;
+  if (!caller.school_id || typeof studentId !== "string" || !isUuid(studentId)) return fail(NO_PERMISSION);
+  const parsed = entrySchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return fromZodError(parsed.error);
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.from("fee_entries").insert({
+    school_id: caller.school_id,
+    student_id: studentId,
+    amount_cents: parsed.data.amountCents,
+    description: parsed.data.description,
+    entry_date: parsed.data.date,
+    created_by: caller.id,
+  });
+  if (error) return fromDbError(error);
+  refresh();
+  return ok(null);
+}
+
+/** Removes one line, or a whole group charge with every line it added. */
+export async function removeFee(kind: "entry" | "batch", id: string): Promise<ActionResult<null>> {
+  const caller = await requireActionRole("admin");
+  if (isActionFailure(caller)) return caller;
+  if (typeof id !== "string" || !isUuid(id)) return fail(NO_PERMISSION);
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.from(kind === "batch" ? "fee_batches" : "fee_entries").delete().eq("id", id).select("id");
+  if (error) return fromDbError(error);
+  if (!data?.length) return fail(NO_PERMISSION);
+  refresh();
+  return ok(null);
+}
+
+/** What parents see under "How to pay". */
+export async function savePaymentDetails(_prev: ActionResult<null> | null, form: FormData): Promise<ActionResult<null>> {
+  const caller = await requireActionRole("admin");
+  if (isActionFailure(caller)) return caller;
+  if (!caller.school_id) return fail(NO_PERMISSION);
+  const parsed = paymentDetailsSchema.safeParse(form.get("paymentDetails"));
+  if (!parsed.success) return fail(parsed.error.issues[0].message);
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase
+    .from("schools")
+    .update({ fee_payment_details: parsed.data || null })
+    .eq("id", caller.school_id)
+    .select("id");
+  if (error) return fromDbError(error);
+  if (!data?.length) return fail(NO_PERMISSION);
+  refresh();
+  return ok(null);
+}

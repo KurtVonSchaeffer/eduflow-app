@@ -3,7 +3,7 @@ import { ObservationTypesEditor } from "@/features/grade-views/components/Observ
 import { PhasesForm } from "@/features/grade-views/components/PhasesForm";
 import { listObservationTypes, listPhases } from "@/features/grade-views/queries";
 import { getSchool } from "@/features/schools/queries";
-import { updateMyEmailAlerts, updateSchoolAbsenceAlerts, updateSchoolEmailAlerts } from "@/features/settings/actions";
+import { updateMyEmailAlerts, updateSchoolAbsenceAlerts, updateSchoolDirectContact, updateSchoolEmailAlerts } from "@/features/settings/actions";
 import { EmailAlertsForm } from "@/features/settings/components/EmailAlertsForm";
 import { requireRole } from "@/lib/auth";
 
@@ -32,11 +32,11 @@ export default async function AdminSettingsPage() {
         action={updateSchoolEmailAlerts}
         name="parentEmailAlerts"
         title="Parent email alerts"
-        label="Email parents when an update is approved"
-        hint="Parents get a short email saying there is a new update, with a link to sign in. The email never includes what happened. Each parent can also turn these emails off for themselves."
+        label="Email parents about updates, photos and messages"
+        hint="Parents get a short email saying there is something new, with a link to sign in. The email never includes what happened, the photo or the message. Each parent can also turn these emails off for themselves."
         enabled={school?.parent_email_alerts ?? true}
-        onMessage="Saved. Parents will be emailed when you approve an update."
-        offMessage="Saved. Parents will not be emailed. They can still read updates when they sign in."
+        onMessage="Saved. Parents will be emailed when there is something new."
+        offMessage="Saved. Parents will not be emailed. They can still see everything when they sign in."
         testId="school-email-alerts"
       />
       <EmailAlertsForm
@@ -49,6 +49,17 @@ export default async function AdminSettingsPage() {
         onMessage="Saved. Parents will be emailed when their child is marked absent."
         offMessage="Saved. Parents will not be emailed about absences. They can still see attendance when they sign in."
         testId="school-absence-alerts"
+      />
+      <EmailAlertsForm
+        action={updateSchoolDirectContact}
+        name="directParentContact"
+        title="Photos and messages"
+        label="Let class teachers send photos and messages straight to parents"
+        hint="These are not reviewed before parents see them. Parents can write back to their child's class teachers. You can see every photo and message on the learner's page, and remove photos. Check that you have permission to photograph learners first."
+        enabled={school?.direct_parent_contact ?? false}
+        onMessage="Saved. Class teachers and parents can now contact each other directly."
+        offMessage="Saved. No new photos or messages can be sent. Photos already sent stay visible to parents."
+        testId="school-direct-contact"
       />
       {phases.length > 0 && <PhasesForm phases={phases} />}
       <ObservationTypesEditor phases={phases} types={types} />

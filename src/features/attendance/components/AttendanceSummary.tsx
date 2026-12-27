@@ -1,6 +1,7 @@
 import { EmptyState } from "@/components/ui/empty-state";
 import { countStatuses, formatSchoolDate, STATUS_LABEL, type AttendanceStatus } from "@/features/attendance/logic";
 import type { LearnerAttendanceRow } from "@/features/attendance/queries";
+import type { ReactNode } from "react";
 import { StatusPill } from "./RegisterForm";
 
 const COUNT_ORDER: AttendanceStatus[] = ["present", "absent", "late", "excused"];
@@ -20,8 +21,8 @@ export function AttendanceCounts({ rows, statuses = COUNT_ORDER, testId }: { row
   );
 }
 
-/** One line per day, newest first. `showNotes` is for staff only. */
-export function AttendanceDayList({ rows, showNotes, emptyText }: { rows: LearnerAttendanceRow[]; showNotes: boolean; emptyText: string }) {
+/** One line per day, newest first. `showNotes` is for staff only; `actionFor` adds a control to each day. */
+export function AttendanceDayList({ rows, showNotes, emptyText, actionFor }: { rows: LearnerAttendanceRow[]; showNotes: boolean; emptyText: string; actionFor?: (date: string) => ReactNode }) {
   if (rows.length === 0) return <p className="text-sm text-ink-muted">{emptyText}</p>;
   return (
     <ul className="flex flex-col divide-y divide-line">
@@ -30,6 +31,7 @@ export function AttendanceDayList({ rows, showNotes, emptyText }: { rows: Learne
           <span className="min-w-0">
             <span className="block text-sm font-medium text-ink">{formatSchoolDate(r.date)}</span>
             {showNotes && r.note && <span className="block text-xs [overflow-wrap:anywhere] text-ink-muted">{r.note}</span>}
+            {actionFor?.(r.date)}
           </span>
           <StatusPill status={r.status} />
         </li>
@@ -39,7 +41,7 @@ export function AttendanceDayList({ rows, showNotes, emptyText }: { rows: Learne
 }
 
 /** Parent view: absences and late arrivals since `from`, with counts. Notes are not shown. */
-export function ParentAttendanceSection({ rows, firstName }: { rows: LearnerAttendanceRow[]; firstName: string }) {
+export function ParentAttendanceSection({ rows, firstName, actionFor }: { rows: LearnerAttendanceRow[]; firstName: string; actionFor?: (date: string) => ReactNode }) {
   const missed = rows.filter((r) => r.status === "absent" || r.status === "late" || r.status === "excused");
   return (
     <section className="flex flex-col gap-3" data-testid="parent-attendance">
@@ -49,7 +51,7 @@ export function ParentAttendanceSection({ rows, firstName }: { rows: LearnerAtte
       ) : (
         <div className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-card">
           <AttendanceCounts rows={rows} statuses={["absent", "late", "excused"]} testId="parent-attendance-counts" />
-          <AttendanceDayList rows={missed} showNotes={false} emptyText={`${firstName} has not been absent or late this year.`} />
+          <AttendanceDayList rows={missed} showNotes={false} emptyText={`${firstName} has not been absent or late this year.`} actionFor={actionFor} />
         </div>
       )}
     </section>

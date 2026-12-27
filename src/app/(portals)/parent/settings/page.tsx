@@ -13,11 +13,11 @@ export default async function ParentSettingsPage() {
       <EmailAlertsForm
         action={updateMyEmailAlerts}
         name="emailAlerts"
-        label="Email me when the school shares a new update"
-        hint="The email only says there is a new update and links to EduFlow. Sign in to read it."
+        label="Email me when there is something new from school"
+        hint="For example a new update, photo or message. The email only says there is something new and links to EduFlow. Sign in to see it."
         enabled={profile.email_alerts}
-        onMessage="Saved. We will email you when there is a new update."
-        offMessage="Saved. We will not email you. You can still read updates here."
+        onMessage="Saved. We will email you when there is something new."
+        offMessage="Saved. We will not email you. You can still see everything here."
         testId="my-email-alerts"
       />
       {school && !school.parent_email_alerts && (

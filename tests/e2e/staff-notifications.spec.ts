@@ -103,7 +103,7 @@ test("a teacher who turns alerts off gets no review emails", async ({ browser })
   await teacher.getByRole("link", { name: "Settings" }).click();
   await expect(teacher).toHaveURL(/\/teacher\/settings$/);
   await teacher.waitForLoadState("networkidle");
-  const box = teacher.getByRole("checkbox", { name: /email me when an update i wrote is reviewed/i });
+  const box = teacher.getByRole("checkbox", { name: /email me about reviews and messages from parents/i });
   await expect(box).toBeChecked();
   await box.uncheck();
   await teacher.getByRole("button", { name: "Save", exact: true }).click();

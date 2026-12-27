@@ -3,11 +3,18 @@ import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { GradientCard } from "@/components/ui/gradient-card";
 import { IconButton } from "@/components/ui/icon-button";
+import { LearnerPhotos } from "@/features/attachments/components/LearnerPhotos";
+import { listLearnerPhotos } from "@/features/attachments/queries";
+import { FeeEntryForm } from "@/features/fees/components/FeeEntryForm";
+import { FeeStatement } from "@/features/fees/components/FeeStatement";
+import { listFeeEntries } from "@/features/fees/queries";
 import { GuardianList } from "@/features/guardians/components/GuardianList";
 import { LearnerCareEditor } from "@/features/learner-care/components/LearnerCareEditor";
 import { getLearnerCare } from "@/features/learner-care/queries";
 import { listGuardians } from "@/features/guardians/queries";
 import { LinkCodePanel } from "@/features/link-codes/components/LinkCodePanel";
+import { ThreadList } from "@/features/messages/components/ThreadList";
+import { listThreads } from "@/features/messages/queries";
 import { StudentForm } from "@/features/roster/components/StudentForm";
 import { WithdrawButton } from "@/features/roster/components/WithdrawButton";
 import { getLinkCodeStatus, getStudent, listClassOptions } from "@/features/roster/queries";
@@ -23,13 +30,17 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   const today = sastToday(new Date());
   const recentFrom = schoolDaysBack(today, HISTORY_SCHOOL_DAYS);
   const yearFrom = yearStart(today);
-  const [classes, guardians, code, care, attendance] = await Promise.all([
+  const [classes, guardians, code, care, attendance, photos, threads, fees] = await Promise.all([
     listClassOptions(student.class_id),
     listGuardians(id),
     getLinkCodeStatus(id),
     getLearnerCare(id),
     listLearnerAttendance(id, recentFrom < yearFrom ? recentFrom : yearFrom),
+    listLearnerPhotos(id),
+    listThreads(id),
+    listFeeEntries(id),
   ]);
+  const conversations = threads.filter((t) => t.lastAt);
   const withdrawn = student.status === "withdrawn";
   return (
     <div className="flex flex-col gap-5">
@@ -70,6 +81,23 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
         <div className="flex flex-col gap-5">
           <LinkCodePanel studentId={student.id} active={code} disabled={withdrawn} />
           <GuardianList studentId={student.id} guardians={guardians} />
+          <Card title="School fees">
+            <div className="flex flex-col gap-4">
+              {fees.length > 0 ? <FeeStatement entries={fees} removable /> : <p className="text-sm text-ink-muted">Nothing charged yet.</p>}
+              <FeeEntryForm studentId={student.id} today={today} />
+            </div>
+          </Card>
+          {conversations.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <h2 className="font-headline text-lg font-extrabold text-ink">Messages with teachers</h2>
+              <ThreadList threads={conversations} hrefOf={(t) => `/admin/students/${t.studentId}/messages/${t.parentId}`} nameOf={(t) => t.parentName} />
+            </section>
+          )}
+          {photos.length > 0 && (
+            <Card title="Photos sent to parents">
+              <LearnerPhotos photos={photos} removableBy="all" emptyText="" />
+            </Card>
+          )}
         </div>
       </div>
     </div>

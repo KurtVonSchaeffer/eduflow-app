@@ -71,3 +71,25 @@ export async function listIncidentAttachments(incidentIds: string[]): Promise<Ma
   }
   return result;
 }
+
+/** Photos sent straight to a learner's parents that the caller may see (RLS), newest first. */
+export async function listLearnerPhotos(studentId: string): Promise<Attachment[]> {
+  if (!isUuid(studentId)) return [];
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase
+    .from("attachments")
+    .select(ATTACHMENT_COLUMNS)
+    .eq("student_id", studentId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map(toAttachment);
+}
+
+/** The caller teaches this learner and the school lets teachers send photos to parents. */
+export async function canSendPhotosOf(studentId: string): Promise<boolean> {
+  if (!isUuid(studentId)) return false;
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.rpc("sends_photos_of", { p_student: studentId });
+  if (error) throw error;
+  return !!data;
+}

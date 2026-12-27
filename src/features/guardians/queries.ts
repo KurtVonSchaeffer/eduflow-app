@@ -40,6 +40,7 @@ export type ChildSummary = {
   id: string;
   firstName: string;
   lastName: string;
+  classId: string | null;
   className: string | null;
   homeroomTeacher: string | null;
   latestUpdate: { title: string; occurredAt: string } | null;
@@ -78,6 +79,7 @@ async function toChildSummary(s: StudentRow): Promise<{ summary: ChildSummary; u
       id: s.id,
       firstName: s.first_name,
       lastName: s.last_name,
+      classId: s.class_id,
       className: s.classes?.name ?? null,
       homeroomTeacher: (teacher.data as string | null) ?? null,
       latestUpdate: updates[0] ? { title: updates[0].title, occurredAt: updates[0].occurredAt } : null,

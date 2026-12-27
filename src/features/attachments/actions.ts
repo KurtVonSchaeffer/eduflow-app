@@ -1,18 +1,23 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { after } from "next/server";
 import { revalidatePath } from "@/lib/revalidate";
 import { fail, fromDbError, isActionFailure, ok, type ActionResult } from "@/lib/action-result";
+import { sendContactAlerts } from "@/features/messages/send-contact-alerts";
 import { requireActionRole } from "@/lib/auth";
 import { isUuid } from "@/lib/ids";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { ATTACHMENT_COLUMNS, toAttachment, type Attachment } from "./queries";
 import {
+  ATTACHMENT_KINDS,
   ATTACHMENT_MAX_BYTES,
   attachmentPath,
   displayFileName,
   isAttachmentMime,
+  isImageMime,
   isPathFor,
+  NOT_A_PHOTO,
   safeFileName,
   sniffMimeType,
   uploadProblem,
@@ -37,13 +42,16 @@ const BUCKET = "attachments";
 export type AttachmentTarget = { kind: AttachmentKind; id: string };
 
 function validTarget(t: AttachmentTarget): boolean {
-  return !!t && (t.kind === "incident" || t.kind === "announcement") && typeof t.id === "string" && isUuid(t.id);
+  return !!t && ATTACHMENT_KINDS.includes(t.kind) && typeof t.id === "string" && isUuid(t.id);
 }
 
 function refresh(target: AttachmentTarget) {
   if (target.kind === "incident") {
     revalidatePath(`/teacher/incidents/${target.id}`);
     revalidatePath(`/admin/incidents/${target.id}`);
+  } else if (target.kind === "learner") {
+    revalidatePath(`/teacher/students/${target.id}`);
+    revalidatePath(`/admin/students/${target.id}`);
   } else {
     revalidatePath("/admin/announcements");
     revalidatePath(`/admin/announcements/${target.id}`);
@@ -55,9 +63,19 @@ function refresh(target: AttachmentTarget) {
 type Supabase = Awaited<ReturnType<typeof createServerSupabase>>;
 
 async function existingCount(supabase: Supabase, target: AttachmentTarget): Promise<number> {
+  if (target.kind === "learner") return 0; // no limit
   const column = target.kind === "incident" ? "incident_id" : "announcement_id";
   const { count } = await supabase.from("attachments").select("id", { count: "exact", head: true }).eq(column, target.id);
   return count ?? 0;
+}
+
+async function mayAddTo(supabase: Supabase, target: AttachmentTarget): Promise<boolean> {
+  if (target.kind === "learner") return !!(await supabase.rpc("sends_photos_of", { p_student: target.id })).data;
+  const { data } = await supabase.rpc("manages_attachments_of", {
+    p_incident: (target.kind === "incident" ? target.id : null) as string,
+    p_announcement: (target.kind === "announcement" ? target.id : null) as string,
+  });
+  return !!data;
 }
 
 /** Step 1. `mime` is what the browser read from the file's first bytes; step 3 checks it again. */
@@ -70,13 +88,10 @@ export async function prepareAttachmentUpload(
   if (!me.school_id || !validTarget(target)) return fail(NO_PERMISSION);
   const mime = String(file?.mime ?? "");
   if (!isAttachmentMime(mime)) return fail(WRONG_TYPE);
+  if (target.kind === "learner" && !isImageMime(mime)) return fail(NOT_A_PHOTO);
 
   const supabase = await createServerSupabase();
-  const { data: allowed } = await supabase.rpc("manages_attachments_of", {
-    p_incident: (target.kind === "incident" ? target.id : null) as string,
-    p_announcement: (target.kind === "announcement" ? target.id : null) as string,
-  });
-  if (!allowed) return fail(NO_PERMISSION);
+  if (!(await mayAddTo(supabase, target))) return fail(NO_PERMISSION);
 
   const problem = uploadProblem({ size: Number(file.size) || 0 }, await existingCount(supabase, target));
   if (problem) return fail(problem);
@@ -110,10 +125,15 @@ export async function registerAttachment(
   if (blob.size > ATTACHMENT_MAX_BYTES) return discard("That file is bigger than 5 MB.");
   const mime = sniffMimeType(new Uint8Array(await blob.slice(0, 16).arrayBuffer()));
   if (!mime) return discard(WRONG_TYPE);
+  if (target.kind === "learner" && !isImageMime(mime)) return discard(NOT_A_PHOTO);
   // Storage serves the file with the type it was uploaded as: it must be the real one.
   if (blob.type.split(";")[0].trim().toLowerCase() !== mime) return discard(WRONG_TYPE);
 
-  const item = target.kind === "incident" ? { incident_id: target.id } : { announcement_id: target.id };
+  const item = {
+    incident: { incident_id: target.id },
+    announcement: { announcement_id: target.id },
+    learner: { student_id: target.id },
+  }[target.kind];
   const { data, error } = await supabase
     .from("attachments")
     .insert({
@@ -131,6 +151,7 @@ export async function registerAttachment(
     await supabase.storage.from(BUCKET).remove([path]);
     return fromDbError(error);
   }
+  if (target.kind === "learner") after(() => sendContactAlerts("photo", data.id));
   refresh(target);
   return ok(toAttachment(data));
 }
@@ -141,7 +162,7 @@ export async function removeAttachment(id: string): Promise<ActionResult<null>> 
   if (isActionFailure(me)) return me;
   if (typeof id !== "string" || !isUuid(id)) return fail(NO_PERMISSION);
   const supabase = await createServerSupabase();
-  const { data: row } = await supabase.from("attachments").select("path, incident_id, announcement_id").eq("id", id).maybeSingle();
+  const { data: row } = await supabase.from("attachments").select("path, incident_id, announcement_id, student_id").eq("id", id).maybeSingle();
   if (!row) return fail(NO_PERMISSION);
   const { data: allowed } = await supabase.rpc("attachment_path_deletable", { p_path: row.path });
   if (!allowed) return fail(NO_PERMISSION);
@@ -151,7 +172,9 @@ export async function removeAttachment(id: string): Promise<ActionResult<null>> 
   const { data, error } = await supabase.from("attachments").delete().eq("id", id).select("id");
   if (error) return fromDbError(error);
   if (!data?.length) return fail(NO_PERMISSION);
-  refresh(row.incident_id ? { kind: "incident", id: row.incident_id } : { kind: "announcement", id: row.announcement_id ?? "" });
+  if (row.incident_id) refresh({ kind: "incident", id: row.incident_id });
+  else if (row.student_id) refresh({ kind: "learner", id: row.student_id });
+  else refresh({ kind: "announcement", id: row.announcement_id ?? "" });
   return ok(null);
 }
 
