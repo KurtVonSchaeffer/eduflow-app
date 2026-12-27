@@ -80,6 +80,15 @@ describe("attachment paths", () => {
   });
 });
 
+describe("learner photo paths", () => {
+  it("sit in the learner's own folder", () => {
+    const path = attachmentPath(SCHOOL, "learner", ITEM, FILE, "photo.jpg");
+    expect(isPathFor(path, SCHOOL, "learner", ITEM)).toBe(true);
+    expect(isPathFor(path, SCHOOL, "learner", FILE)).toBe(false);
+    expect(isPathFor(path, SCHOOL, "incident", ITEM)).toBe(false);
+  });
+});
+
 describe("uploadProblem", () => {
   it("allows up to 5 files of up to 5 MB", () => {
     expect(uploadProblem({ size: ATTACHMENT_MAX_BYTES }, 4)).toBeNull();

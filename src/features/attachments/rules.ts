@@ -1,6 +1,7 @@
 /**
  * Attachment rules shared by the server actions, the upload field and the tests:
  * JPEG, PNG, WebP or PDF; at most 5 MB each; at most 5 per incident or announcement.
+ * Photos sent straight to a learner's parents ("learner") are images only, with no limit of 5.
  * The type is decided by the file's first bytes, never by its name or the browser's guess.
  */
 
@@ -10,7 +11,8 @@ export const ATTACHMENT_MAX_COUNT = 5;
 export const ATTACHMENT_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"] as const;
 export type AttachmentMime = (typeof ATTACHMENT_MIME_TYPES)[number];
 
-export type AttachmentKind = "incident" | "announcement";
+export const ATTACHMENT_KINDS = ["incident", "announcement", "learner"] as const;
+export type AttachmentKind = (typeof ATTACHMENT_KINDS)[number];
 
 /** For the file picker's `accept` (a hint only; the server checks the bytes). */
 export const ATTACHMENT_ACCEPT = ".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf";
@@ -96,13 +98,13 @@ export function safeFileName(name: string, mime: AttachmentMime): string {
   return `${trimmed}${ext}`;
 }
 
-/** Storage path: {school_id}/{incident|announcement}/{item id}/{uuid}-{safe name}. */
+/** Storage path: {school_id}/{incident|announcement|learner}/{item id}/{uuid}-{safe name}. */
 export function attachmentPath(schoolId: string, kind: AttachmentKind, itemId: string, uuid: string, safeName: string): string {
   return `${schoolId}/${kind}/${itemId}/${uuid}-${safeName}`;
 }
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const PATH = new RegExp(`^(${UUID})/(incident|announcement)/(${UUID})/${UUID}-[A-Za-z0-9._-]{1,100}$`);
+const PATH = new RegExp(`^(${UUID})/(${ATTACHMENT_KINDS.join("|")})/(${UUID})/${UUID}-[A-Za-z0-9._-]{1,100}$`);
 
 /** True when the path is well-formed and sits in this school's folder for this item. */
 export function isPathFor(path: string, schoolId: string, kind: AttachmentKind, itemId: string): boolean {
@@ -118,6 +120,7 @@ export function uploadProblem(file: { size: number }, existing: number): string 
   return null;
 }
 
+export const NOT_A_PHOTO = "Only photos can be sent.";
 export const WRONG_TYPE = "Only photos (JPEG, PNG or WebP) and PDFs can be added.";
 
 /** "1.2 MB", "340 KB". */

@@ -1,4 +1,4 @@
-import { Building2, FileClock, KeyRound, Link2, LockKeyhole, Mail, Scale, Server, ShieldCheck, UserCog, type LucideIcon } from "lucide-react";
+import { Building2, FileClock, KeyRound, Link2, LockKeyhole, Mail, MessageCircle, Scale, Server, ShieldCheck, UserCog, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Illustration } from "@/components/ui/illustration";
@@ -22,8 +22,13 @@ const SECTIONS: Array<[string, string, LucideIcon]> = [
   ],
   [
     "Staff notes stay internal",
-    "What a teacher writes about an incident is visible to staff only. Families receive the summary an administrator writes and approves, nothing more.",
+    "What a teacher writes about an incident is visible to staff only. Families receive only the summary an administrator writes and approves.",
     LockKeyhole,
+  ],
+  [
+    "Photos and messages are the school's choice",
+    "Schools can let class teachers and parents send each other messages, and teachers send photos, without a review. This is off until an administrator switches it on. A photo is visible only to that learner's parents and the school's staff who work with them, each parent's messages are kept apart from other parents', and administrators can see everything sent.",
+    MessageCircle,
   ],
   [
     "Email alerts carry no details",

@@ -17,6 +17,11 @@ export const parentNav: NavItem[] = [
   { label: "Settings", href: "/parent/settings", icon: "settings" },
 ];
 
+/** Added while the school lets teachers and parents contact each other directly. */
+export function messagesNavItem(portal: "teacher" | "parent", unread: number): NavItem {
+  return { label: "Messages", href: `/${portal}/messages`, icon: "messages", badge: unread };
+}
+
 export const adminNav: NavItem[] = [
   { label: "Dashboard", href: "/admin/dashboard", icon: "dashboard" },
   { label: "Students", href: "/admin/students", icon: "learners" },
@@ -26,6 +31,7 @@ export const adminNav: NavItem[] = [
   { label: "Staff", href: "/admin/staff", icon: "staff" },
   { label: "Incidents", href: "/admin/incidents", icon: "incidents" },
   { label: "Announcements", href: "/admin/announcements", icon: "announcements" },
+  { label: "Fees", href: "/admin/fees", icon: "fees" },
   { label: "Audit log", href: "/admin/audit", icon: "audit" },
   { label: "Settings", href: "/admin/settings", icon: "settings" },
 ];

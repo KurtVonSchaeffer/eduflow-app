@@ -30,7 +30,7 @@ export const demo: Fixture = {
   roster: demoRoster,
   incidents: [incident(11, "Disagreement in maths", "Ama Mensah", "submitted"), incident(12, "Great teamwork in science", "Ben Botha", "approved")],
   students: demoRoster.map((s, i) => row(s, "Grade 4A", i % 2 ? 1 : 2)),
-  children: [{ id: id(1), firstName: "Ama", lastName: "Mensah", className: "Grade 4A", homeroomTeacher: "Ms Dlamini", latestUpdate: { title: "Great teamwork in science", occurredAt: at }, newUpdates: 1 }],
+  children: [{ id: id(1), firstName: "Ama", lastName: "Mensah", classId: null, className: "Grade 4A", homeroomTeacher: "Ms Dlamini", latestUpdate: { title: "Great teamwork in science", occurredAt: at }, newUpdates: 1 }],
   demo: [demoRequest(21, {})],
 };
 
@@ -50,8 +50,8 @@ export const worst: Fixture = {
   ],
   students: [row(worstRoster[0], "Grade 7 — Mathematics Extension & Enrichment (Afrikaans medium)", 0), row(worstRoster[1], null, 1), row(worstRoster[2], "Gr R", 12), row(worstRoster[3], "Grade 12B", 3)],
   children: [
-    { id: id(31), firstName: worstRoster[3].firstName, lastName: worstRoster[3].lastName, className: "Grade 7 — Mathematics Extension & Enrichment (Afrikaans medium)", homeroomTeacher: "Mrs Elizabeth-Anne Vermeulen-Oosthuizen", latestUpdate: { title: worstTitle, occurredAt: at }, newUpdates: 128 },
-    { id: id(32), firstName: "Jo", lastName: "Li", className: null, homeroomTeacher: null, latestUpdate: null, newUpdates: 0 },
+    { id: id(31), firstName: worstRoster[3].firstName, lastName: worstRoster[3].lastName, classId: null, className: "Grade 7 — Mathematics Extension & Enrichment (Afrikaans medium)", homeroomTeacher: "Mrs Elizabeth-Anne Vermeulen-Oosthuizen", latestUpdate: { title: worstTitle, occurredAt: at }, newUpdates: 128 },
+    { id: id(32), firstName: "Jo", lastName: "Li", classId: null, className: null, homeroomTeacher: null, latestUpdate: null, newUpdates: 0 },
   ],
   demo: [
     demoRequest(51, {

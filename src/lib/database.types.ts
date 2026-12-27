@@ -106,13 +106,13 @@ isOneToOne: false
                   ]
                 },"attachments": {
                   Row: {
-                    "announcement_id": string | null,"created_at": string,"file_name": string,"id": string,"incident_id": string | null,"mime_type": string,"path": string,"school_id": string,"shared_with_parents": boolean,"size_bytes": number,"uploaded_by": string | null
+                    "announcement_id": string | null,"created_at": string,"file_name": string,"id": string,"incident_id": string | null,"mime_type": string,"path": string,"school_id": string,"shared_with_parents": boolean,"size_bytes": number,"student_id": string | null,"uploaded_by": string | null
                   }
                   Insert: {
-                    "announcement_id"?: string | null,"created_at"?: string,"file_name": string,"id"?: string,"incident_id"?: string | null,"mime_type": string,"path": string,"school_id": string,"shared_with_parents"?: boolean,"size_bytes": number,"uploaded_by"?: string | null
+                    "announcement_id"?: string | null,"created_at"?: string,"file_name": string,"id"?: string,"incident_id"?: string | null,"mime_type": string,"path": string,"school_id": string,"shared_with_parents"?: boolean,"size_bytes": number,"student_id"?: string | null,"uploaded_by"?: string | null
                   }
                   Update: {
-                    "announcement_id"?: string | null,"created_at"?: string,"file_name"?: string,"id"?: string,"incident_id"?: string | null,"mime_type"?: string,"path"?: string,"school_id"?: string,"shared_with_parents"?: boolean,"size_bytes"?: number,"uploaded_by"?: string | null
+                    "announcement_id"?: string | null,"created_at"?: string,"file_name"?: string,"id"?: string,"incident_id"?: string | null,"mime_type"?: string,"path"?: string,"school_id"?: string,"shared_with_parents"?: boolean,"size_bytes"?: number,"student_id"?: string | null,"uploaded_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -132,6 +132,12 @@ isOneToOne: false
       columns: ["school_id"]
 isOneToOne: false
       referencedRelation: "schools"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attachments_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "attachments_uploaded_by_fkey"
@@ -254,6 +260,68 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"fee_batches": {
+                  Row: {
+                    "amount_cents": number,"charged_to": string,"created_at": string,"created_by": string | null,"description": string,"entry_date": string,"id": string,"learners": number,"school_id": string,"student_ids": string[]
+                  }
+                  Insert: {
+                    "amount_cents": number,"charged_to": string,"created_at"?: string,"created_by"?: string | null,"description": string,"entry_date": string,"id"?: string,"learners": number,"school_id": string,"student_ids": string[]
+                  }
+                  Update: {
+                    "amount_cents"?: number,"charged_to"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string,"entry_date"?: string,"id"?: string,"learners"?: number,"school_id"?: string,"student_ids"?: string[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fee_batches_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "fee_batches_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"fee_entries": {
+                  Row: {
+                    "amount_cents": number,"batch_id": string | null,"created_at": string,"created_by": string | null,"description": string,"entry_date": string,"id": string,"school_id": string,"student_id": string
+                  }
+                  Insert: {
+                    "amount_cents": number,"batch_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description": string,"entry_date": string,"id"?: string,"school_id": string,"student_id": string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"batch_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"entry_date"?: string,"id"?: string,"school_id"?: string,"student_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fee_entries_batch_id_fkey"
+      columns: ["batch_id"]
+isOneToOne: false
+      referencedRelation: "fee_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "fee_entries_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "fee_entries_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "fee_entries_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"grade_heads": {
                   Row: {
                     "created_at": string,"grade": number,"profile_id": string,"school_id": string
@@ -301,6 +369,37 @@ isOneToOne: false
       columns: ["student_id"]
 isOneToOne: false
       referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"homework": {
+                  Row: {
+                    "class_id": string,"created_at": string,"created_by": string | null,"details": string,"due_date": string,"id": string,"school_id": string,"title": string
+                  }
+                  Insert: {
+                    "class_id": string,"created_at"?: string,"created_by"?: string | null,"details"?: string,"due_date": string,"id"?: string,"school_id": string,"title": string
+                  }
+                  Update: {
+                    "class_id"?: string,"created_at"?: string,"created_by"?: string | null,"details"?: string,"due_date"?: string,"id"?: string,"school_id"?: string,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "homework_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "classes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "homework_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "homework_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
       referencedColumns: ["id"]
     }
                   ]
@@ -416,6 +515,43 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"messages": {
+                  Row: {
+                    "body": string,"created_at": string,"from_parent": boolean,"id": string,"parent_id": string,"read_at": string | null,"school_id": string,"sender_id": string | null,"sender_name": string,"student_id": string
+                  }
+                  Insert: {
+                    "body": string,"created_at"?: string,"from_parent": boolean,"id"?: string,"parent_id": string,"read_at"?: string | null,"school_id": string,"sender_id"?: string | null,"sender_name": string,"student_id": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"from_parent"?: boolean,"id"?: string,"parent_id"?: string,"read_at"?: string | null,"school_id"?: string,"sender_id"?: string | null,"sender_name"?: string,"student_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "messages_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "messages_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "messages_sender_id_fkey"
+      columns: ["sender_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "messages_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"observation_types": {
                   Row: {
                     "active": boolean,"category": Database["public"]['Enums']["incident_type"],"created_at": string,"id": string,"label": string,"phase_id": string | null,"position": number,"school_id": string
@@ -481,13 +617,13 @@ isOneToOne: false
                   ]
                 },"schools": {
                   Row: {
-                    "created_at": string,"id": string,"link_code_prefix": string,"name": string,"parent_absence_alerts": boolean,"parent_email_alerts": boolean,"slug": string
+                    "created_at": string,"direct_parent_contact": boolean,"fee_payment_details": string | null,"id": string,"link_code_prefix": string,"name": string,"parent_absence_alerts": boolean,"parent_email_alerts": boolean,"slug": string
                   }
                   Insert: {
-                    "created_at"?: string,"id"?: string,"link_code_prefix": string,"name": string,"parent_absence_alerts"?: boolean,"parent_email_alerts"?: boolean,"slug": string
+                    "created_at"?: string,"direct_parent_contact"?: boolean,"fee_payment_details"?: string | null,"id"?: string,"link_code_prefix": string,"name": string,"parent_absence_alerts"?: boolean,"parent_email_alerts"?: boolean,"slug": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"link_code_prefix"?: string,"name"?: string,"parent_absence_alerts"?: boolean,"parent_email_alerts"?: boolean,"slug"?: string
+                    "created_at"?: string,"direct_parent_contact"?: boolean,"fee_payment_details"?: string | null,"id"?: string,"link_code_prefix"?: string,"name"?: string,"parent_absence_alerts"?: boolean,"parent_email_alerts"?: boolean,"slug"?: string
                   }
                   Relationships: [
                     
@@ -732,6 +868,9 @@ isOneToOne: false
 "class_homeroom_name":
 { Args: { "p_class": string }; Returns: string
                            },
+"direct_contact_on":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "generate_link_code":
 { Args: { "p_student": string }; Returns: string
                            },
@@ -786,6 +925,27 @@ isOneToOne: false
 "mark_incidents_read":
 { Args: { "p_incidents": string[] }; Returns: number
                            },
+"charge_fees":
+{ Args: { "p_amount_cents": number,"p_audience": Database["public"]['Enums']["announcement_audience"],"p_class": string,"p_date": string,"p_description": string,"p_grade": number }; Returns: number
+                           },
+"fee_balances":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "admission_number": string,"balance_cents": number,"class_name": string,"student_id": string,"student_name": string,"withdrawn": boolean
+            }[]
+                           },
+"mark_messages_read":
+{ Args: { "p_parent": string,"p_student": string,"p_until": string }; Returns: undefined
+                           },
+"message_alert_recipients":
+{ Args: { "p_message": string }; Returns: {
+              "email": string,"first_name": string,"from_parent": boolean,"parent_id": string,"school_name": string,"student_id": string
+            }[]
+                           },
+"message_threads":
+{ Args: { "p_student"?: string }; Returns: {
+              "last_at": string,"last_body": string,"parent_id": string,"parent_name": string,"student_id": string,"student_name": string,"unread": number
+            }[]
+                           },
 "normalize_link_code":
 { Args: { "code": string }; Returns: string
                            },
@@ -812,6 +972,9 @@ isOneToOne: false
 "redeem_link_code":
 { Args: { "p_code": string,"p_ip_hash": string,"p_parent": string }; Returns: string
                            },
+"removes_photo":
+{ Args: { "p_school": string,"p_student": string,"p_uploaded_by": string }; Returns: boolean
+                           },
 "retry_announcement_emails":
 { Args: { "p_announcement": string }; Returns: number
                            },
@@ -829,6 +992,17 @@ isOneToOne: false
                            },
 "seed_school_grade_defaults":
 { Args: { "p_school": string }; Returns: undefined
+                           },
+"photo_alert_recipients":
+{ Args: { "p_photo": string }; Returns: {
+              "email": string,"first_name": string,"school_name": string,"student_id": string
+            }[]
+                           },
+"send_message":
+{ Args: { "p_body": string,"p_parent": string,"p_student": string }; Returns: string
+                           },
+"sends_photos_of":
+{ Args: { "p_student": string }; Returns: boolean
                            },
 "staff_alert_candidates":
 { Args: { "p_incident": string,"p_kind": Database["public"]['Enums']["staff_notification_kind"] }; Returns: {

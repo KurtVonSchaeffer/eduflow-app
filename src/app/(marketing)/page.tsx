@@ -95,7 +95,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Can teachers message parents directly?",
-    a: "No. Teachers write notes for staff. An administrator reviews each entry and writes the summary the family sees, or sends it back to the teacher with a note.",
+    a: "Only if your school switches it on. By default, teachers write notes for staff, and an administrator reviews each entry and writes the summary the family sees. A school can also let class teachers send photos and messages straight to parents, and parents write back. Administrators can see all of them.",
   },
   {
     q: "Will parents know when there's something new?",

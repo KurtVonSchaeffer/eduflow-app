@@ -7,12 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Checkbox, FormError } from "@/components/ui/field";
 import { IconButton } from "@/components/ui/icon-button";
 import {
-  prepareAttachmentUpload,
-  registerAttachment,
   removeAttachment,
   setAttachmentShared,
   type AttachmentTarget,
 } from "@/features/attachments/actions";
+import { uploadAttachment } from "@/features/attachments/upload";
 import { attachmentHref } from "@/features/attachments/components/AttachmentList";
 import {
   ATTACHMENT_ACCEPT,
@@ -20,11 +19,7 @@ import {
   ATTACHMENT_RULES_TEXT,
   formatFileSize,
   isImageMime,
-  sniffMimeType,
-  uploadProblem,
-  WRONG_TYPE,
 } from "@/features/attachments/rules";
-import { createBrowserSupabase } from "@/lib/supabase/browser";
 
 export type ManagedAttachment = {
   id: string;
@@ -65,21 +60,6 @@ export function AttachmentManager({
   const canRemove = (f: ManagedAttachment) => removableBy === "all" || (removableBy !== null && f.uploadedBy === removableBy);
   const full = files.length >= ATTACHMENT_MAX_COUNT;
 
-  async function uploadOne(file: File, count: number): Promise<ManagedAttachment | string> {
-    const problem = uploadProblem(file, count);
-    if (problem) return problem;
-    const mime = sniffMimeType(new Uint8Array(await file.slice(0, 16).arrayBuffer()));
-    if (!mime) return WRONG_TYPE;
-    const prepared = await prepareAttachmentUpload(target, { name: file.name, size: file.size, mime });
-    if (!prepared.ok) return prepared.error;
-    const { error: uploadError } = await createBrowserSupabase()
-      .storage.from("attachments")
-      .upload(prepared.data.path, file, { contentType: mime, upsert: false });
-    if (uploadError) return "The file did not upload. Please try again.";
-    const saved = await registerAttachment(target, prepared.data.path, file.name);
-    return saved.ok ? saved.data : saved.error;
-  }
-
   async function onPick(list: FileList | null) {
     const picked = Array.from(list ?? []);
     if (input.current) input.current.value = "";
@@ -89,7 +69,7 @@ export function AttachmentManager({
     let count = files.length;
     const problems: string[] = [];
     for (const file of picked) {
-      const result = await uploadOne(file, count);
+      const result = await uploadAttachment(target, file, count);
       if (typeof result === "string") {
         problems.push(`${file.name}: ${result}`);
       } else {

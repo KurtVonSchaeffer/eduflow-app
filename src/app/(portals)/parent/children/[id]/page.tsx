@@ -1,18 +1,30 @@
-import { ArrowLeft, BellDot, CalendarDays } from "lucide-react";
+import { ArrowLeft, BellDot, CalendarDays, MessageCircle } from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { GradientCard } from "@/components/ui/gradient-card";
 import { IconButton } from "@/components/ui/icon-button";
 import { AttachmentList } from "@/features/attachments/components/AttachmentList";
-import { listIncidentAttachments } from "@/features/attachments/queries";
+import { LearnerPhotos } from "@/features/attachments/components/LearnerPhotos";
+import { listIncidentAttachments, listLearnerPhotos } from "@/features/attachments/queries";
 import { getChild, listChildUpdates } from "@/features/guardians/queries";
 import { ParentAttendanceSection } from "@/features/attendance/components/AttendanceSummary";
-import { sastToday, yearStart } from "@/features/attendance/logic";
+import { formatSchoolDate, sastToday, yearStart } from "@/features/attendance/logic";
 import { listLearnerAttendance } from "@/features/attendance/queries";
+import { FeeStatement } from "@/features/fees/components/FeeStatement";
+import { listFeeEntries } from "@/features/fees/queries";
+import { HomeworkList } from "@/features/homework/components/HomeworkList";
+import { listHomework } from "@/features/homework/queries";
 import { ParentCareSection } from "@/features/learner-care/components/ParentCareSection";
+import { MessageAboutLink } from "@/features/messages/components/MessageAboutLink";
+import { isDirectContactOn } from "@/features/messages/queries";
 import { unreadIds } from "@/features/read-receipts/logic";
 import { markIncidentsRead, readIncidentIds } from "@/features/read-receipts/queries";
+import { getSchool } from "@/features/schools/queries";
+import { requireRole } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import type { Tone } from "@/styles/tokens";
 
@@ -25,16 +37,26 @@ const TYPE: Record<string, { label: string; tone: Tone | "neutral" }> = {
 };
 
 export default async function ChildPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+  const [{ id }, me] = await Promise.all([params, requireRole("parent")]);
+  const today = sastToday(new Date());
   const child = await getChild(id); // RLS: only the parent's own children
   if (!child) notFound();
-  const [updates, attendance] = await Promise.all([listChildUpdates(child.id), listLearnerAttendance(child.id, yearStart(sastToday(new Date())))]);
+  const [updates, attendance, photos, contactOn, homework, fees, school] = await Promise.all([
+    listChildUpdates(child.id),
+    listLearnerAttendance(child.id, yearStart(today)),
+    listLearnerPhotos(child.id),
+    isDirectContactOn(),
+    listHomework(child.classId, today),
+    listFeeEntries(child.id),
+    me.school_id ? getSchool(me.school_id) : null,
+  ]);
   // RLS: only files an administrator shared, on approved updates.
   const files = await listIncidentAttachments(updates.map((u) => u.id));
   // Work out what is new BEFORE recording this visit, so the "New" chip shows on the visit that reads them.
   const fresh = unreadIds(updates.map((u) => u.id), await readIncidentIds(updates.map((u) => u.id)));
   await markIncidentsRead(fresh);
   const isNew = new Set(fresh);
+  const messageAbout = (about: string, name: string) => contactOn && <MessageAboutLink studentId={child.id} about={about} name={name} />;
   return (
     <div className="flex flex-col gap-6">
       <IconButton href="/parent/dashboard" label="Back" icon={ArrowLeft} />
@@ -44,9 +66,31 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
         title={`${child.firstName} ${child.lastName}`}
         illustration="book"
         meta={<Chip tone="neutral" className="bg-surface/70 text-ink">{child.className ?? "Class not assigned yet"}</Chip>}
+        action={
+          contactOn && (
+            <Button asChild size="sm">
+              <Link href={`/parent/messages/${child.id}`}>
+                <MessageCircle aria-hidden className="size-4" />
+                Message teachers
+              </Link>
+            </Button>
+          )
+        }
       >
         {child.homeroomTeacher && <p className="text-sm text-ink/80">Homeroom teacher: {child.homeroomTeacher}</p>}
       </GradientCard>
+
+      {homework.length > 0 && (
+        <Card title="Homework">
+          <HomeworkList homework={homework} today={today} actionFor={(h) => messageAbout(`homework:${h.id}`, `"${h.title}"`)} />
+        </Card>
+      )}
+
+      {photos.length > 0 && (
+        <Card title="Photos">
+          <LearnerPhotos photos={photos} removableBy={null} emptyText="" />
+        </Card>
+      )}
 
       <section className="flex flex-col gap-3">
         <h2 className="font-headline text-lg font-bold text-ink">Updates from school</h2>
@@ -75,6 +119,7 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
                       <AttachmentList attachments={files.get(u.id) ?? []} />
                     </div>
                   )}
+                  {messageAbout(`update:${u.id}`, `"${u.title}"`)}
                 </li>
               );
             })}
@@ -82,7 +127,23 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
         )}
       </section>
 
-      <ParentAttendanceSection rows={attendance} firstName={child.firstName} />
+      <ParentAttendanceSection
+        rows={attendance}
+        firstName={child.firstName}
+        actionFor={(date) => messageAbout(`absence:${date}`, formatSchoolDate(date))}
+      />
+
+      {fees.length > 0 && (
+        <Card title="School fees">
+          <FeeStatement entries={fees} />
+          {school?.fee_payment_details && (
+            <div className="mt-4 border-t border-line pt-4">
+              <h3 className="text-sm font-semibold text-ink">How to pay</h3>
+              <p className="mt-1 text-sm [overflow-wrap:anywhere] whitespace-pre-wrap text-ink">{school.fee_payment_details}</p>
+            </div>
+          )}
+        </Card>
+      )}
 
       <ParentCareSection studentId={child.id} firstName={child.firstName} />
     </div>

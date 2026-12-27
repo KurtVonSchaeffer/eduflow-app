@@ -57,6 +57,30 @@ export async function updateSchoolAbsenceAlerts(
   return ok({ enabled });
 }
 
+/** School admins only: let class teachers and parents contact each other directly (default off). */
+export async function updateSchoolDirectContact(
+  _prev: ActionResult<{ enabled: boolean }> | null,
+  form: FormData,
+): Promise<ActionResult<{ enabled: boolean }>> {
+  const caller = await requireActionRole("admin");
+  if (isActionFailure(caller)) return caller;
+  if (!caller.school_id) return fail(NO_PERMISSION);
+  const enabled = checked(form, "directParentContact");
+
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase
+    .from("schools")
+    .update({ direct_parent_contact: enabled })
+    .eq("id", caller.school_id)
+    .select("id");
+  if (error) return fromDbError(error);
+  if (!data?.length) return fail(NO_PERMISSION);
+  revalidatePath("/admin/settings");
+  revalidatePath("/teacher", "layout");
+  revalidatePath("/parent", "layout");
+  return ok({ enabled });
+}
+
 /**
  * The caller's own email alerts (profiles_guard: only the account holder may change them).
  * One switch covers every email EduFlow sends them: parent updates, or staff review emails.
