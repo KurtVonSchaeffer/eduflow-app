@@ -55,16 +55,22 @@ export async function listFeeBatches(): Promise<FeeBatch[]> {
   }));
 }
 
-/** One learner's account, newest first (RLS: the school's admins and the learner's parents). */
+/** One learner's whole account (the balance is its sum), newest first (RLS: the school's admins and the learner's parents). */
 export async function listFeeEntries(studentId: string): Promise<FeeEntry[]> {
   if (!isUuid(studentId)) return [];
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase
-    .from("fee_entries")
-    .select("id, description, amount_cents, entry_date")
-    .eq("student_id", studentId)
-    .order("entry_date", { ascending: false })
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  return (data ?? []).map((e) => ({ id: e.id, description: e.description, amountCents: e.amount_cents, date: e.entry_date }));
+  const rows: FeeEntry[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from("fee_entries")
+      .select("id, description, amount_cents, entry_date")
+      .eq("student_id", studentId)
+      .order("entry_date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, from + PAGE - 1);
+    if (error) throw error;
+    rows.push(...(data ?? []).map((e) => ({ id: e.id, description: e.description, amountCents: e.amount_cents, date: e.entry_date })));
+    if ((data ?? []).length < PAGE) return rows;
+  }
 }

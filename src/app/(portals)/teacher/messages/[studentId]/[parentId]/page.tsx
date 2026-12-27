@@ -17,7 +17,7 @@ export default async function TeacherConversationPage({ params }: { params: Prom
         backHref="/teacher/messages"
       />
       <Conversation messages={messages} side="school" />
-      <MessageForm studentId={studentId} parentId={parentId} unread={thread.unread} canSend={canSend} />
+      <MessageForm studentId={studentId} parentId={parentId} unread={thread.unread} lastId={messages.at(-1)?.id} canSend={canSend} />
     </div>
   );
 }

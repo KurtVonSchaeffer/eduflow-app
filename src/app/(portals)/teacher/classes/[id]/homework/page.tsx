@@ -2,18 +2,19 @@ import { notFound } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { addDays, sastToday } from "@/features/attendance/logic";
-import { getClassWithStudents } from "@/features/classes/queries";
+import { getClassWithStudents, isTaughtBy } from "@/features/classes/queries";
 import { HomeworkForm } from "@/features/homework/components/HomeworkForm";
 import { HomeworkList } from "@/features/homework/components/HomeworkList";
 import { RemoveHomeworkButton } from "@/features/homework/components/RemoveHomeworkButton";
+import { requireRole } from "@/lib/auth";
 import { listHomework } from "@/features/homework/queries";
 
 const PAST_DAYS = 14;
 
 export default async function ClassHomeworkPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const cls = await getClassWithStudents(id); // RLS: only classes this teacher teaches
-  if (!cls) notFound();
+  const [{ id }, me] = await Promise.all([params, requireRole("teacher")]);
+  const cls = await getClassWithStudents(id);
+  if (!cls || !isTaughtBy(cls, me.id)) notFound(); // grade heads can read other classes in their grade
   const today = sastToday(new Date());
   const homework = await listHomework(cls.id, addDays(today, -PAST_DAYS));
   return (

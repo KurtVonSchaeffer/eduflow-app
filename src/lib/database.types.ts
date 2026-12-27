@@ -262,13 +262,13 @@ isOneToOne: false
                   ]
                 },"fee_batches": {
                   Row: {
-                    "amount_cents": number,"charged_to": string,"created_at": string,"created_by": string | null,"description": string,"entry_date": string,"id": string,"learners": number,"school_id": string
+                    "amount_cents": number,"charged_to": string,"created_at": string,"created_by": string | null,"description": string,"entry_date": string,"id": string,"learners": number,"school_id": string,"student_ids": string[]
                   }
                   Insert: {
-                    "amount_cents": number,"charged_to": string,"created_at"?: string,"created_by"?: string | null,"description": string,"entry_date": string,"id"?: string,"learners": number,"school_id": string
+                    "amount_cents": number,"charged_to": string,"created_at"?: string,"created_by"?: string | null,"description": string,"entry_date": string,"id"?: string,"learners": number,"school_id": string,"student_ids": string[]
                   }
                   Update: {
-                    "amount_cents"?: number,"charged_to"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string,"entry_date"?: string,"id"?: string,"learners"?: number,"school_id"?: string
+                    "amount_cents"?: number,"charged_to"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string,"entry_date"?: string,"id"?: string,"learners"?: number,"school_id"?: string,"student_ids"?: string[]
                   }
                   Relationships: [
                     {
@@ -934,7 +934,7 @@ isOneToOne: false
             }[]
                            },
 "mark_messages_read":
-{ Args: { "p_parent": string,"p_student": string }; Returns: undefined
+{ Args: { "p_parent": string,"p_student": string,"p_until": string }; Returns: undefined
                            },
 "message_alert_recipients":
 { Args: { "p_message": string }; Returns: {

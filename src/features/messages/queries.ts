@@ -63,14 +63,11 @@ export async function listMessages(studentId: string, parentId: string): Promise
     .reverse();
 }
 
-/** Messages the signed-in teacher or parent has not read yet, for the nav badge. */
-export async function countUnreadMessages(role: "teacher" | "parent"): Promise<number> {
-  const supabase = await createServerSupabase();
-  const { count, error } = await supabase
-    .from("messages")
-    .select("id", { count: "exact", head: true })
-    .is("read_at", null)
-    .eq("from_parent", role === "teacher");
-  if (error) throw error;
-  return count ?? 0;
+/**
+ * The Messages nav item. Shown while contact is on, and afterwards while there are conversations to
+ * read back. Counting from the threads keeps the badge to messages the caller can open.
+ */
+export async function getMessagesNav(): Promise<{ show: boolean; unread: number }> {
+  const [contactOn, threads] = await Promise.all([isDirectContactOn(), listThreads()]);
+  return { show: contactOn || threads.some((t) => t.lastAt), unread: threads.reduce((sum, t) => sum + t.unread, 0) };
 }

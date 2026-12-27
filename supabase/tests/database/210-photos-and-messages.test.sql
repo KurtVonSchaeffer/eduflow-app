@@ -145,6 +145,7 @@ select throws_ok(format($$select public.send_message(%L, %L, repeat('x', 2001))$
 select tests.clear_authentication();
 select is((select body from messages), 'Lerato is ill today.', 'the message is stored trimmed');
 select ok((select from_parent and sender_id = :'mom' and school_id = :'sa' from messages), 'with its sender and school');
+select id as m_until from messages \gset
 
 select tests.authenticate_as(:'teacher_other');
 select throws_ok(format($$select public.send_message(%L, %L, 'x')$$, :'s4', :'mom'), '42501', null, 'another class''s teacher cannot write');
@@ -155,23 +156,27 @@ select tests.clear_authentication();
 select tests.authenticate_as(:'admin_a');
 select throws_ok(format($$select public.send_message(%L, %L, 'x')$$, :'s4', :'mom'), '42501', null, 'an admin reads but does not write');
 select is((select count(*)::int from messages), 1, 'the school''s admin can read messages');
-select public.mark_messages_read(:'s4', :'mom');
+select public.mark_messages_read(:'s4', :'mom', :'m_until');
 select tests.clear_authentication();
 select is((select read_at from messages), null, 'an admin reading does not mark a message read');
 
 -- ---------------------------------------------------------------------------
 -- Messages: reading
 -- ---------------------------------------------------------------------------
+insert into messages (school_id, student_id, parent_id, sender_id, sender_name, from_parent, body, created_at)
+  values (:'sa', :'s4', :'mom', :'mom', 'Mom', true, 'Later', now() + interval '1 second') returning id as m_later \gset
 select tests.authenticate_as(:'teacher');
-select is((select unread from public.message_threads(:'s4') where parent_id = :'mom'), 1, 'the teacher has one unread message');
+select is((select unread from public.message_threads(:'s4') where parent_id = :'mom'), 2, 'the teacher has two unread messages');
 select is((select count(*)::int from public.message_threads()), 2, 'and one conversation per parent of their learners');
-select public.mark_messages_read(:'s4', :'mom');
-select is((select unread from public.message_threads(:'s4') where parent_id = :'mom'), 0, 'reading clears it');
+select public.mark_messages_read(:'s4', :'mom', :'m_until');
+select is((select unread from public.message_threads(:'s4') where parent_id = :'mom'), 1, 'reading leaves a message that arrived after the page loaded');
+select public.mark_messages_read(:'s4', :'mom', :'m_later');
+select is((select unread from public.message_threads(:'s4') where parent_id = :'mom'), 0, 'and reading that clears it');
 select lives_ok(format($$select public.send_message(%L, %L, 'Get well soon.')$$, :'s4', :'mom'), 'the teacher replies');
 select tests.clear_authentication();
 
 select tests.authenticate_as(:'mom');
-select is((select count(*)::int from messages), 2, 'the parent sees the whole conversation');
+select is((select count(*)::int from messages), 3, 'the parent sees the whole conversation');
 select is((select unread from public.message_threads(:'s4')), 1, 'and one unread reply');
 select tests.clear_authentication();
 
@@ -179,7 +184,7 @@ select tests.authenticate_as(:'dad');
 select is((select count(*)::int from messages), 0, 'the other parent sees none of it');
 select results_eq(format('select parent_id from public.message_threads(%L)', :'s4'), format('values (%L::uuid)', :'dad'),
   'and is listed only their own conversation');
-select public.mark_messages_read(:'s4', :'mom');
+select public.mark_messages_read(:'s4', :'mom', :'m_until');
 select tests.clear_authentication();
 select is((select count(*)::int from messages where read_at is null), 1, 'and cannot mark it read');
 
@@ -194,7 +199,7 @@ select tests.clear_authentication();
 select ok(not has_function_privilege('authenticated', 'public.message_alert_recipients(uuid)', 'execute')
           and not has_function_privilege('authenticated', 'public.photo_alert_recipients(uuid)', 'execute'),
   'nobody signed in can list email addresses');
-select id as m_mom from messages where from_parent \gset
+select :'m_until' as m_mom \gset
 select id as m_teacher from messages where not from_parent \gset
 select id as photo from attachments where path = :'p1' \gset
 select results_eq(format('select email from public.message_alert_recipients(%L)', :'m_mom'),
@@ -204,9 +209,10 @@ select results_eq(format('select email from public.message_alert_recipients(%L)'
 select is((select count(*)::int from public.photo_alert_recipients(:'photo')), 2, 'a photo emails the learner''s parents');
 update profiles set email_alerts = false where id = :'dad';
 select is((select count(*)::int from public.photo_alert_recipients(:'photo')), 1, 'but not a parent who turned emails off');
-insert into messages (school_id, student_id, parent_id, sender_id, sender_name, from_parent, body)
-  values (:'sa', :'s4', :'mom', :'teacher', 'T', false, 'Again') returning id as m_again \gset
+insert into messages (school_id, student_id, parent_id, sender_id, sender_name, from_parent, body, created_at)
+  values (:'sa', :'s4', :'mom', :'teacher', 'T', false, 'Again', now() + interval '1 minute') returning id as m_again \gset
 select is((select count(*)::int from public.message_alert_recipients(:'m_again')), 0, 'no second email while the first is unread');
+select is((select count(*)::int from public.message_alert_recipients(:'m_teacher')), 1, 'but the first still goes out when a second follows at once');
 insert into attachments (school_id, student_id, path, file_name, size_bytes, mime_type, uploaded_by, created_at)
   values (:'sa', :'s4', :'p2', 'two.jpg', 10, 'image/jpeg', :'teacher', now() + interval '1 minute') returning id as photo2 \gset
 select is((select count(*)::int from public.photo_alert_recipients(:'photo2')), 0, 'no second photo email within the hour');
@@ -214,13 +220,25 @@ update schools set parent_email_alerts = false where id = :'sa';
 select is((select count(*)::int from public.message_alert_recipients(:'m_teacher'))
           + (select count(*)::int from public.photo_alert_recipients(:'photo')), 0, 'no parent emails while the school has them off');
 
--- Rate limit: mom has sent 1; 29 more reach 30 in 10 minutes.
+-- Rate limit: mom has sent 2; 28 more reach 30 in 10 minutes.
 insert into messages (school_id, student_id, parent_id, sender_id, sender_name, from_parent, body)
-select :'sa', :'s4', :'mom', :'mom', 'Mom', true, 'n' || g from generate_series(1, 29) g;
+select :'sa', :'s4', :'mom', :'mom', 'Mom', true, 'n' || g from generate_series(1, 28) g;
 select tests.authenticate_as(:'mom');
 select throws_ok(format($$select public.send_message(%L, %L, 'one more')$$, :'s4', :'mom'), 'P0001',
   'You have sent a lot of messages. Please wait a few minutes.', 'sending is rate limited');
 select tests.clear_authentication();
+
+-- Unlinking a parent: no more email or access, but the admin keeps the record.
+update schools set parent_email_alerts = true where id = :'sa';
+delete from guardianships where parent_id = :'mom' and student_id = :'s4';
+select is((select count(*)::int from public.message_alert_recipients(:'m_teacher')), 0, 'an unlinked parent is not emailed');
+select tests.authenticate_as(:'teacher');
+select is((select count(*)::int from public.message_threads(:'s4')), 1, 'the teacher no longer lists an unlinked parent');
+select tests.clear_authentication();
+select tests.authenticate_as(:'admin_a');
+select is((select count(*)::int from public.message_threads(:'s4') where parent_id = :'mom'), 1, 'the admin still does');
+select tests.clear_authentication();
+insert into guardianships (parent_id, student_id) values (:'mom', :'s4');
 
 -- Withdrawing the learner ends the parents' access.
 update students set status = 'withdrawn' where id = :'s4';

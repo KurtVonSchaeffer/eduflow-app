@@ -41,12 +41,13 @@ export async function sendMessage(key: ThreadKey, body: string): Promise<ActionR
   return ok(null);
 }
 
-export async function markThreadRead(key: ThreadKey): Promise<ActionResult<null>> {
+/** Marks messages read up to `lastId`, the newest one on screen, so later arrivals stay unread. */
+export async function markThreadRead(key: ThreadKey, lastId: string): Promise<ActionResult<null>> {
   const caller = await requireActionRole("teacher", "parent");
   if (isActionFailure(caller)) return caller;
-  if (!validKey(key)) return fail("You do not have permission to do that.");
+  if (!validKey(key) || typeof lastId !== "string" || !isUuid(lastId)) return fail("You do not have permission to do that.");
   const supabase = await createServerSupabase();
-  const { error } = await supabase.rpc("mark_messages_read", { p_student: key.studentId, p_parent: key.parentId });
+  const { error } = await supabase.rpc("mark_messages_read", { p_student: key.studentId, p_parent: key.parentId, p_until: lastId });
   if (error) return fromDbError(error);
   refresh();
   return ok(null);

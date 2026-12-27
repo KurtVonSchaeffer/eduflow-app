@@ -81,6 +81,19 @@ export async function getClassWithStudents(
   };
 }
 
+/** The teacher is the class's homeroom teacher or assigned to it. */
+export function isTaughtBy(cls: { homeroom_teacher_id: string | null; teacherIds: string[] }, teacherId: string): boolean {
+  return cls.homeroom_teacher_id === teacherId || cls.teacherIds.includes(teacherId);
+}
+
+/** The signed-in teacher teaches this learner (grade heads can see learners they don't teach). */
+export async function teachesStudent(studentId: string): Promise<boolean> {
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.rpc("teaches_student", { p_student: studentId });
+  if (error) throw error;
+  return !!data;
+}
+
 export async function listTeachers(): Promise<TeacherOption[]> {
   const supabase = await createServerSupabase();
   const { data, error } = await supabase

@@ -263,7 +263,12 @@ language sql stable security definer set search_path = '' as $$
             and u.from_parent = (public.auth_role() = 'teacher')
             and public.auth_role() in ('teacher', 'parent'))
   from public.students s
-  join public.guardianships g on g.student_id = s.id
+  join lateral (
+    select l.parent_id from public.guardianships l where l.student_id = s.id
+    union
+    -- Admins also keep the conversations of parents who have since been unlinked.
+    select l.parent_id from public.messages l where l.student_id = s.id and public.auth_role() = 'admin'
+  ) g on true
   join public.profiles p on p.id = g.parent_id and p.role = 'parent'
   left join lateral (
     select l.body, l.created_at from public.messages l
@@ -317,12 +322,16 @@ begin
   return v_id;
 end $$;
 
--- Marks what the other side wrote as read. Any class teacher reading counts for all of them;
+-- Marks what the other side wrote as read, up to the last message the reader was shown. Any class teacher reading counts for all of them;
 -- an admin looking at a conversation changes nothing.
-create function public.mark_messages_read(p_student uuid, p_parent uuid) returns void
+create function public.mark_messages_read(p_student uuid, p_parent uuid, p_until uuid) returns void
 language sql volatile security definer set search_path = '' as $$
   update public.messages m set read_at = now()
   where m.student_id = p_student and m.parent_id = p_parent and m.read_at is null
+    and (m.created_at, m.id) <= (
+      select l.created_at, l.id from public.messages l
+      where l.id = p_until and l.student_id = p_student and l.parent_id = p_parent
+    )
     and (
       (m.from_parent and public.auth_role() = 'teacher' and public.teaches_student(m.student_id))
       or (not m.from_parent and m.parent_id = auth.uid() and public.guards_active_student(m.student_id))
@@ -330,10 +339,10 @@ language sql volatile security definer set search_path = '' as $$
 $$;
 
 revoke execute on function
-  public.message_threads(uuid), public.send_message(uuid, uuid, text), public.mark_messages_read(uuid, uuid)
+  public.message_threads(uuid), public.send_message(uuid, uuid, text), public.mark_messages_read(uuid, uuid, uuid)
   from public, anon, service_role;
 grant execute on function
-  public.message_threads(uuid), public.send_message(uuid, uuid, text), public.mark_messages_read(uuid, uuid)
+  public.message_threads(uuid), public.send_message(uuid, uuid, text), public.mark_messages_read(uuid, uuid, uuid)
   to authenticated;
 
 -- ---------------------------------------------------------------------------
@@ -357,14 +366,16 @@ language sql stable security definer set search_path = '' as $$
               and (c.homeroom_teacher_id = p.id
                    or exists (select 1 from public.class_teachers ct where ct.class_id = c.id and ct.teacher_id = p.id))
           )
-          else p.id = m.parent_id and sc.parent_email_alerts
+          else p.id = m.parent_id and sc.parent_email_alerts and exists (
+            select 1 from public.guardianships g where g.parent_id = p.id and g.student_id = s.id
+          )
         end
   join auth.users u on u.id = p.id and u.email_confirmed_at is not null
   where m.id = p_message
     and not exists (
       select 1 from public.messages o
       where o.student_id = m.student_id and o.parent_id = m.parent_id
-        and o.from_parent = m.from_parent and o.read_at is null and o.id <> m.id
+        and o.from_parent = m.from_parent and o.read_at is null and (o.created_at, o.id) < (m.created_at, m.id)
     )
 $$;
 
@@ -381,8 +392,8 @@ language sql stable security definer set search_path = '' as $$
   where a.id = p_photo
     and not exists (
       select 1 from public.attachments o
-      where o.student_id = a.student_id and o.id <> a.id
-        and o.created_at between a.created_at - interval '1 hour' and a.created_at
+      where o.student_id = a.student_id
+        and o.created_at >= a.created_at - interval '1 hour' and (o.created_at, o.id) < (a.created_at, a.id)
     )
 $$;
 

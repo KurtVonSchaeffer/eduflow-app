@@ -5,7 +5,7 @@ import { GradientCard } from "@/components/ui/gradient-card";
 import { LearnerPhotos } from "@/features/attachments/components/LearnerPhotos";
 import { SendPhotos } from "@/features/attachments/components/SendPhotos";
 import { canSendPhotosOf, listLearnerPhotos } from "@/features/attachments/queries";
-import { getVisibleStudent } from "@/features/classes/queries";
+import { getVisibleStudent, teachesStudent } from "@/features/classes/queries";
 import { IncidentList } from "@/features/incidents/components/IncidentList";
 import { listIncidentsForStudent } from "@/features/incidents/queries";
 import { CareReadOnly } from "@/features/learner-care/components/CareDisplay";
@@ -18,13 +18,14 @@ export default async function TeacherStudentPage({ params }: { params: Promise<{
   const [{ id }, me] = await Promise.all([params, requireRole("teacher")]);
   const student = await getVisibleStudent(id); // RLS: only students this teacher teaches
   if (!student) notFound();
-  const [incidents, care, photos, canSendPhotos, threads, contactOn] = await Promise.all([
+  const [incidents, care, photos, canSendPhotos, threads, contactOn, teaches] = await Promise.all([
     listIncidentsForStudent(student.id),
     getLearnerCare(student.id),
     listLearnerPhotos(student.id),
     canSendPhotosOf(student.id),
     listThreads(student.id),
     isDirectContactOn(),
+    teachesStudent(student.id),
   ]);
   return (
     <div className="flex flex-col gap-6">
@@ -54,7 +55,7 @@ export default async function TeacherStudentPage({ params }: { params: Promise<{
           title="Photos"
           actions={canSendPhotos && <SendPhotos learners={[{ id: student.id, name: `${student.first_name} ${student.last_name}` }]} />}
         >
-          <LearnerPhotos photos={photos} removableBy={me.id} emptyText="No photos sent yet." />
+          <LearnerPhotos photos={photos} removableBy={teaches ? me.id : null} emptyText="No photos sent yet." />
         </Card>
       )}
       <section className="flex flex-col gap-3">

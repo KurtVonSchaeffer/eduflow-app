@@ -26,7 +26,7 @@ export default async function ParentConversationPage({
         backHref="/parent/messages"
       />
       <Conversation messages={messages} side="parent" />
-      <MessageForm studentId={studentId} parentId={me.id} unread={thread.unread} canSend={canSend} opening={opening} />
+      <MessageForm studentId={studentId} parentId={me.id} unread={thread.unread} lastId={messages.at(-1)?.id} canSend={canSend} opening={opening} />
     </div>
   );
 }

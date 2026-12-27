@@ -6,11 +6,12 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SendPhotos } from "@/features/attachments/components/SendPhotos";
 import { canSendPhotosOf } from "@/features/attachments/queries";
 import { ClassRoster } from "@/features/classes/components/ClassRoster";
-import { getClassWithStudents } from "@/features/classes/queries";
+import { getClassWithStudents, isTaughtBy } from "@/features/classes/queries";
+import { requireRole } from "@/lib/auth";
 import { plural } from "@/lib/format";
 
 export default async function TeacherClassPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+  const [{ id }, me] = await Promise.all([params, requireRole("teacher")]);
   const cls = await getClassWithStudents(id); // RLS: only classes this teacher teaches
   if (!cls) notFound();
   const canSendPhotos = cls.students.length > 0 && (await canSendPhotosOf(cls.students[0].id));
@@ -23,12 +24,14 @@ export default async function TeacherClassPage({ params }: { params: Promise<{ i
         actions={
           <>
             {canSendPhotos && <SendPhotos learners={cls.students.map((s) => ({ id: s.id, name: `${s.firstName} ${s.lastName}` }))} />}
-            <Button asChild variant="soft">
-              <Link href={`/teacher/classes/${cls.id}/homework`}>
-                <NotebookPen aria-hidden className="size-4" />
-                Homework
-              </Link>
-            </Button>
+            {isTaughtBy(cls, me.id) && (
+              <Button asChild variant="soft">
+                <Link href={`/teacher/classes/${cls.id}/homework`}>
+                  <NotebookPen aria-hidden className="size-4" />
+                  Homework
+                </Link>
+              </Button>
+            )}
             <Button asChild size="md">
               <Link href={`/teacher/classes/${cls.id}/register`}>
                 <CalendarCheck aria-hidden className="size-4" />

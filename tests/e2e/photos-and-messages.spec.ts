@@ -52,7 +52,7 @@ test("a school switches direct contact on; photos and messages reach only the ri
   await parent.goto(`/parent/children/${CHILD.id}`);
   await expect(parent.getByTestId("learner-photos").getByRole("link")).toHaveAttribute("href", `/attachments/${photoId}`);
   expect((await parent.request.get(`/attachments/${photoId}`)).status()).toBe(200);
-  await parent.getByRole("link", { name: "Message teachers" }).click();
+  await parent.getByRole("link", { name: "Message teachers", exact: true }).click();
   await parent.waitForURL(`**/parent/messages/${CHILD.id}`);
   await parent.waitForLoadState("networkidle");
   await parent.getByLabel("Message", { exact: true }).fill("Thank you for the lovely photo!");

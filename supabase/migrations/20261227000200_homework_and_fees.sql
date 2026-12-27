@@ -78,6 +78,7 @@ create table public.fee_batches (
   amount_cents integer not null,
   entry_date date not null,
   learners integer not null,
+  student_ids uuid[] not null, -- who was charged; the audit log keeps this after a removal
   created_by uuid references public.profiles (id) on delete set null,
   created_at timestamptz not null default now()
 );
@@ -187,8 +188,8 @@ begin
     when 'grade' then case when p_grade = 0 then 'Grade R' else 'Grade ' || p_grade end
     else (select c.name from public.classes c where c.id = p_class)
   end;
-  insert into public.fee_batches (school_id, description, charged_to, amount_cents, entry_date, learners, created_by)
-  values (v_school, pg_catalog.btrim(p_description), v_to, p_amount_cents, p_date, pg_catalog.cardinality(v_students), auth.uid())
+  insert into public.fee_batches (school_id, description, charged_to, amount_cents, entry_date, learners, student_ids, created_by)
+  values (v_school, pg_catalog.btrim(p_description), v_to, p_amount_cents, p_date, pg_catalog.cardinality(v_students), v_students, auth.uid())
   returning id into v_batch;
   insert into public.fee_entries (school_id, student_id, batch_id, amount_cents, description, entry_date, created_by)
   select v_school, s, v_batch, p_amount_cents, pg_catalog.btrim(p_description), p_date, auth.uid()
@@ -207,7 +208,7 @@ language sql stable security definer set search_path = '' as $$
   where public.auth_role() = 'admin' and e.school_id = public.auth_school()
   group by s.id, c.name
   having sum(e.amount_cents) <> 0
-  order by sum(e.amount_cents) desc, s.last_name, s.first_name
+  order by sum(e.amount_cents) desc, s.last_name, s.first_name, s.id
 $$;
 
 revoke execute on function

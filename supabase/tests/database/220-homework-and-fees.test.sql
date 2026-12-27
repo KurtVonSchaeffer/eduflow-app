@@ -127,6 +127,8 @@ delete from fee_entries where description = 'Payment';
 select tests.clear_authentication();
 select is((select count(*)::int from fee_entries), 2, 'removing a batch removes its lines');
 select is((select count(*)::int from audit_log where action = 'fee_batch.removed'), 1, 'a batch removal is audited once');
+select ok((select details->'student_ids' @> pg_catalog.jsonb_build_array(:'s4', :'s5') from audit_log where action = 'fee_batch.removed'),
+  'with every learner it had charged');
 select is((select count(*)::int from audit_log where action = 'fee_entry.removed'), 1, 'and a single line on its own');
 
 select * from finish();

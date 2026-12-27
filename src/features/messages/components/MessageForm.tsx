@@ -11,7 +11,7 @@ import { MESSAGE_MAX } from "@/features/messages/schemas";
 const REFRESH_MS = 15_000;
 
 /** Marks the conversation read when it shows new messages, sends replies when `canSend`, and keeps an open page up to date. */
-export function MessageForm({ studentId, parentId, unread, canSend, opening = "" }: ThreadKey & { unread: number; canSend: boolean; opening?: string }) {
+export function MessageForm({ studentId, parentId, unread, lastId, canSend, opening = "" }: ThreadKey & { unread: number; lastId?: string; canSend: boolean; opening?: string }) {
   const [body, setBody] = useState(opening);
   const router = useRouter();
   const [error, setError] = useState<string>();
@@ -19,15 +19,17 @@ export function MessageForm({ studentId, parentId, unread, canSend, opening = ""
 
   // In an effect, not while the page renders: links prefetch pages nobody has opened yet.
   useEffect(() => {
-    if (unread > 0) void markThreadRead({ studentId, parentId });
-  }, [studentId, parentId, unread]);
-
-  useEffect(() => {
+    const markRead = () => {
+      if (unread > 0 && lastId) markThreadRead({ studentId, parentId }, lastId).catch(() => {}); // tried again on the next refresh
+    };
+    markRead();
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
+      if (document.visibilityState !== "visible") return;
+      markRead();
+      router.refresh();
     }, REFRESH_MS);
     return () => clearInterval(timer);
-  }, [router]);
+  }, [studentId, parentId, unread, lastId, router]);
 
   if (!canSend) return <p className="text-sm text-ink-muted">Your school has turned messages off, so you can only read this conversation.</p>;
 
@@ -39,7 +41,7 @@ export function MessageForm({ studentId, parentId, unread, canSend, opening = ""
         startTransition(async () => {
           const result = await sendMessage({ studentId, parentId }, body);
           setError(result.ok ? undefined : (result.fieldErrors?.body?.[0] ?? result.error));
-          if (result.ok) setBody("");
+          if (result.ok) setBody((current) => (current === body ? "" : current)); // keep anything typed while sending
         });
       }}
     >
