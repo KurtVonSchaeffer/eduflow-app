@@ -93,13 +93,29 @@ select is((select subjects from report_cards where student_id = :'s2'), '[{"subj
 
 select tests.authenticate_as(:'teacher');
 select save_marks(:'a1', true, jsonb_build_array(jsonb_build_object('student_id', :'s1', 'mark', 50)));
+select save_marks(:'a1', true, jsonb_build_array(jsonb_build_object('student_id', :'s2', 'mark', null)));
 select tests.clear_authentication();
+select is((select count(*)::int from report_cards where student_id = :'s2'), 1, 'removing a learner''s marks leaves their released report');
 select tests.authenticate_as(:'mom');
 select is((select subjects -> 0 ->> 'percent' from report_cards), '70', 'a later change leaves the released report as it was');
 select tests.clear_authentication();
 select tests.authenticate_as(:'admin_a');
 select release_reports(:'c4', 1::smallint);
 select is((select subjects -> 0 ->> 'percent' from report_cards where student_id = :'s1'), '87', 'until it is released again');
+select is((select count(*)::int from report_cards where student_id = :'s2'), 0, 'which also takes back the report of a learner with no marks left');
+select tests.clear_authentication();
+update students set class_id = :'c5' where id = :'s1';
+select tests.authenticate_as(:'teacher');
+select save_marks(:'a1', true, jsonb_build_array(jsonb_build_object('student_id', :'s2', 'mark', 30)));
+select tests.clear_authentication();
+select tests.authenticate_as(:'admin_a');
+select release_reports(:'c4', 1::smallint);
+select is((select count(*)::int from report_cards where student_id = :'s1'), 1, 'a learner who moved to another class keeps their report');
+select tests.clear_authentication();
+update classes set academic_year = null where id = :'c4';
+select tests.authenticate_as(:'admin_a');
+select throws_ok(format('select release_reports(%L, 1::smallint)', :'c4'), 'P0001',
+  'This class has no academic year. Edit the class to add one, then release the reports.', 'a class without a year says what to fix');
 delete from report_cards;
 select tests.clear_authentication();
 select is((select count(*)::int from report_cards), 0, 'the admin takes reports back');

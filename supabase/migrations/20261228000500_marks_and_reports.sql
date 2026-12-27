@@ -253,7 +253,15 @@ begin
   if p_term is null or p_term not between 1 and 4 then
     raise exception 'Choose a term.';
   end if;
+  if exists (select 1 from public.classes c where c.id = p_class and c.academic_year is null) then
+    raise exception 'This class has no academic year. Edit the class to add one, then release the reports.';
+  end if;
 
+  -- A learner still in the class whose marks were all removed since the last release has no report any more.
+  -- Learners who have left the class keep the report they were given.
+  delete from public.report_cards rc
+  using public.report_preview(p_class, p_term) p
+  where rc.class_id = p_class and rc.term = p_term and rc.student_id = p.student_id and p.subjects = '[]'::jsonb;
   insert into public.report_cards (release_id, school_id, class_id, student_id, term, class_name, academic_year, subjects, comment)
   select v_release, c.school_id, c.id, p.student_id, p_term, c.name, c.academic_year, p.subjects, p.comment
   from public.report_preview(p_class, p_term) p

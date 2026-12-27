@@ -114,7 +114,7 @@ test("no parent is emailed when the school switches alerts off", async ({ browse
   await admin.getByRole("link", { name: "Settings" }).filter({ visible: true }).first().click();
   await expect(admin).toHaveURL(/\/admin\/settings$/);
   await admin.waitForLoadState("networkidle");
-  const box = admin.getByRole("checkbox", { name: /email parents about updates, photos, messages, homework and fees/i });
+  const box = admin.getByTestId("school-email-alerts").getByRole("checkbox");
   await expect(box).toBeChecked();
   await box.uncheck();
   // The admin's own alerts form above has a Save button too.

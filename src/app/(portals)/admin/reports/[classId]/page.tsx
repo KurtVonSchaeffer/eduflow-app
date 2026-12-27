@@ -27,7 +27,7 @@ export default async function AdminClassReportsPage({
     <div className="flex max-w-3xl flex-col gap-6">
       <PageHeader
         title={`Report cards for ${cls.name}`}
-        subtitle={releasedAt ? `Released to parents on ${formatDate(releasedAt)}. Below is what the reports say now.` : "Not released yet. Below is what parents will see."}
+        subtitle={releasedAt ? `Released to parents on ${formatDate(releasedAt)}. Below are the current marks and comments; parents see changes once you release again.` : "Not released yet. Below is what parents will see once you release."}
         backHref={`/admin/reports?term=${term}`}
       />
       <TermTabs term={term} href={`/admin/reports/${cls.id}`} />
