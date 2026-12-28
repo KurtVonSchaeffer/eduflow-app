@@ -1,6 +1,7 @@
 name: Uptime
 
-# Fails when the live site or its database is down; GitHub then emails whoever last edited this schedule.
+# Fails when the app or Supabase's sign-in service doesn't answer. It doesn't query the database.
+# GitHub emails whoever last edited this schedule.
 on:
   schedule:
     - cron: "7,37 * * * *"

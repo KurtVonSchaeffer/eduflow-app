@@ -112,41 +112,51 @@ Items marked **(you)** need your accounts; the rest can be done together in a se
 
 One person can do this in about an hour with three email addresses of their own and a phone. Use a made-up learner.
 
+The order matters: a parent only gets emails about things that happen after they are linked.
+
 **Office**
 - [ ] Sign in and set up two-factor sign-in.
+- [ ] In Settings, switch on parent email alerts, absence emails (off to start with), and photos and messages. Switch
+      off afterwards what the school doesn't want.
 - [ ] Add a class and a learner, invite a teacher, and put the teacher in the class.
 - [ ] Create a link code for the learner.
-- [ ] In Settings, switch on messages and photos if the school wants them.
+
+**Parent, on a phone**
+- [ ] Sign up, confirm the email address and enter the link code.
+- [ ] Report an absence for tomorrow.
 
 **Teacher**
 - [ ] Accept the invite from the email and sign in.
-- [ ] Take the register and mark the learner absent.
+- [ ] Take today's register and mark the learner absent.
 - [ ] Report an incident and send it for review.
 - [ ] Add homework, then a mark sheet, and paste a mark into it from a spreadsheet.
 - [ ] Give a detention and record whether the learner came.
 - [ ] Add a learning plan, share it and download it.
-
-**Parent, on a phone**
-- [ ] Sign up, confirm the email address and enter the link code.
-- [ ] Send the school a message and report an absence for tomorrow.
+- [ ] Send the parent a message. The parent answers it.
 
 **Office again**
 - [ ] Send the incident back once with a note. The teacher corrects it, then approve it with a summary for the parent.
-- [ ] Post an announcement, add a calendar event, a school fee and a fundraiser.
+- [ ] Post an announcement with **Also email parents** ticked. Add a calendar event, a school fee and a fundraiser.
+      The teacher records what the learner brought.
 - [ ] Open the learner's record and print it. Check that the earlier wording of the incident is there.
 
 **Parent again**
 - [ ] The absence, incident and announcement emails arrived, not in spam, and their links open the live site.
-- [ ] The parent sees the incident summary, homework, fee, event and announcement.
+- [ ] The parent sees the incident summary, homework, fee, event, fundraiser and announcement.
 - [ ] The parent does **not** see the teacher's own wording, the detention, or what the learner brought to the fundraiser.
 
-**Afterwards**: withdraw the learner, remove the fundraiser and announcement, and deactivate the test teacher.
+**Afterwards**: remove the fee, fundraiser, event, homework, announcement and learning plan, withdraw the learner, and
+deactivate the test teacher.
 Then run one friendly school for two weeks before adding more.
 
 ## 5. After launch
 
-- The **Uptime** workflow checks the live site twice an hour and GitHub emails you when it fails. GitHub switches
-  scheduled workflows off after 60 days without a change to the repository; switch it on again under **Actions**.
+- The **Uptime** workflow checks twice an hour that the app and Supabase's sign-in service answer. It doesn't run a
+  database query, so it can miss a problem with the database alone. When the school's own domain is added, change the
+  address in `.github/workflows/uptime.yml` to it.
+- GitHub emails a failure to the account that last edited the schedule. On that account, check that email is on under
+  **Settings → Notifications → Actions**. GitHub switches scheduled workflows off after 60 days without a change to the
+  repository; switch it on again under **Actions**.
 - Watch Vercel and Supabase logs for errors during the first week.
 - Link-code attempts older than 90 days are purged automatically each month by the `purge-link-code-attempts` pg_cron job.
 - Sign-in, code and password-reset attempts older than a day are purged daily by the `purge-auth-attempts` pg_cron job.
