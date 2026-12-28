@@ -6,6 +6,7 @@ export type PastedMarks = { ok: true; marks: { id: string; mark: string }[]; pro
 
 const ADMISSION_HEADINGS = ["admission number", "admission no", "admission", "adm no"];
 const NAME_HEADINGS = ["learner", "learner name", "student", "student name", "name", "names", "full name", "first name", "surname", "last name"];
+const LEARNER_HEADINGS = [...ADMISSION_HEADINGS, ...NAME_HEADINGS];
 const MARK_HEADINGS = ["mark", "marks"];
 /** What teachers write for a learner who missed it. */
 const MISSED = /^(abs|absent|-)?$/i;
@@ -64,12 +65,12 @@ export function readPastedMarks(text: string, learners: readonly PasteLearner[],
   let columns = headingRow >= 0 ? columnsFrom(rows[headingRow].cells, assessment.title) : null;
   let body = rows.slice(headingRow + 1);
   if (!columns) {
-    if (rows.some(({ cells }) => cells.length !== 2)) {
+    if (rows.some(({ cells }) => cells.length !== 2 || LEARNER_HEADINGS.includes(plain(cells[1])))) {
       return { ok: false, error: `Copy the headings too, and name the marks column “Mark” or “${assessment.title}”. Or copy only two columns: the learners and their marks.` };
     }
     columns = { admission: [0], name: [0], mark: 1 };
     const [who, mark] = rows[0].cells;
-    const named = [...ADMISSION_HEADINGS, ...NAME_HEADINGS].includes(plain(who)) || [...MARK_HEADINGS, plain(assessment.title)].includes(plain(mark));
+    const named = LEARNER_HEADINGS.includes(plain(who)) || [...MARK_HEADINGS, plain(assessment.title)].includes(plain(mark));
     if (named && find(who, who).length === 0 && !MARK_PATTERN.test(mark.trim())) body = rows.slice(1);
   }
 

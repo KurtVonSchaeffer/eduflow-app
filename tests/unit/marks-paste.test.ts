@@ -124,6 +124,7 @@ describe("when nothing can be filled in", () => {
   it.each([
     ["", /Paste the learners and their marks/],
     ["Learner\tTest 1\tTest 2\nSipho Mokoena\t1\t2", /“Mark” or “Fractions test”/],
+    ["Learner\tAdmission number\nZoë O'Brien\t0042", /name the marks column/],
     ["Ben Fourie\t20", /Ben Fourie is not in this class/],
     ["Sipho Mokoena\t", /no marks/],
     ['Learner\tMark\n"Sipho\t42', /could not be read/],
