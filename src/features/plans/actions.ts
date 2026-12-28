@@ -1,14 +1,14 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { displayFileName, storageName } from "@/features/attachments/rules";
+import { storageName } from "@/features/attachments/rules";
 import { fail, fromDbError, fromZodError, isActionFailure, ok, type ActionResult } from "@/lib/action-result";
 import { requireActionRole } from "@/lib/auth";
 import { isUuid } from "@/lib/ids";
 import { revalidatePath } from "@/lib/revalidate";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { isPlanMime, PLAN_WRONG_TYPE, planMimeType, planSchema, planSizeProblem, planType, type PlanDetails } from "./rules";
+import { isPlanMime, PLAN_WRONG_TYPE, planFileName, planMimeType, planSchema, planSizeProblem, planType, type PlanDetails } from "./rules";
 
 const BUCKET = "learning-plans";
 const NOT_FOUND = "That learning plan could not be found.";
@@ -90,7 +90,7 @@ async function addCheckedPlan(details: PlanDetails, owner: { schoolId: string; o
     school_id: owner.schoolId,
     owner_id: owner.ownerId,
     path,
-    file_name: displayFileName(fileName),
+    file_name: planFileName(fileName, mime),
     size_bytes: bytes.length,
     mime_type: mime,
   });

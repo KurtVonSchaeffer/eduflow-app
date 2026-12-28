@@ -1,6 +1,6 @@
 /** What a learning plan's file may be: PDF, Word or Excel, told by its contents and never by its name. */
 import { z } from "zod";
-import { ATTACHMENT_MAX_BYTES, sniffMimeType } from "@/features/attachments/rules";
+import { ATTACHMENT_MAX_BYTES, displayFileName, sniffMimeType } from "@/features/attachments/rules";
 import { MAX_GRADE, MIN_GRADE } from "@/features/classes/grade";
 
 export const PLAN_TITLE_MAX = 120;
@@ -28,6 +28,13 @@ export function isPlanMime(value: string): value is PlanMime {
 
 export function planType(mime: string): { extension: string; label: string } {
   return isPlanMime(mime) ? PLAN_TYPES[mime] : { extension: "", label: "File" };
+}
+
+/** The name a plan downloads as. It always ends in its checked type: Office decides by that ending whether macros may run. */
+export function planFileName(name: string, mime: PlanMime): string {
+  const shown = displayFileName(name);
+  const ending = `.${PLAN_TYPES[mime].extension}`;
+  return shown.toLowerCase().endsWith(ending) ? shown : displayFileName(`${shown}${ending}`);
 }
 
 const ZIP_END = 0x06054b50; // "end of central directory" record, 22 bytes plus a comment of up to 65,535

@@ -1,6 +1,6 @@
 import { crc32 } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { parsePlanFilters, planMimeType, planSchema, planSizeProblem, planType, termLabel } from "@/features/plans/rules";
+import { parsePlanFilters, planFileName, planMimeType, planSchema, planSizeProblem, planType, termLabel } from "@/features/plans/rules";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 
@@ -52,6 +52,15 @@ describe("learning plan files", () => {
     ["nothing", new Uint8Array()],
   ])("refuses %s", (_name, file) => {
     expect(planMimeType(file)).toBeNull();
+  });
+
+  it("downloads under a name that ends in the checked type", () => {
+    const word = planMimeType(zip({ [TYPES]: "", "word/document.xml": "" }))!;
+    expect(planFileName("Breuke térm 1.DOCX", word)).toBe("Breuke térm 1.DOCX");
+    expect(planFileName("macros.docm", word)).toBe("macros.docm.docx");
+    expect(planFileName("page.html", "application/pdf")).toBe("page.html.pdf");
+    expect(planFileName(`${"a".repeat(200)}.docm`, word)).toMatch(/^a+\.docx$|\.docm\.docx$/);
+    expect(planFileName(`${"a".repeat(200)}.docm`, word).length).toBeLessThanOrEqual(120);
   });
 
   it("limits the size to 5 MB", () => {
