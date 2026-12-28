@@ -3,6 +3,8 @@ import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { AttachmentManager } from "@/features/attachments/components/AttachmentManager";
 import { listAttachments } from "@/features/attachments/queries";
+import { EarlierWording } from "@/features/discipline/components/EarlierWording";
+import { listIncidentVersions } from "@/features/discipline/queries";
 import { IncidentDetailView } from "@/features/incidents/components/IncidentDetailView";
 import { IncidentStatusBadge } from "@/features/incidents/components/IncidentStatusBadge";
 import { ReviewPanel } from "@/features/incidents/components/ReviewPanel";
@@ -20,11 +22,12 @@ export default async function AdminIncidentPage({ params }: { params: Promise<{ 
   if (!incident) notFound();
   const reviewing = incident.status === "submitted";
   const approved = incident.status === "approved";
-  const [parentsEmailed, phase, reads, attachments] = await Promise.all([
+  const [parentsEmailed, phase, reads, attachments, versions] = await Promise.all([
     approved ? countParentsEmailed(incident.id) : undefined,
     reviewing ? phaseForStudent(incident.student_id) : null,
     approved ? getIncidentReadSummary(incident.id) : null,
     listAttachments({ incidentId: incident.id }),
+    listIncidentVersions(incident.id),
   ]);
   const guidance = phase ? { phaseName: phase.name, text: phase.guidance } : null;
   return (
@@ -66,6 +69,7 @@ export default async function AdminIncidentPage({ params }: { params: Promise<{ 
           />
         </Card>
       )}
+      <EarlierWording versions={versions} />
       {reads && <IncidentReadReceipts reads={reads} />}
     </div>
   );

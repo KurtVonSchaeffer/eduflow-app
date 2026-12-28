@@ -11,7 +11,8 @@ export const PAYMENT_DETAILS_MAX = 500;
 export const ENTRY_KINDS = { payment: "Payment", charge: "Charge", discount: "Discount" } as const;
 export type EntryKind = keyof typeof ENTRY_KINDS;
 
-const amount = z.string("Enter an amount.").transform((v, ctx) => {
+/** An amount above zero, typed in rand, as cents. */
+export const amount = z.string("Enter an amount.").transform((v, ctx) => {
   const cents = parseRand(v);
   if (cents !== null) return cents;
   ctx.addIssue({ code: "custom", message: "Enter an amount in rand, like 1500 or 1500.50." });

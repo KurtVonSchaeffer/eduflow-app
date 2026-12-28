@@ -3,13 +3,24 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LatestAnnouncements } from "@/features/announcements/components/LatestAnnouncements";
 import { listAnnouncements } from "@/features/announcements/queries";
+import { addDays, sastToday } from "@/features/attendance/logic";
 import { ComingUp } from "@/features/calendar/components/ComingUp";
+import { ParentFundraisers } from "@/features/fundraisers/components/ParentFundraisers";
+import { listFundraisersOrNone } from "@/features/fundraisers/queries";
 import { markAnnouncementsRead } from "@/features/read-receipts/queries";
 import { ChildCard } from "@/features/guardians/components/ChildCard";
 import { listMyChildren } from "@/features/guardians/queries";
 
+/** How long a fundraiser that ended stays, so parents see what the school raised. */
+const ENDED_FUNDRAISER_DAYS = 14;
+
 export default async function ParentDashboard() {
-  const [children, announcements] = await Promise.all([listMyChildren(), listAnnouncements({ limit: 3, pinnedFirst: true })]);
+  const today = sastToday(new Date());
+  const [children, announcements, fundraisers] = await Promise.all([
+    listMyChildren(),
+    listAnnouncements({ limit: 3, pinnedFirst: true }),
+    listFundraisersOrNone({ endingFrom: addDays(today, -ENDED_FUNDRAISER_DAYS) }),
+  ]);
   await markAnnouncementsRead(announcements.map((a) => a.id)); // shown in full here, so seen (spec §4)
   return (
     <div className="rise-stagger flex flex-col gap-6">
@@ -19,6 +30,7 @@ export default async function ParentDashboard() {
       </header>
       <LatestAnnouncements announcements={announcements} href="/parent/announcements" />
       <ComingUp href="/parent/calendar" />
+      <ParentFundraisers fundraisers={fundraisers} today={today} />
       {children.length === 0 ? (
         <EmptyState
           illustration="star"
