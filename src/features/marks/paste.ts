@@ -61,6 +61,8 @@ export function readPastedMarks(text: string, learners: readonly PasteLearner[],
     return byBoth.length > 0 ? byBoth : [...byNumber, ...byName];
   };
 
+  const join = (cells: readonly string[], at: readonly number[]) => at.map((i) => cells[i]?.trim() ?? "").filter(Boolean).join(" ");
+
   const headingRow = rows.findIndex(({ cells }) => columnsFrom(cells, assessment.title) !== null);
   let columns = headingRow >= 0 ? columnsFrom(rows[headingRow].cells, assessment.title) : null;
   let body = rows.slice(headingRow + 1);
@@ -75,8 +77,9 @@ export function readPastedMarks(text: string, learners: readonly PasteLearner[],
   }
 
   const { admission, name, mark: markColumn } = columns;
-  const join = (cells: readonly string[], at: readonly number[]) => at.map((i) => cells[i]?.trim() ?? "").filter(Boolean).join(" ");
-  const read = body.map(({ line, cells }) => {
+  // Above the headings, only a learner counts: the rest are titles.
+  const above = rows.slice(0, Math.max(headingRow, 0)).filter(({ cells }) => find(join(cells, admission), join(cells, name)).length > 0);
+  const read = [...above, ...body].map(({ line, cells }) => {
     const [number, fullName] = [join(cells, admission), join(cells, name)];
     const typed = cells[markColumn]?.trim() ?? "";
     return { line, label: fullName || number, typed, missed: MISSED.test(typed), found: find(number, fullName) };
@@ -96,7 +99,7 @@ export function readPastedMarks(text: string, learners: readonly PasteLearner[],
     if (found.length === 1 && isRepeated(id)) {
       if (repeated.has(id)) problems.push(`${label} is in the list more than once.`);
       repeated.add(id);
-    } else if (missed) continue;
+    } else if (missed && (label === "" || found.length === 1)) continue;
     else if (label === "") problems.push(`Row ${line}: “${typed}” has no learner next to it.`);
     else if (found.length === 0) problems.push(`${label} is not in this class.`);
     else if (found.length > 1) problems.push(`${label} could be more than one learner. Check the name and admission number, and copy both.`);
