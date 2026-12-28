@@ -206,6 +206,12 @@ describe("IMPORT_TEMPLATE_CSV", () => {
   });
 });
 
+it("finds the semicolons when the file starts with an empty line", () => {
+  for (const start of ["\r\n", "\ufeff\r\n"]) {
+    expect(validateImport(`${start}admission_number;first_name;last_name\r\nA1;Sipho;Mokoena\r\n`, "2027-01-01")).toMatchObject({ ok: true, rows: [{ firstName: "Sipho", errors: [] }] });
+  }
+});
+
 it("reads a file Excel saved with semicolons (South African settings)", () => {
   const result = validateImport("admission_number;first_name;last_name;class_name\r\nA1;Sipho;Mokoena;Grade 4B\r\n", "2027-01-01");
   expect(result).toMatchObject({ ok: true, rows: [{ admissionNumber: "A1", firstName: "Sipho", lastName: "Mokoena", className: "Grade 4B", errors: [] }] });

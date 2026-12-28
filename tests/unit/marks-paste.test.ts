@@ -34,8 +34,40 @@ describe("finding the learner", () => {
     expect(read("Sipho Mokoena\t42\nAmahle Dlamini\t31", twins)).toEqual({
       ok: true,
       marks: [{ id: "amahle", mark: "31" }],
-      problems: ["Sipho Mokoena: more than one learner has this name. Add an admission number column."],
+      problems: ["Sipho Mokoena could be more than one learner. Check the name and admission number, and copy both."],
     });
+  });
+
+  it("does not guess between admission numbers that differ only by zeros a spreadsheet dropped", () => {
+    const pair = [...learners, { id: "ben", firstName: "Ben", lastName: "Fourie", admissionNumber: "42" }];
+    expect(read("Admission number\tLearner\tMark\n42\tZoe OBrien\t30\n42\tBen Fourie\t20", pair)).toEqual({
+      ok: true,
+      marks: [{ id: "zoe", mark: "30" }, { id: "ben", mark: "20" }],
+      problems: [],
+    });
+    expect(read("42\t30\nSipho Mokoena\t42", pair)).toMatchObject({ marks: [{ id: "sipho" }], problems: [expect.stringMatching(/^42 could be more than one learner/)] });
+  });
+
+  it("does not guess when the admission number and the name belong to different learners", () => {
+    const { marks, problems } = filled("Admission number\tLearner\tMark\n2026-041\tSipho Mokoena\t42\n0042\tZoë O'Brien\t30");
+    expect(marks).toEqual([{ id: "zoe", mark: "30" }]);
+    expect(problems).toEqual([expect.stringMatching(/^Sipho Mokoena could be more than one learner/)]);
+  });
+
+  it("finds admission numbers under a heading like Learner", () => {
+    expect(filled("Learner\tMark\n42\t30").marks).toEqual([{ id: "zoe", mark: "30" }]);
+  });
+
+  it("does not choose between a mark and an absence for one learner", () => {
+    const { marks, problems } = filled("Sipho Mokoena\t42\nSipho Mokoena\tabs\nAmahle Dlamini\t31");
+    expect(marks).toEqual([{ id: "amahle", mark: "31" }]);
+    expect(problems).toEqual(["Sipho Mokoena is in the list more than once."]);
+  });
+
+  it("says which row has a mark but no learner", () => {
+    const { marks, problems } = filled("Learner\tMark\n\t30\nSipho Mokoena\t42\n\t");
+    expect(marks).toEqual([{ id: "sipho", mark: "42" }]);
+    expect(problems).toEqual(["Row 2: “30” has no learner next to it."]);
   });
 
   it("does not choose between two marks for one learner", () => {
@@ -52,7 +84,18 @@ describe("finding the marks", () => {
   });
 
   it("skips the heading row of two plain columns", () => {
-    expect(filled("Class list\tTest 3\nSipho Mokoena\t42")).toEqual({ ok: true, marks: [{ id: "sipho", mark: "42" }], problems: [] });
+    for (const heading of ["Learner\tTest 3", "Class list\tMark", "Class list\tFractions test"]) {
+      expect(filled(`${heading}\nSipho Mokoena\t42`)).toEqual({ ok: true, marks: [{ id: "sipho", mark: "42" }], problems: [] });
+    }
+  });
+
+  it("reports a first row it can't use when it isn't a heading", () => {
+    expect(filled("Ben Fourie\tbad\nSipho Mokoena\t42").problems).toEqual(["Ben Fourie is not in this class."]);
+  });
+
+  it("never reads the learners' own column as marks, whatever the assessment is called", () => {
+    const text = "Admission number\tLearner\tMark\n0042\tZoë O'Brien\t30";
+    expect(readPastedMarks(text, learners, { title: "Admission number", outOf: 50 })).toMatchObject({ marks: [{ id: "zoe", mark: "30" }] });
   });
 
   it("reads decimals with a comma and leaves out learners who missed it", () => {
@@ -73,6 +116,11 @@ describe("finding the marks", () => {
 });
 
 describe("when nothing can be filled in", () => {
+  it("lists every problem", () => {
+    const result = read("A\t1\nB\t2\nC\t3\nD\t4");
+    expect(!result.ok && result.error).toBe("No marks could be filled in. A is not in this class. B is not in this class. C is not in this class. D is not in this class.");
+  });
+
   it.each([
     ["", /Paste the learners and their marks/],
     ["Learner\tTest 1\tTest 2\nSipho Mokoena\t1\t2", /“Mark” or “Fractions test”/],
