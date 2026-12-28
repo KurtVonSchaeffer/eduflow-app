@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { parseIsoDate } from "@/features/incidents/filters";
-import { ASSESSMENT_TITLE_MAX, COMMENT_MAX, OUT_OF_MAX, SUBJECT_MAX } from "./logic";
+import { ASSESSMENT_TITLE_MAX, COMMENT_MAX, MARK_ERROR, MARK_PATTERN, OUT_OF_MAX, SUBJECT_MAX } from "./logic";
 
 const MAX_LEARNERS = 2000;
 const text = (message: string, max: number) => z.string(message).trim().min(1, message).max(max, `Keep this to ${max} characters or fewer.`);
@@ -20,11 +20,11 @@ export const assessmentSchema = z.object({
   date: z.string("Choose a date.").refine((v) => parseIsoDate(v) !== null, "Choose a date."),
 });
 
-/** One learner's mark as typed: blank is no mark; a comma works as the decimal point. */
+/** One learner's mark as typed: blank is no mark. */
 export const markSchema = z
   .string()
   .trim()
-  .regex(/^(\d{1,4}([.,]\d)?)?$/, "Marks are numbers, with at most one decimal.")
+  .refine((v) => v === "" || MARK_PATTERN.test(v), MARK_ERROR)
   .transform((v) => (v === "" ? null : Number(v.replace(",", "."))));
 
 export const markRowsSchema = z.array(z.object({ studentId: z.uuid(), mark: markSchema })).max(MAX_LEARNERS);

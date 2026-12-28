@@ -5,6 +5,9 @@ export const SUBJECT_MAX = 60;
 export const ASSESSMENT_TITLE_MAX = 120;
 export const OUT_OF_MAX = 1000;
 export const COMMENT_MAX = 600;
+/** A mark as typed; a comma works as the decimal point. */
+export const MARK_PATTERN = /^\d{1,4}([.,]\d)?$/;
+export const MARK_ERROR = "Marks are numbers, with at most one decimal.";
 
 export type SubjectResult = { subject: string; percent: number };
 

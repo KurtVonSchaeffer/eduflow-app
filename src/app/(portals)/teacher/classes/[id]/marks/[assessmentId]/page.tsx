@@ -24,10 +24,11 @@ export default async function MarkSheetPage({ params }: { params: Promise<{ id: 
       />
       <MarkSheet
         assessmentId={a.id}
+        title={a.title}
         outOf={a.outOf}
         shared={a.shared}
         readOnly={cls.archived_at !== null}
-        learners={cls.students.map((s) => ({ id: s.id, name: `${s.lastName}, ${s.firstName}`, mark: marks.get(s.id) ?? null }))}
+        learners={cls.students.map((s) => ({ id: s.id, firstName: s.firstName, lastName: s.lastName, admissionNumber: s.admissionNumber, mark: marks.get(s.id) ?? null }))}
       />
     </div>
   );

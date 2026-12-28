@@ -30,7 +30,12 @@ test("marks reach the parent when shared, and the report when the office release
   await sheet.getByRole("button", { name: "Save marks" }).click();
   await expect(sheet.getByText("Marks must be between 0 and 50.")).toBeVisible();
   await expect(mark).toHaveValue("51"); // what was typed stays
-  await mark.fill("35");
+  await teacher.getByRole("button", { name: "Paste from a spreadsheet" }).click();
+  const paste = teacher.getByRole("dialog");
+  await paste.getByLabel("Learners and marks").fill(`Learner\tAdmission number\tMark\n\t${CHILD.admissionNumber}\t35\nNobody Here\t\t10`);
+  await paste.getByRole("button", { name: "Fill in marks" }).click();
+  await expect(teacher.getByTestId("pasted-marks")).toContainText("Nobody Here is not in this class.");
+  await expect(mark).toHaveValue("35");
   await sheet.getByRole("button", { name: "Save marks" }).click();
   await expect(teacher.getByText("Marks saved.").first()).toBeVisible();
 

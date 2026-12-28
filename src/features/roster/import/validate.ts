@@ -46,7 +46,9 @@ function fail(error: string): ImportValidation {
 export function validateImport(text: string, today = new Date().toISOString().slice(0, 10)): ImportValidation {
   let records;
   try {
-    records = parseCsv(text);
+    // Excel with South African settings separates with semicolons. None of our column names contain either.
+    const header = text.replace(/^\ufeff/, "").split(/[\r\n]/).find((line) => line !== "") ?? "";
+    records = parseCsv(text, header.includes(";") && !header.includes(",") ? ";" : ",");
   } catch (e) {
     if (e instanceof CsvParseError) return fail(`The file could not be read: ${e.message} Check for a missing closing quote.`);
     throw e;
