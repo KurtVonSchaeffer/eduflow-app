@@ -372,6 +372,105 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"detentions": {
+                  Row: {
+                    "created_at": string,"created_by": string,"held_on": string,"id": string,"note": string,"outcome": string | null,"reason": string,"recorded_at": string | null,"recorded_by": string | null,"school_id": string,"student_id": string,"supervisor": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"held_on": string,"id"?: string,"note"?: string,"outcome"?: string | null,"reason": string,"recorded_at"?: string | null,"recorded_by"?: string | null,"school_id": string,"student_id": string,"supervisor"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"held_on"?: string,"id"?: string,"note"?: string,"outcome"?: string | null,"reason"?: string,"recorded_at"?: string | null,"recorded_by"?: string | null,"school_id"?: string,"student_id"?: string,"supervisor"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "detentions_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "detentions_recorded_by_fkey"
+      columns: ["recorded_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "detentions_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "detentions_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"incident_versions": {
+                  Row: {
+                    "description": string,"id": string,"incident_id": string,"occurred_at": string,"school_id": string,"sent_back_at": string,"sent_back_by": string | null,"sent_back_note": string,"severity": Database["public"]['Enums']["incident_severity"],"student_id": string,"title": string,"type": Database["public"]['Enums']["incident_type"]
+                  }
+                  Insert: {
+                    "description": string,"id"?: string,"incident_id": string,"occurred_at": string,"school_id": string,"sent_back_at"?: string,"sent_back_by"?: string | null,"sent_back_note": string,"severity": Database["public"]['Enums']["incident_severity"],"student_id": string,"title": string,"type": Database["public"]['Enums']["incident_type"]
+                  }
+                  Update: {
+                    "description"?: string,"id"?: string,"incident_id"?: string,"occurred_at"?: string,"school_id"?: string,"sent_back_at"?: string,"sent_back_by"?: string | null,"sent_back_note"?: string,"severity"?: Database["public"]['Enums']["incident_severity"],"student_id"?: string,"title"?: string,"type"?: Database["public"]['Enums']["incident_type"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "incident_versions_incident_id_fkey"
+      columns: ["incident_id"]
+isOneToOne: false
+      referencedRelation: "incidents"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "incident_versions_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "incident_versions_sent_back_by_fkey"
+      columns: ["sent_back_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "incident_versions_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"learning_plans": {
+                  Row: {
+                    "created_at": string,"file_name": string,"grade": number,"id": string,"mime_type": string,"owner_id": string | null,"path": string,"school_id": string,"search_text": string | null,"shared": boolean,"size_bytes": number,"subject": string,"term": number | null,"title": string,"year": number
+                  }
+                  Insert: {
+                    "created_at"?: string,"file_name": string,"grade": number,"id"?: string,"mime_type": string,"owner_id"?: string | null,"path": string,"school_id": string,"shared"?: boolean,"size_bytes": number,"subject": string,"term"?: number | null,"title": string,"year": number
+                  }
+                  Update: {
+                    "created_at"?: string,"file_name"?: string,"grade"?: number,"id"?: string,"mime_type"?: string,"owner_id"?: string | null,"path"?: string,"school_id"?: string,"shared"?: boolean,"size_bytes"?: number,"subject"?: string,"term"?: number | null,"title"?: string,"year"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "learning_plans_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "learning_plans_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"absence_reports": {
                   Row: {
                     "created_at": string,"from_date": string,"id": string,"reason": string,"reported_by": string | null,"school_id": string,"student_id": string,"to_date": string
@@ -1190,6 +1289,7 @@ isOneToOne: false
 "fundraiser_class_totals": { Args: { "p_fundraiser": string }; Returns: { "class_id": string,"class_name": string,"total_cents": number }[] },
 "fundraiser_totals": { Args: Record<PropertyKey, never>; Returns: { "fundraiser_id": string,"total_cents": number }[] },
 "release_reports": { Args: { "p_class": string,"p_term": number }; Returns: string },
+"record_detention": { Args: { "p_id": string,"p_note": string,"p_outcome": string,"p_supervisor": string }; Returns: undefined },
 "report_alert_recipients": { Args: { "p_release": string }; Returns: { "email": string,"first_names": string[],"school_name": string,"student_ids": string[] }[] },
 "report_preview": { Args: { "p_class": string,"p_term": number }; Returns: { "comment": string,"student_id": string,"subjects": Json }[] },
 "save_fundraiser_amounts": { Args: { "p_class": string,"p_fundraiser": string,"p_rows": Json }; Returns: undefined },

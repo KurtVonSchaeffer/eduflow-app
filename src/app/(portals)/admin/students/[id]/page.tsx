@@ -5,6 +5,8 @@ import { GradientCard } from "@/components/ui/gradient-card";
 import { IconButton } from "@/components/ui/icon-button";
 import { LearnerPhotos } from "@/features/attachments/components/LearnerPhotos";
 import { listLearnerPhotos } from "@/features/attachments/queries";
+import { DetentionsCard } from "@/features/discipline/components/DetentionsCard";
+import { listDetentions } from "@/features/discipline/queries";
 import { FeeEntryForm } from "@/features/fees/components/FeeEntryForm";
 import { FeeStatement } from "@/features/fees/components/FeeStatement";
 import { listFeeEntries } from "@/features/fees/queries";
@@ -18,19 +20,22 @@ import { listThreads } from "@/features/messages/queries";
 import { StudentForm } from "@/features/roster/components/StudentForm";
 import { WithdrawButton } from "@/features/roster/components/WithdrawButton";
 import { getLinkCodeStatus, getStudent, listClassOptions } from "@/features/roster/queries";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, FileText } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { requireRole } from "@/lib/auth";
 import { AttendanceCounts, AttendanceDayList } from "@/features/attendance/components/AttendanceSummary";
 import { HISTORY_SCHOOL_DAYS, sastToday, schoolDaysBack, yearStart } from "@/features/attendance/logic";
 import { listLearnerAttendance } from "@/features/attendance/queries";
 
 export default async function StudentDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+  const [{ id }, me] = await Promise.all([params, requireRole("admin")]);
   const student = await getStudent(id);
   if (!student) notFound();
   const today = sastToday(new Date());
   const recentFrom = schoolDaysBack(today, HISTORY_SCHOOL_DAYS);
   const yearFrom = yearStart(today);
-  const [classes, guardians, code, care, attendance, photos, threads, fees] = await Promise.all([
+  const [classes, guardians, code, care, attendance, photos, threads, fees, detentions] = await Promise.all([
     listClassOptions(student.class_id),
     listGuardians(id),
     getLinkCodeStatus(id),
@@ -39,6 +44,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
     listLearnerPhotos(id),
     listThreads(id),
     listFeeEntries(id),
+    listDetentions(id),
   ]);
   const conversations = threads.filter((t) => t.lastAt);
   const withdrawn = student.status === "withdrawn";
@@ -57,7 +63,17 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
             <Chip tone={withdrawn ? "danger" : "success"}>{withdrawn ? "Withdrawn" : "Active"}</Chip>
           </>
         }
-        action={<WithdrawButton studentId={student.id} status={student.status} />}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="soft">
+              <Link href={`/admin/students/${student.id}/record`}>
+                <FileText aria-hidden className="size-4" />
+                Full record
+              </Link>
+            </Button>
+            <WithdrawButton studentId={student.id} status={student.status} />
+          </div>
+        }
       />
       <div className="grid gap-5 lg:grid-cols-[3fr_2fr] lg:items-start">
         <div className="flex flex-col gap-5">
@@ -74,6 +90,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
               </div>
             </div>
           </Card>
+          <DetentionsCard studentId={student.id} detentions={detentions} today={today} myName={me.full_name} canGive={!withdrawn} canCorrect />
           <Card title="Contacts and medical">
             <LearnerCareEditor studentId={student.id} contacts={care.contacts} medical={care.medical} />
           </Card>

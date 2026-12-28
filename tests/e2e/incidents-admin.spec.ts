@@ -50,7 +50,8 @@ test("admin rejects with note", async ({ page, browser }) => {
   await login(teacher, SEED.emails.teacher);
   await expect(teacher).toHaveURL(/\/teacher\/dashboard/);
   await teacher.goto(`/teacher/incidents/${id}`);
-  await expect(teacher.getByText("Please add who was involved and where it happened.")).toBeVisible();
+  // Exact: "Earlier wording" lower down repeats it after "Note: ".
+  await expect(teacher.getByText("Please add who was involved and where it happened.", { exact: true })).toBeVisible();
   await teacher.close();
 });
 

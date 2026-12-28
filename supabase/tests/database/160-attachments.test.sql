@@ -70,8 +70,9 @@ select ok(not has_column_privilege('authenticated', 'public.attachments', 'file_
           and not has_column_privilege('authenticated', 'public.attachments', 'path', 'update'),
   'clients cannot update other columns');
 select policies_are('storage', 'objects',
-  array['attachments_objects_select', 'attachments_objects_insert', 'attachments_objects_delete'],
-  'storage.objects has only the attachments policies (no update policy)');
+  array['attachments_objects_select', 'attachments_objects_insert', 'attachments_objects_delete',
+        'learning_plans_objects_select', 'learning_plans_objects_insert', 'learning_plans_objects_delete'],
+  'storage.objects has only the attachments and learning plans policies (no update policy)');
 
 -- ---------------------------------------------------------------------------
 -- Integrity (as postgres)
