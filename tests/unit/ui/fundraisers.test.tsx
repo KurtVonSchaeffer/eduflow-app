@@ -42,6 +42,16 @@ test("after saving, another teacher's newer amount is shown and not sent back", 
   expect(sent(1)).toEqual({ "amount-s": "20" });
 });
 
+test("a 0 saved as nothing is not sent again with the next save", async () => {
+  saveAmounts.mockResolvedValue({ ok: true, data: null });
+  render(sheet(null, null, null));
+  type("Lerato", "0");
+  await save();
+  type("Sipho", "20");
+  await save();
+  expect(sent(1)).toEqual({ "amount-s": "20" });
+});
+
 test("a refused amount stays as typed and is sent again", async () => {
   saveAmounts.mockResolvedValue({ ok: false, error: "no" });
   render(sheet(null, null, null));

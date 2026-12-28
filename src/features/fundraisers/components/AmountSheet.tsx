@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect } from "react";
+import { startTransition, useActionState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FormError, Input } from "@/components/ui/field";
@@ -13,14 +13,18 @@ export type AmountSheetLearner = { id: string; name: string; amountCents: number
 const typed = (cents: number | null) => (cents === null ? "" : (cents / 100).toFixed(cents % 100 === 0 ? 0 : 2));
 
 export function AmountSheet({ fundraiserId, classId, learners, readOnly }: { fundraiserId: string; classId: string; learners: AmountSheetLearner[]; readOnly: boolean }) {
+  const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction, pending] = useActionState(saveAmounts.bind(null, fundraiserId, classId), null);
   useEffect(() => {
-    if (state?.ok) toast({ title: "Amounts saved." });
+    if (!state?.ok) return;
+    toast({ title: "Amounts saved." });
+    formRef.current?.reset(); // every field back to what is saved now, so only later changes are sent
   }, [state]);
 
   return (
     <Card>
       <form
+        ref={formRef}
         noValidate
         data-testid="amount-sheet"
         // onSubmit (instead of <form action>) stops React clearing the fields after saving.
@@ -41,8 +45,7 @@ export function AmountSheet({ fundraiserId, classId, learners, readOnly }: { fun
               <li key={l.id} className="flex items-center gap-3 py-2">
                 <label htmlFor={`amount-${l.id}`} className="min-w-0 flex-1 truncate font-medium text-ink" title={l.name}>{l.name}</label>
                 <span aria-hidden className="text-sm text-ink-muted">R</span>
-                {/* The key shows the saved amount once it changes, whoever saved it. */}
-                <Input key={l.amountCents} id={`amount-${l.id}`} name={`amount-${l.id}`} inputMode="decimal" autoComplete="off" defaultValue={typed(l.amountCents)} maxLength={12} className="w-28 text-right" />
+                <Input id={`amount-${l.id}`} name={`amount-${l.id}`} inputMode="decimal" autoComplete="off" defaultValue={typed(l.amountCents)} maxLength={12} className="w-28 text-right" />
               </li>
             ))}
           </ul>

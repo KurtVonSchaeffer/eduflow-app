@@ -41,6 +41,8 @@ test("the office adds a fundraiser, the teacher records money and parents see on
   await teacher.locator(`#amount-${CLASSMATE.id}`).fill("20.50");
   await sheet.getByRole("button", { name: "Save amounts" }).click();
   await expect(teacher.getByTestId("class-total")).toContainText(/raised R\s70\.50\./);
+  await expect(teacher.locator(`#amount-${CHILD.id}`)).toHaveValue("50"); // what was saved shows
+  await expect(teacher.locator(`#amount-${CLASSMATE.id}`)).toHaveValue("20.50");
 
   const parent = await signedIn(browser, SEED.emails.parent, /\/parent\/dashboard/);
   const card = parent.getByTestId("parent-fundraisers");
