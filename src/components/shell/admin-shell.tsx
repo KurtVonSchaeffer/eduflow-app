@@ -15,8 +15,8 @@ export function AdminShell({ nav, schoolName, userName, children }: { nav: NavIt
   return (
     <div className="min-h-dvh bg-canvas">
       <SkipLink />
-      <div className="lg:pl-72">
-        <header className="sticky top-0 z-20 flex items-center gap-3 bg-canvas/95 px-4 py-4 sm:px-8">
+      <div className="lg:pl-72 print:pl-0">
+        <header className="sticky top-0 z-20 flex print:hidden items-center gap-3 bg-canvas/95 px-4 py-4 sm:px-8">
           <SideNav
             items={nav}
             header={
