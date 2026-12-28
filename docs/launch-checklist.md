@@ -8,7 +8,8 @@ Items marked **(you)** need your accounts; the rest can be done together in a se
 1. Create a project at [supabase.com](https://supabase.com) → **New project**.
    - Region: **closest to the school** (e.g. `af-south-1` Cape Town if offered, otherwise `eu-west`).
    - Use a strong database password and store it in a password manager.
-   - Plan: the **Pro** plan is recommended for a real school (daily backups, point-in-time recovery, no project pausing).
+   - Plan: a real school needs the **Pro** plan (daily backups, no pausing). Those backups leave out uploaded files
+     (photos, attachments, learning plans).
 2. Link and push the schema (from this repo):
    ```bash
    supabase login
@@ -34,7 +35,7 @@ Items marked **(you)** need your accounts; the rest can be done together in a se
 7. **Authentication → SMTP**: connect a real email provider (Resend, Postmark, Amazon SES…) using a sender on
    the school's domain (e.g. `no-reply@stjude.co.za`), with SPF/DKIM set up at the domain. Supabase's built-in
    email is rate-limited to a handful of messages per hour and is not for production.
-8. **Database → Backups**: confirm daily backups; enable point-in-time recovery if on Pro.
+8. **Database → Backups**: confirm a backup from the last day is listed. Point-in-time recovery is a paid extra.
 
 ## 2. Vercel (hosting) — (you)
 
@@ -67,6 +68,14 @@ Items marked **(you)** need your accounts; the rest can be done together in a se
 
 4. **Settings → Functions → Region**: choose the region nearest your Supabase project
    (e.g. Cape Town `cpt1` for `af-south-1`). The default US region adds ~250 ms to every page.
+   Phone notifications (optional). Make one pair with `npx web-push generate-vapid-keys` and keep it: a new pair
+   switches off every phone that was on. Redeploy after adding them:
+
+   | Name | Value |
+   |---|---|
+   | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | the public key |
+   | `VAPID_PRIVATE_KEY` | the private key — **server only** |
+
 5. Add the school's domain under **Domains** and make sure it matches the Site URL above.
 
 ## 3. First accounts
@@ -99,8 +108,55 @@ Items marked **(you)** need your accounts; the rest can be done together in a se
 - [ ] Have a legal adviser review `/privacy` and `/terms`, then remove the "Draft" notice from `src/components/marketing/LegalPage.tsx`.
 - [ ] Submit a test demo request on the live site and confirm the email arrives and it appears under **Demo requests**.
 
+### A day on the live site
+
+One person can do this in about an hour with three email addresses of their own and a phone. Use a made-up learner.
+
+The order matters: a parent only gets emails about things that happen after they are linked.
+
+**Office**
+- [ ] Sign in and set up two-factor sign-in.
+- [ ] In Settings, switch on parent email alerts, absence emails (off to start with), and photos and messages. Switch
+      off afterwards what the school doesn't want.
+- [ ] Add a class and a learner, invite a teacher, and put the teacher in the class.
+- [ ] Create a link code for the learner.
+
+**Parent, on a phone**
+- [ ] Sign up, confirm the email address and enter the link code.
+- [ ] Report an absence for tomorrow.
+
+**Teacher**
+- [ ] Accept the invite from the email and sign in.
+- [ ] Take today's register and mark the learner absent.
+- [ ] Report an incident and send it for review.
+- [ ] Add homework, then a mark sheet, and paste a mark into it from a spreadsheet.
+- [ ] Give a detention and record whether the learner came.
+- [ ] Add a learning plan, share it and download it.
+- [ ] Send the parent a message. The parent answers it.
+
+**Office again**
+- [ ] Send the incident back once with a note. The teacher corrects it, then approve it with a summary for the parent.
+- [ ] Post an announcement with **Also email parents** ticked. Add a calendar event, a school fee and a fundraiser.
+      The teacher records what the learner brought.
+- [ ] Open the learner's record and print it. Check that the earlier wording of the incident is there.
+
+**Parent again**
+- [ ] The absence, incident and announcement emails arrived, not in spam, and their links open the live site.
+- [ ] The parent sees the incident summary, homework, fee, event, fundraiser and announcement.
+- [ ] The parent does **not** see the teacher's own wording, the detention, or what the learner brought to the fundraiser.
+
+**Afterwards**: remove the fee, fundraiser, event, homework, announcement and learning plan, withdraw the learner, and
+deactivate the test teacher.
+Then run one friendly school for two weeks before adding more.
+
 ## 5. After launch
 
+- The **Uptime** workflow checks twice an hour that the app and Supabase's sign-in service answer. It doesn't run a
+  database query, so it can miss a problem with the database alone. When the school's own domain is added, change the
+  address in `.github/workflows/uptime.yml` to it.
+- GitHub emails a failure to the account that last edited the schedule. On that account, check that email is on under
+  **Settings → Notifications → Actions**. GitHub switches scheduled workflows off after 60 days without a change to the
+  repository; switch it on again under **Actions**.
 - Watch Vercel and Supabase logs for errors during the first week.
 - Link-code attempts older than 90 days are purged automatically each month by the `purge-link-code-attempts` pg_cron job.
 - Sign-in, code and password-reset attempts older than a day are purged daily by the `purge-auth-attempts` pg_cron job.
