@@ -61,6 +61,8 @@ create trigger fundraisers_audit
   for each row execute function public.fees_audit('fundraiser');
 
 -- Saves what the class's current learners brought: p_rows is [{student_id, amount_cents}], with null for nothing.
+-- Learners left out keep their amount. The audit log says who saved which class, not what each learner brought:
+-- more people can read it than the amounts.
 create function public.save_fundraiser_amounts(p_fundraiser uuid, p_class uuid, p_rows jsonb) returns void
 language plpgsql volatile security definer set search_path = '' as $$
 begin
@@ -69,6 +71,8 @@ begin
     or not exists (select 1 from public.fundraisers f where f.id = p_fundraiser and f.school_id = public.auth_school()) then
     raise exception 'You do not have permission to do that.' using errcode = '42501';
   end if;
+  -- Held until this save commits, so a year rollover can't archive the class halfway through it.
+  perform 1 from public.classes c where c.id = p_class for no key update;
   if exists (select 1 from public.classes c where c.id = p_class and c.archived_at is not null) then
     raise exception 'This class is archived. Its amounts can''t be changed.';
   end if;
@@ -90,7 +94,7 @@ begin
 
   insert into public.audit_log (school_id, actor_id, action, entity, entity_id, details)
   values (public.auth_school(), auth.uid(), 'fundraiser_amounts.saved', 'fundraiser', p_fundraiser,
-          pg_catalog.jsonb_build_object('class_id', p_class, 'amounts', p_rows));
+          pg_catalog.jsonb_build_object('class_id', p_class));
 end $$;
 
 -- The school total of every fundraiser the caller can see: all that parents get to know about the money.

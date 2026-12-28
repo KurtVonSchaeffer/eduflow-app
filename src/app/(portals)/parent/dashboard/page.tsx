@@ -6,7 +6,7 @@ import { listAnnouncements } from "@/features/announcements/queries";
 import { addDays, sastToday } from "@/features/attendance/logic";
 import { ComingUp } from "@/features/calendar/components/ComingUp";
 import { ParentFundraisers } from "@/features/fundraisers/components/ParentFundraisers";
-import { listFundraisers } from "@/features/fundraisers/queries";
+import { listFundraisersOrNone } from "@/features/fundraisers/queries";
 import { markAnnouncementsRead } from "@/features/read-receipts/queries";
 import { ChildCard } from "@/features/guardians/components/ChildCard";
 import { listMyChildren } from "@/features/guardians/queries";
@@ -19,7 +19,7 @@ export default async function ParentDashboard() {
   const [children, announcements, fundraisers] = await Promise.all([
     listMyChildren(),
     listAnnouncements({ limit: 3, pinnedFirst: true }),
-    listFundraisers({ endingFrom: addDays(today, -ENDED_FUNDRAISER_DAYS) }),
+    listFundraisersOrNone({ endingFrom: addDays(today, -ENDED_FUNDRAISER_DAYS) }),
   ]);
   await markAnnouncementsRead(announcements.map((a) => a.id)); // shown in full here, so seen (spec §4)
   return (

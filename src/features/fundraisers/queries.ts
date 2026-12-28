@@ -24,6 +24,16 @@ export async function listFundraisers({ endingFrom }: { endingFrom?: string } = 
   }));
 }
 
+/** For pages about something else: a failed read is logged and shows no fundraisers instead of breaking the page. */
+export async function listFundraisersOrNone(options?: { endingFrom?: string }): Promise<Fundraiser[]> {
+  try {
+    return await listFundraisers(options);
+  } catch (error) {
+    console.error("list fundraisers failed", error);
+    return [];
+  }
+}
+
 export type ClassTotal = { classId: string; className: string; totalCents: number };
 
 /** One fundraiser with its class totals: every class for admins, only their own for teachers. */

@@ -100,6 +100,14 @@ select save_fundraiser_amounts(:'f', :'c4', jsonb_build_array(jsonb_build_object
 select is((select array_agg(amount_cents) from fundraiser_amounts), array[6000], 'saving again replaces amounts, and a blank removes one');
 select tests.clear_authentication();
 
+select tests.authenticate_as(:'teacher');
+select save_fundraiser_amounts(:'f', :'c4', jsonb_build_array(jsonb_build_object('student_id', :'s2', 'amount_cents', 300)));
+select save_fundraiser_amounts(:'f', :'c4', jsonb_build_array(jsonb_build_object('student_id', :'s2', 'amount_cents', null)));
+select is((select array_agg(amount_cents) from fundraiser_amounts), array[6000], 'a learner left out of a save keeps their amount');
+select tests.clear_authentication();
+select is((select array_agg(distinct details) from audit_log where action = 'fundraiser_amounts.saved' and details ->> 'class_id' = :'c4'),
+  array[jsonb_build_object('class_id', :'c4')], 'the audit log names the class, not what each learner brought');
+
 -- A learner who leaves
 update students set status = 'withdrawn' where id = :'s1';
 select tests.authenticate_as(:'teacher');

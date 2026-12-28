@@ -7,7 +7,7 @@ import { SendPhotos } from "@/features/attachments/components/SendPhotos";
 import { canSendPhotosOf } from "@/features/attachments/queries";
 import { ClassRoster } from "@/features/classes/components/ClassRoster";
 import { getClassWithStudents, isTaughtBy } from "@/features/classes/queries";
-import { listFundraisers } from "@/features/fundraisers/queries";
+import { listFundraisersOrNone } from "@/features/fundraisers/queries";
 import { requireRole } from "@/lib/auth";
 import { plural } from "@/lib/format";
 
@@ -17,7 +17,7 @@ export default async function TeacherClassPage({ params }: { params: Promise<{ i
   if (!cls) notFound();
   const canSendPhotos = cls.students.length > 0 && (await canSendPhotosOf(cls.students[0].id));
   const taught = isTaughtBy(cls, me.id);
-  const hasFundraisers = taught && (await listFundraisers()).length > 0;
+  const hasFundraisers = taught && (await listFundraisersOrNone()).length > 0;
   return (
     <div>
       <PageHeader

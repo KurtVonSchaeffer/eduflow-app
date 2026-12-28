@@ -27,17 +27,22 @@ export function AmountSheet({ fundraiserId, classId, learners, readOnly }: { fun
         onSubmit={(event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
+          // Only what was changed: another teacher may have saved the other learners since this page loaded.
+          for (const input of event.currentTarget.querySelectorAll("input")) {
+            if (input.value === input.defaultValue) data.delete(input.name);
+          }
           startTransition(() => formAction(data));
         }}
       >
-        <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-4">
+        <fieldset disabled={readOnly || pending} className="flex min-w-0 flex-col gap-4">
           <legend className="mb-4 text-sm text-ink-muted">Enter the total each learner has brought so far. Leave it empty for nothing. Parents only see the school&apos;s total.</legend>
           <ul className="flex flex-col divide-y divide-line">
             {learners.map((l) => (
               <li key={l.id} className="flex items-center gap-3 py-2">
                 <label htmlFor={`amount-${l.id}`} className="min-w-0 flex-1 truncate font-medium text-ink" title={l.name}>{l.name}</label>
                 <span aria-hidden className="text-sm text-ink-muted">R</span>
-                <Input id={`amount-${l.id}`} name={`amount-${l.id}`} inputMode="decimal" autoComplete="off" defaultValue={typed(l.amountCents)} maxLength={12} className="w-28 text-right" />
+                {/* The key shows the saved amount once it changes, whoever saved it. */}
+                <Input key={l.amountCents} id={`amount-${l.id}`} name={`amount-${l.id}`} inputMode="decimal" autoComplete="off" defaultValue={typed(l.amountCents)} maxLength={12} className="w-28 text-right" />
               </li>
             ))}
           </ul>
