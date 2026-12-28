@@ -89,6 +89,18 @@ describe("finding the marks", () => {
     }
   });
 
+  it("reads learners listed above the heading row too", () => {
+    const { marks, problems } = filled("Grade 4B marks\nSipho Mokoena\t42\nZoë O'Brien\t30\nLearner\tMark\nSipho Mokoena\t24\nAmahle Dlamini\t31");
+    expect(marks).toEqual([{ id: "zoe", mark: "30" }, { id: "amahle", mark: "31" }]);
+    expect(problems).toEqual(["Sipho Mokoena is in the list more than once."]);
+  });
+
+  it("reports a learner who isn't in the class, even without a mark", () => {
+    const { marks, problems } = filled("Learner\tMark\nBen Fourie\t\nThandi Nkosi\tabs\nAmahle Dlamini\tabs\nSipho Mokoena\t42");
+    expect(marks).toEqual([{ id: "sipho", mark: "42" }]);
+    expect(problems).toEqual(["Ben Fourie is not in this class.", "Thandi Nkosi is not in this class."]);
+  });
+
   it("reports a first row it can't use when it isn't a heading", () => {
     expect(filled("Ben Fourie\tbad\nSipho Mokoena\t42").problems).toEqual(["Ben Fourie is not in this class."]);
   });
