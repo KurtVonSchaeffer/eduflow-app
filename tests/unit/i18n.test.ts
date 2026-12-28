@@ -14,7 +14,12 @@ import { af } from "@/lib/i18n/af";
 
 const lookup = vi.fn();
 vi.mock("@/lib/auth", () => ({ getProfile: vi.fn() }));
-vi.mock("@/lib/supabase/admin", () => ({ createAdminSupabase: () => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: lookup }) }) }) }) }));
+vi.mock("@/lib/supabase/admin", async () => {
+  // The real client over a fake network, so its own time-out and retry behaviour is what's tested.
+  const { createClient } = await import("@supabase/supabase-js");
+  return { createAdminSupabase: () => createClient("http://db.test", "key", { global: { fetch: lookup } }) };
+});
+const found = (rows: object[]) => async () => Response.json(rows);
 const { translatorForEmail } = await import("@/lib/i18n/server");
 const t = translatorIn("af");
 
@@ -89,19 +94,33 @@ describe("translating", () => {
 });
 
 describe("translatorForEmail", () => {
-  beforeEach(() => lookup.mockReset());
+  beforeEach(() => {
+    lookup.mockReset();
+  });
 
   it("uses the parent's language", async () => {
-    lookup.mockResolvedValue({ data: { role: "parent", language: "af" }, error: null });
+    lookup.mockImplementation(found([{ role: "parent", language: "af" }]));
     expect((await translatorForEmail("a@x.test")).language).toBe("af");
   });
 
   it("falls back to English, so the email still goes out", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    lookup.mockResolvedValue({ data: null, error: new Error("down") });
+    lookup.mockRejectedValue(new Error("down"));
     expect((await translatorForEmail("a@x.test")).language).toBe("en");
-    lookup.mockResolvedValue({ data: null, error: null });
+    lookup.mockImplementation(found([]));
     expect((await translatorForEmail("a@x.test")).language).toBe("en");
+    log.mockRestore();
+  });
+
+  it("stops waiting for a lookup that hangs", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const limit = vi.spyOn(AbortSignal, "timeout").mockImplementation(() => AbortSignal.abort(new DOMException("", "TimeoutError")));
+    lookup.mockImplementation((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
+      if (init.signal?.aborted) reject(init.signal.reason);
+    }));
+    expect((await translatorForEmail("a@x.test")).language).toBe("en");
+    expect(limit).toHaveBeenCalledWith(3000);
+    limit.mockRestore();
     log.mockRestore();
   });
 });
