@@ -1,4 +1,4 @@
-import { ArrowUpRight, CalendarCheck, NotebookPen } from "lucide-react";
+import { ArrowUpRight, CalendarCheck, FolderOpen, NotebookPen } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -98,7 +98,15 @@ export default async function TeacherDashboard() {
       )}
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-headline text-xl font-extrabold text-ink">My classes</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-headline text-xl font-extrabold text-ink">My classes</h2>
+          <Button asChild variant="soft" size="sm">
+            <Link href="/teacher/plans">
+              <FolderOpen aria-hidden className="size-4" />
+              Learning plans
+            </Link>
+          </Button>
+        </div>
         {classes.length === 0 ? (
           <EmptyState illustration="folder" title="No classes yet" body="Ask your school office to add you to a class." />
         ) : (

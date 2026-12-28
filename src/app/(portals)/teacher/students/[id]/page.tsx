@@ -6,19 +6,22 @@ import { LearnerPhotos } from "@/features/attachments/components/LearnerPhotos";
 import { SendPhotos } from "@/features/attachments/components/SendPhotos";
 import { canSendPhotosOf, listLearnerPhotos } from "@/features/attachments/queries";
 import { getVisibleStudent, teachesStudent } from "@/features/classes/queries";
+import { DetentionsCard } from "@/features/discipline/components/DetentionsCard";
+import { listDetentions } from "@/features/discipline/queries";
 import { IncidentList } from "@/features/incidents/components/IncidentList";
 import { listIncidentsForStudent } from "@/features/incidents/queries";
 import { CareReadOnly } from "@/features/learner-care/components/CareDisplay";
 import { getLearnerCare } from "@/features/learner-care/queries";
 import { ThreadList } from "@/features/messages/components/ThreadList";
 import { isDirectContactOn, listThreads } from "@/features/messages/queries";
+import { sastToday } from "@/features/attendance/logic";
 import { requireRole } from "@/lib/auth";
 
 export default async function TeacherStudentPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, me] = await Promise.all([params, requireRole("teacher")]);
   const student = await getVisibleStudent(id); // RLS: only students this teacher teaches
   if (!student) notFound();
-  const [incidents, care, photos, canSendPhotos, threads, contactOn, teaches] = await Promise.all([
+  const [incidents, care, photos, canSendPhotos, threads, contactOn, teaches, detentions] = await Promise.all([
     listIncidentsForStudent(student.id),
     getLearnerCare(student.id),
     listLearnerPhotos(student.id),
@@ -26,6 +29,7 @@ export default async function TeacherStudentPage({ params }: { params: Promise<{
     listThreads(student.id),
     isDirectContactOn(),
     teachesStudent(student.id),
+    listDetentions(student.id),
   ]);
   return (
     <div className="flex flex-col gap-6">
@@ -62,6 +66,7 @@ export default async function TeacherStudentPage({ params }: { params: Promise<{
         <h2 className="font-headline text-lg font-bold text-ink">Incidents &amp; observations</h2>
         <IncidentList incidents={incidents} hrefBase="/teacher/incidents" emptyText="No incidents recorded for this student." />
       </section>
+      <DetentionsCard studentId={student.id} detentions={detentions} today={sastToday(new Date())} myName={me.full_name} canGive />
     </div>
   );
 }

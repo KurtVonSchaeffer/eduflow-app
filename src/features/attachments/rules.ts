@@ -83,6 +83,11 @@ function truncateKeepingExtension(name: string, max: number): string {
  * at most 100 characters, ending in the extension of the file's real type.
  */
 export function safeFileName(name: string, mime: AttachmentMime): string {
+  return storageName(name, EXTENSION[mime]);
+}
+
+/** `safeFileName` for any extension (without its dot). */
+export function storageName(name: string, extension: string): string {
   const base = displayFileName(name).replace(/^[.\s]+/, "");
   const dot = base.lastIndexOf(".");
   const stem = dot > 0 ? base.slice(0, dot) : base;
@@ -93,7 +98,7 @@ export function safeFileName(name: string, mime: AttachmentMime): string {
     .replace(/-{2,}/g, "-")
     .replace(/\.{2,}/g, ".")
     .replace(/^[.-]+|[.-]+$/g, "");
-  const ext = `.${EXTENSION[mime]}`;
+  const ext = `.${extension}`;
   const trimmed = (ascii || "file").slice(0, 100 - ext.length).replace(/[.-]+$/, "") || "file";
   return `${trimmed}${ext}`;
 }

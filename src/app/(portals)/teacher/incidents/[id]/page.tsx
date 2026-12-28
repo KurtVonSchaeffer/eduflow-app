@@ -4,6 +4,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { AttachmentList } from "@/features/attachments/components/AttachmentList";
 import { AttachmentManager } from "@/features/attachments/components/AttachmentManager";
 import { listAttachments } from "@/features/attachments/queries";
+import { EarlierWording } from "@/features/discipline/components/EarlierWording";
+import { listIncidentVersions } from "@/features/discipline/queries";
 import { IncidentDetailView } from "@/features/incidents/components/IncidentDetailView";
 import { IncidentForm } from "@/features/incidents/components/IncidentForm";
 import { IncidentStatusBadge } from "@/features/incidents/components/IncidentStatusBadge";
@@ -18,10 +20,11 @@ export default async function TeacherIncidentPage({ params }: { params: Promise<
   if (!incident || !profile) notFound();
   const mine = incident.reported_by === profile.id;
   const editable = mine && incident.status === "draft";
-  const [phase, observationTypes, attachments] = await Promise.all([
+  const [phase, observationTypes, attachments, versions] = await Promise.all([
     editable ? phaseForStudent(incident.student_id) : null,
     editable ? listObservationTypes() : [],
     listAttachments({ incidentId: incident.id }),
+    listIncidentVersions(incident.id),
   ]);
   return (
     <div className="flex flex-col gap-4">
@@ -56,6 +59,7 @@ export default async function TeacherIncidentPage({ params }: { params: Promise<
           </Card>
         )
       )}
+      <EarlierWording versions={versions} />
       {mine && <TeacherIncidentActions id={incident.id} status={incident.status} />}
     </div>
   );
