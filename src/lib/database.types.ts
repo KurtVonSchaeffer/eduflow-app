@@ -434,6 +434,62 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"fundraisers": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"goal_cents": number,"how_to_pay": string,"id": string,"last_day": string,"name": string,"school_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"goal_cents": number,"how_to_pay": string,"id"?: string,"last_day": string,"name": string,"school_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"goal_cents"?: number,"how_to_pay"?: string,"id"?: string,"last_day"?: string,"name"?: string,"school_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fundraisers_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "fundraisers_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"fundraiser_amounts": {
+                  Row: {
+                    "amount_cents": number,"class_id": string,"fundraiser_id": string,"id": string,"student_id": string
+                  }
+                  Insert: {
+                    "amount_cents": number,"class_id": string,"fundraiser_id": string,"id"?: string,"student_id": string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"class_id"?: string,"fundraiser_id"?: string,"id"?: string,"student_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fundraiser_amounts_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "classes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "fundraiser_amounts_fundraiser_id_fkey"
+      columns: ["fundraiser_id"]
+isOneToOne: false
+      referencedRelation: "fundraisers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "fundraiser_amounts_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"assessments": {
                   Row: {
                     "class_id": string,"created_at": string,"created_by": string | null,"date": string,"id": string,"out_of": number,"school_id": string,"shared": boolean,"subject": string,"term": number,"title": string
@@ -1131,9 +1187,12 @@ isOneToOne: false
               "admission_number": string,"balance_cents": number,"class_name": string,"student_id": string,"student_name": string,"withdrawn": boolean
             }[]
                            },
+"fundraiser_class_totals": { Args: { "p_fundraiser": string }; Returns: { "class_id": string,"class_name": string,"total_cents": number }[] },
+"fundraiser_totals": { Args: Record<PropertyKey, never>; Returns: { "fundraiser_id": string,"total_cents": number }[] },
 "release_reports": { Args: { "p_class": string,"p_term": number }; Returns: string },
 "report_alert_recipients": { Args: { "p_release": string }; Returns: { "email": string,"first_names": string[],"school_name": string,"student_ids": string[] }[] },
 "report_preview": { Args: { "p_class": string,"p_term": number }; Returns: { "comment": string,"student_id": string,"subjects": Json }[] },
+"save_fundraiser_amounts": { Args: { "p_class": string,"p_fundraiser": string,"p_rows": Json }; Returns: undefined },
 "save_marks": { Args: { "p_assessment": string,"p_rows": Json,"p_shared": boolean }; Returns: undefined },
 "save_report_comments": { Args: { "p_class": string,"p_rows": Json,"p_term": number }; Returns: undefined },
 "homework_alert_recipients":

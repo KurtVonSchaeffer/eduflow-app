@@ -1,4 +1,4 @@
-import { CalendarCheck, GraduationCap, NotebookPen } from "lucide-react";
+import { CalendarCheck, GraduationCap, HandCoins, NotebookPen } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { SendPhotos } from "@/features/attachments/components/SendPhotos";
 import { canSendPhotosOf } from "@/features/attachments/queries";
 import { ClassRoster } from "@/features/classes/components/ClassRoster";
 import { getClassWithStudents, isTaughtBy } from "@/features/classes/queries";
+import { listFundraisers } from "@/features/fundraisers/queries";
 import { requireRole } from "@/lib/auth";
 import { plural } from "@/lib/format";
 
@@ -15,6 +16,8 @@ export default async function TeacherClassPage({ params }: { params: Promise<{ i
   const cls = await getClassWithStudents(id); // RLS: only classes this teacher teaches
   if (!cls) notFound();
   const canSendPhotos = cls.students.length > 0 && (await canSendPhotosOf(cls.students[0].id));
+  const taught = isTaughtBy(cls, me.id);
+  const hasFundraisers = taught && (await listFundraisers()).length > 0;
   return (
     <div>
       <PageHeader
@@ -24,7 +27,7 @@ export default async function TeacherClassPage({ params }: { params: Promise<{ i
         actions={
           <>
             {canSendPhotos && <SendPhotos learners={cls.students.map((s) => ({ id: s.id, name: `${s.firstName} ${s.lastName}` }))} />}
-            {isTaughtBy(cls, me.id) && (
+            {taught && (
               <>
                 <Button asChild variant="soft">
                   <Link href={`/teacher/classes/${cls.id}/homework`}>
@@ -38,6 +41,14 @@ export default async function TeacherClassPage({ params }: { params: Promise<{ i
                     Marks
                   </Link>
                 </Button>
+                {hasFundraisers && (
+                  <Button asChild variant="soft">
+                    <Link href={`/teacher/classes/${cls.id}/fundraisers`}>
+                      <HandCoins aria-hidden className="size-4" />
+                      Fundraisers
+                    </Link>
+                  </Button>
+                )}
               </>
             )}
             <Button asChild size="md">
