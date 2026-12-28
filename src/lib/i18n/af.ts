@@ -142,6 +142,12 @@ export const af = {
   "{amount} owing": "{amount} verskuldig",
   "{amount} in credit": "{amount} in krediet",
 
+  // Fundraisers
+  "School fundraisers": "Skool se fondsinsamelings",
+  "The school has raised {amount}. The goal is {goal}.": "Die skool het {amount} ingesamel. Die doel is {goal}.",
+  "Last day: {date}": "Laaste dag: {date}",
+  "Ended {date}": "Geëindig op {date}",
+
   // Contact and medical details
   "Contact and medical details": "Kontak- en mediese besonderhede",
   "Keep these up to date so the school can reach you and look after {name}. The school's staff who work with {name} can see these details.":
