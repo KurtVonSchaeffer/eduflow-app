@@ -1,0 +1,100 @@
+import { CsvParseError, parseCsv } from "@/features/roster/import/csv";
+import { MARK_ERROR, MARK_PATTERN } from "./logic";
+
+export type PasteLearner = { id: string; firstName: string; lastName: string; admissionNumber: string };
+export type PastedMarks = { ok: true; marks: { id: string; mark: string }[]; problems: string[] } | { ok: false; error: string };
+
+const ADMISSION_HEADINGS = ["admission number", "admission no", "admission", "adm no"];
+const NAME_HEADINGS = ["learner", "learner name", "student", "student name", "name", "names", "full name", "first name", "surname", "last name"];
+const MARK_HEADINGS = ["mark", "marks"];
+/** What teachers write for a learner who missed it. */
+const MISSED = /^(abs|absent|-)?$/i;
+
+/** Lower case, without accents or punctuation: "O’Brien, Zoë" becomes "obrien zoe". */
+const plain = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[\p{M}'’`]/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+/** The same for "Sipho Mokoena" and "Mokoena, Sipho". */
+const nameKey = (name: string) => plain(name).split(" ").sort().join(" ");
+/** Spreadsheets drop the zeros at the start of a number. */
+const withoutZeros = (admission: string) => admission.trim().toUpperCase().replace(/^0+/, "");
+
+type Columns = { admission: number[]; name: number[]; mark: number };
+
+/** Which columns to read if this row is the headings: the mark column is named after the assessment, or "Mark". */
+function columnsFrom(cells: readonly string[], title: string): Columns | null {
+  const headings = cells.map(plain);
+  const at = (names: readonly string[]) => headings.flatMap((h, i) => (names.includes(h) ? [i] : []));
+  const titled = at([plain(title)]);
+  const mark = titled.length > 0 ? titled : at(MARK_HEADINGS);
+  const [admission, name] = [at(ADMISSION_HEADINGS), at(NAME_HEADINGS)];
+  return mark.length === 1 && admission.length + name.length > 0 ? { admission, name, mark: mark[0] } : null;
+}
+
+/**
+ * Reads cells copied from a spreadsheet (tab separated) into marks for this class. Learners are matched by
+ * admission number, then by full name; anything unclear is reported instead of guessed.
+ */
+export function readPastedMarks(text: string, learners: readonly PasteLearner[], assessment: { title: string; outOf: number }): PastedMarks {
+  let rows: string[][];
+  try {
+    rows = parseCsv(text, "\t").map((r) => r.cells).filter((cells) => cells.some((c) => c.trim() !== ""));
+  } catch (e) {
+    if (e instanceof CsvParseError) return { ok: false, error: `The list could not be read: ${e.message}` };
+    throw e;
+  }
+  if (rows.length === 0) return { ok: false, error: "Paste the learners and their marks first." };
+
+  const find = (admission: string, name: string): PasteLearner[] => {
+    const exact = learners.filter((l) => l.admissionNumber.toUpperCase() === admission.trim().toUpperCase());
+    if (exact.length > 0) return exact;
+    const short = withoutZeros(admission);
+    const sameNumber = short === "" ? [] : learners.filter((l) => withoutZeros(l.admissionNumber) === short);
+    if (sameNumber.length > 0) return sameNumber;
+    return learners.filter((l) => nameKey(`${l.firstName} ${l.lastName}`) === nameKey(name));
+  };
+
+  const headingRow = rows.findIndex((cells) => columnsFrom(cells, assessment.title) !== null);
+  let columns = headingRow >= 0 ? columnsFrom(rows[headingRow], assessment.title) : null;
+  let body = rows.slice(headingRow + 1);
+  if (!columns) {
+    if (rows.some((cells) => cells.length !== 2)) {
+      return { ok: false, error: `Copy the headings too, and name the marks column “Mark” or “${assessment.title}”. Or copy only two columns: the learners and their marks.` };
+    }
+    columns = { admission: [0], name: [0], mark: 1 };
+    const [who, mark] = rows[0];
+    if (find(who, who).length === 0 && !MARK_PATTERN.test(mark.trim())) body = rows.slice(1); // a heading
+  }
+
+  const { admission, name, mark: markColumn } = columns;
+  const join = (cells: readonly string[], at: readonly number[]) => at.map((i) => cells[i]?.trim() ?? "").filter(Boolean).join(" ");
+  const read = body.flatMap((cells) => {
+    const [number, fullName] = [join(cells, admission), join(cells, name)];
+    const typed = cells[markColumn]?.trim() ?? "";
+    const label = fullName || number;
+    return label === "" || MISSED.test(typed) ? [] : [{ label, typed, found: find(number, fullName) }];
+  });
+  const timesFound = (id: string) => read.filter((r) => r.found.length === 1 && r.found[0].id === id).length;
+
+  const problems: string[] = [];
+  const marks: { id: string; mark: string }[] = [];
+  const repeated = new Set<string>();
+  for (const { label, typed, found } of read) {
+    const id = found[0]?.id;
+    const mark = typed.replace(",", ".");
+    if (found.length === 0) problems.push(`${label} is not in this class.`);
+    else if (found.length > 1) problems.push(`${label}: more than one learner has this name. Add an admission number column.`);
+    else if (timesFound(id) > 1) {
+      if (repeated.has(id)) problems.push(`${label} is in the list more than once.`);
+      repeated.add(id);
+    } else if (!MARK_PATTERN.test(typed)) problems.push(`${label}: “${typed}” is not a mark. ${MARK_ERROR}`);
+    else if (Number(mark) > assessment.outOf) problems.push(`${label}: ${typed} is more than ${assessment.outOf}.`);
+    else marks.push({ id, mark });
+  }
+  if (marks.length > 0) return { ok: true, marks, problems };
+  return { ok: false, error: problems.length > 0 ? `No marks could be filled in. ${problems.slice(0, 3).join(" ")}` : "There are no marks in this list." };
+}
