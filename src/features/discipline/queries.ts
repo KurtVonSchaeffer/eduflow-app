@@ -81,11 +81,13 @@ export async function listIncidentVersions(incidentId: string): Promise<Incident
 
 const PAGE = 1000; // PostgREST returns at most this many rows at once
 
-/** Every row of a query, so a long record is never silently cut short. */
-async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+const FIRST_ID = "00000000-0000-0000-0000-000000000000";
+
+/** Every row of a query ordered by id, so a long record is never cut short. Each page starts after the last id read, so a row added meanwhile can't repeat one. */
+async function allRows<T extends { id: string }>(page: (after: string) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
   const rows: T[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await page(from, from + PAGE - 1);
+  for (let after = FIRST_ID; ; after = rows[rows.length - 1].id) {
+    const { data, error } = await page(after);
     if (error) throw error;
     rows.push(...(data ?? []));
     if ((data ?? []).length < PAGE) return rows;
@@ -102,7 +104,7 @@ export async function getLearnerRecord(studentId: string, period: RecordPeriod):
   const supabase = await createServerSupabase();
   const { start, end } = periodBounds(period);
   const [incidents, versions, detentions, messages, attendance] = await Promise.all([
-    allRows((from, to) =>
+    allRows((after) =>
       supabase
         .from("incidents")
         .select(
@@ -112,40 +114,44 @@ export async function getLearnerRecord(studentId: string, period: RecordPeriod):
         .neq("status", "draft")
         .gte("occurred_at", start)
         .lt("occurred_at", end)
+        .gt("id", after)
         .order("id")
-        .range(from, to),
+        .limit(PAGE),
     ),
-    allRows((from, to) =>
+    allRows((after) =>
       supabase
         .from("incident_versions")
         .select("id, title, type, severity, description, occurred_at, sent_back_at, sent_back_note, profiles(full_name)")
         .eq("student_id", studentId)
         .gte("sent_back_at", start)
         .lt("sent_back_at", end)
+        .gt("id", after)
         .order("id")
-        .range(from, to),
+        .limit(PAGE),
     ),
-    allRows((from, to) =>
+    allRows((after) =>
       supabase
         .from("detentions")
         .select(DETENTION_SELECT)
         .eq("student_id", studentId)
         .gte("held_on", period.from)
         .lte("held_on", period.to)
+        .gt("id", after)
         .order("id")
-        .range(from, to),
+        .limit(PAGE),
     ),
-    allRows((from, to) =>
+    allRows((after) =>
       supabase
         .from("messages")
         .select("id, body, sender_name, from_parent, created_at, parent:profiles!messages_parent_id_fkey(full_name)")
         .eq("student_id", studentId)
         .gte("created_at", start)
         .lt("created_at", end)
+        .gt("id", after)
         .order("id")
-        .range(from, to),
+        .limit(PAGE),
     ),
-    allRows((from, to) =>
+    allRows((after) =>
       supabase
         .from("attendance")
         .select("id, date, status, note")
@@ -153,8 +159,9 @@ export async function getLearnerRecord(studentId: string, period: RecordPeriod):
         .neq("status", "present")
         .gte("date", period.from)
         .lte("date", period.to)
+        .gt("id", after)
         .order("id")
-        .range(from, to),
+        .limit(PAGE),
     ),
   ]);
   return inOrder([

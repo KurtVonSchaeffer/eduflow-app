@@ -1,12 +1,14 @@
 -- Learning plans: files teachers keep for themselves or share with the school's other teachers.
---   storage bucket `learning-plans` (private): {school_id}/{owner id}/{uuid}-{safe name}
+--   storage bucket `learning-plans` (private):
+--     {school_id}/{owner id}/{uuid}-{safe name}  an upload waiting to be checked
+--     {school_id}/plans/{uuid}-{safe name}       the checked copy a plan points to
 --   public.learning_plans                      one row per stored file
 -- Access:
 --   private plan  its owner only
 --   shared plan   every teacher and admin of the school; never parents
 --   remove        the owner, or an admin when it is shared
--- As for attachments, the server checks a file's bytes before it adds the row, and an uploader can
--- read and remove their own object until then.
+-- Only the server (service role) adds rows and writes checked copies, after reading the file's bytes,
+-- so nobody can add an unchecked file or swap one that was checked.
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('learning-plans', 'learning-plans', false, 5242880,
@@ -60,20 +62,14 @@ language sql stable security definer set search_path = '' as $$
     false)
 $$;
 
-create function public.plan_path_registered(p_path text) returns boolean
-language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.learning_plans p where p.path = p_path)
-$$;
-
-revoke execute on function public.in_own_plan_folder(text), public.plan_path_registered(text) from public, anon;
-grant execute on function public.in_own_plan_folder(text), public.plan_path_registered(text) to authenticated;
+revoke execute on function public.in_own_plan_folder(text) from public, anon;
+grant execute on function public.in_own_plan_folder(text) to authenticated;
 
 alter table public.learning_plans enable row level security;
 revoke all on public.learning_plans from anon, authenticated;
 grant select, delete on public.learning_plans to authenticated;
-grant insert (school_id, owner_id, title, subject, grade, year, term, shared, path, file_name, size_bytes, mime_type)
-  on public.learning_plans to authenticated;
 grant update (shared) on public.learning_plans to authenticated;
+grant insert on public.learning_plans to service_role;
 
 create policy learning_plans_select on public.learning_plans
   for select to authenticated
@@ -81,10 +77,6 @@ create policy learning_plans_select on public.learning_plans
     public.auth_role() in ('teacher', 'admin') and school_id = public.auth_school()
     and (shared or owner_id = auth.uid())
   );
-
-create policy learning_plans_insert on public.learning_plans
-  for insert to authenticated
-  with check (school_id = public.auth_school() and owner_id = auth.uid() and public.in_own_plan_folder(path));
 
 create policy learning_plans_owner_update on public.learning_plans
   for update to authenticated
@@ -98,7 +90,8 @@ create policy learning_plans_delete on public.learning_plans
     and (owner_id = auth.uid() or (shared and public.auth_role() = 'admin'))
   );
 
--- storage.objects: the same rules, read from the row. No update policy: no overwrites or moves.
+-- storage.objects: a checked copy follows its row; an upload is its uploader's only. No update policy:
+-- no overwrites or moves.
 create policy learning_plans_objects_select on storage.objects
   for select to authenticated
   using (
@@ -107,7 +100,7 @@ create policy learning_plans_objects_select on storage.objects
     and (
       -- learning_plans RLS applies inside this subquery
       exists (select 1 from public.learning_plans p where p.path = objects.name)
-      or (public.in_own_plan_folder(name) and not public.plan_path_registered(name))
+      or public.in_own_plan_folder(name)
     )
   );
 
@@ -117,13 +110,4 @@ create policy learning_plans_objects_insert on storage.objects
 
 create policy learning_plans_objects_delete on storage.objects
   for delete to authenticated
-  using (
-    bucket_id = 'learning-plans'
-    and (
-      public.in_own_plan_folder(name)
-      or (
-        public.auth_role() = 'admin'
-        and exists (select 1 from public.learning_plans p where p.path = objects.name and p.shared)
-      )
-    )
-  );
+  using (bucket_id = 'learning-plans' and public.in_own_plan_folder(name));

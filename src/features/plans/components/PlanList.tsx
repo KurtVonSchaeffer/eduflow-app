@@ -27,7 +27,7 @@ export function PlanList({ plans, myId, removeAny }: { plans: Plan[]; myId: stri
                   {`${mine ? "Added by you" : `Shared by ${p.ownerName ?? "a former colleague"}`}. ${planType(p.mimeType).label}, ${formatFileSize(p.sizeBytes)}.`}
                 </p>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <Button asChild variant="soft" size="sm">
                   {/* A plain link: a file download, not a client-side navigation. */}
                   <a href={`/plans/${p.id}`} aria-label={`Download ${p.title}`}>

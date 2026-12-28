@@ -26,7 +26,7 @@ export function LearnerRecord({ entries }: { entries: RecordEntry[] }) {
               <div className="flex min-w-0 flex-col gap-1 text-sm [overflow-wrap:anywhere]">
                 <p className="break-after-avoid font-semibold text-ink">{e.title}</p>
                 {e.body && <p className="whitespace-pre-wrap text-ink">{e.body}</p>}
-                {e.facts.map((f) => <p key={f} className="whitespace-pre-wrap text-ink-muted">{f}</p>)}
+                {e.facts.map((f, i) => <p key={i} className="whitespace-pre-wrap text-ink-muted">{f}</p>)}
               </div>
             </li>
           ))}

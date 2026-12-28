@@ -30,18 +30,41 @@ export function planType(mime: string): { extension: string; label: string } {
   return isPlanMime(mime) ? PLAN_TYPES[mime] : { extension: "", label: "File" };
 }
 
+const ZIP_END = 0x06054b50; // "end of central directory" record, 22 bytes plus a comment of up to 65,535
+const ZIP_ENTRY = 0x02014b50;
+const ZIP_END_BYTES = 22;
+const ZIP_ENTRY_BYTES = 46;
+const ZIP_COMMENT_MAX = 0xffff;
+
+/** The names of the files in a zip, read from its directory; null when it isn't a readable zip. */
+function zipNames(bytes: Uint8Array): string[] | null {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let end = bytes.length - ZIP_END_BYTES;
+  const lowest = Math.max(0, end - ZIP_COMMENT_MAX);
+  while (end >= lowest && view.getUint32(end, true) !== ZIP_END) end -= 1;
+  if (end < lowest) return null;
+  const count = view.getUint16(end + 10, true);
+  const names: string[] = [];
+  let at = view.getUint32(end + 16, true);
+  for (let i = 0; i < count; i += 1) {
+    if (at + ZIP_ENTRY_BYTES > end || view.getUint32(at, true) !== ZIP_ENTRY) return null;
+    const nameLength = view.getUint16(at + 28, true);
+    names.push(new TextDecoder().decode(bytes.subarray(at + ZIP_ENTRY_BYTES, at + ZIP_ENTRY_BYTES + nameLength)).toLowerCase());
+    at += ZIP_ENTRY_BYTES + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
+  }
+  return names;
+}
+
 /**
  * The real type of a whole file, or null when it isn't allowed. Word and Excel files are zip files
- * that list their parts by name; one that carries macros (vbaProject.bin) is refused.
+ * with known parts inside; one that carries macros (vbaProject.bin) is refused.
  */
 export function planMimeType(bytes: Uint8Array): PlanMime | null {
   if (sniffMimeType(bytes) === "application/pdf") return "application/pdf";
-  const isZip = bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
-  if (!isZip) return null;
-  const text = new TextDecoder("latin1").decode(bytes);
-  if (text.includes("vbaProject.bin")) return null;
-  if (text.includes("word/document.xml")) return WORD;
-  if (text.includes("xl/workbook.xml")) return EXCEL;
+  const names = zipNames(bytes);
+  if (!names?.includes("[content_types].xml") || names.some((n) => n.endsWith("vbaproject.bin"))) return null;
+  if (names.includes("word/document.xml")) return WORD;
+  if (names.includes("xl/workbook.xml")) return EXCEL;
   return null;
 }
 

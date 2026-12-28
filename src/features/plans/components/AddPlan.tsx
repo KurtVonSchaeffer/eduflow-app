@@ -26,7 +26,9 @@ async function addPlan(form: FormData): Promise<ActionResult<null>> {
 
   const prepared = await preparePlanUpload(parsed.data, { name: file.name, size: file.size, mime });
   if (!prepared.ok) return prepared;
-  const { error } = await createBrowserSupabase().storage.from("learning-plans").upload(prepared.data.path, file, { contentType: mime, upsert: false });
+  // Storage takes the type from the file itself, and some devices leave that empty.
+  const typed = new Blob([file], { type: mime });
+  const { error } = await createBrowserSupabase().storage.from("learning-plans").upload(prepared.data.path, typed, { contentType: mime, upsert: false });
   if (error) return fail("The file did not upload. Please try again.");
   return savePlan(parsed.data, prepared.data.path, file.name);
 }

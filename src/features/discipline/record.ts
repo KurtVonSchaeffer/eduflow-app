@@ -15,6 +15,8 @@ export type RecordEntry = {
   date: string;
   /** HH:MM, or null when only the day is known. */
   time: string | null;
+  /** The exact moment, for putting entries in order; null when only the day is known. */
+  moment: string | null;
   title: string;
   /** What was written at the time, word for word. */
   body: string;
@@ -35,7 +37,7 @@ export function periodBounds({ from, to }: RecordPeriod): { start: string; end: 
   return { start: `${from}T00:00:00+02:00`, end: `${addDays(to, 1)}T00:00:00+02:00` };
 }
 
-const at = (iso: string) => ({ date: sastToday(new Date(iso)), time: sastTime(iso) });
+const at = (iso: string) => ({ date: sastToday(new Date(iso)), time: sastTime(iso), moment: iso });
 const by = (name: string | null | undefined) => name ?? "someone no longer on EduFlow";
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -97,6 +99,7 @@ export function detentionEntry(d: Detention): RecordEntry {
     kind: "Detention",
     date: d.heldOn,
     time: null,
+    moment: null,
     title: d.outcome ? OUTCOMES[d.outcome] : "Not recorded yet whether the learner came",
     body: d.reason,
     facts: [
@@ -120,12 +123,12 @@ export function messageEntry(m: Pick<Tables<"messages">, "id" | "body" | "sender
 }
 
 export function attendanceEntry(a: { id: string; date: string; status: AttendanceStatus; note: string | null }): RecordEntry {
-  return { id: a.id, kind: "Attendance", date: a.date, time: null, title: STATUS_LABEL[a.status], body: a.note ?? "", facts: [] };
+  return { id: a.id, kind: "Attendance", date: a.date, time: null, moment: null, title: STATUS_LABEL[a.status], body: a.note ?? "", facts: [] };
 }
 
 /** Oldest first; things known only by their day come before the timed ones of that day. */
 export function inOrder(entries: readonly RecordEntry[]): RecordEntry[] {
-  const key = (e: RecordEntry) => `${e.date} ${e.time ?? ""}`;
+  const key = (e: RecordEntry) => `${e.date} ${e.moment ?? ""}`;
   return [...entries].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
 }
 

@@ -113,6 +113,9 @@ describe("learner record", () => {
       attendanceEntry({ id: "a2", date: "2026-10-01", status: "absent", note: null }),
     ]);
     expect(entries.map((e) => e.id)).toEqual(["a2", "a1", "m1", "i1"]);
+    const written = (id: string, seconds: string) =>
+      messageEntry({ id, body: "", sender_name: "", from_parent: true, created_at: `2026-10-12T08:15:${seconds}Z`, parent: null });
+    expect(inOrder([written("answer", "50"), written("question", "10")]).map((e) => e.id)).toEqual(["question", "answer"]);
     expect(Object.fromEntries(countEntries(entries).map((c) => [c.label, c.count]))).toEqual({
       Incidents: 1, Detentions: 0, Messages: 1, "Days absent": 1, "Days late": 1, "Days excused": 0,
     });

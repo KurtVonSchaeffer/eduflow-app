@@ -6,15 +6,28 @@ import { fail, fromDbError, fromZodError, isActionFailure, ok, type ActionResult
 import { requireActionRole } from "@/lib/auth";
 import { isUuid } from "@/lib/ids";
 import { revalidatePath } from "@/lib/revalidate";
+import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { isPlanMime, PLAN_WRONG_TYPE, planMimeType, planSchema, planSizeProblem, planType, type PlanDetails } from "./rules";
 
 const BUCKET = "learning-plans";
 const NOT_FOUND = "That learning plan could not be found.";
+const STALE_UPLOAD_MS = 60 * 60 * 1000;
 
 function refresh() {
   revalidatePath("/teacher/plans");
   revalidatePath("/admin/plans");
+}
+
+/** Removes the caller's own uploads that never became a plan, such as when the connection dropped. */
+async function clearStaleUploads(folder: string): Promise<void> {
+  const uploads = (await createServerSupabase()).storage.from(BUCKET);
+  const { data, error } = await uploads.list(folder);
+  if (error) return console.error("list stale learning plan uploads failed", error);
+  const stale = data.filter((f) => f.created_at && Date.parse(f.created_at) < Date.now() - STALE_UPLOAD_MS).map((f) => `${folder}/${f.name}`);
+  if (stale.length === 0) return;
+  const { error: removeError } = await uploads.remove(stale);
+  if (removeError) console.error("remove stale learning plan uploads failed", removeError);
 }
 
 /**
@@ -31,10 +44,15 @@ export async function preparePlanUpload(details: PlanDetails, file: { name: stri
   if (!isPlanMime(mime)) return fail(PLAN_WRONG_TYPE);
   const problem = planSizeProblem(Number(file.size) || 0);
   if (problem) return fail(problem);
-  return ok({ path: `${me.school_id}/${me.id}/${randomUUID()}-${storageName(String(file.name ?? ""), planType(mime).extension)}` });
+  const folder = `${me.school_id}/${me.id}`;
+  await clearStaleUploads(folder);
+  return ok({ path: `${folder}/${randomUUID()}-${storageName(String(file.name ?? ""), planType(mime).extension)}` });
 }
 
-/** Adds the plan once its file has arrived and is what it says it is; otherwise the file is removed again. */
+/**
+ * Checks what arrived, then adds the plan with its own copy of the checked bytes. Only the server can
+ * write that copy or add a plan, so what was checked is what colleagues download.
+ */
 export async function savePlan(details: PlanDetails, path: string, fileName: string): Promise<ActionResult<null>> {
   const me = await requireActionRole("teacher", "admin");
   if (isActionFailure(me)) return me;
@@ -43,34 +61,48 @@ export async function savePlan(details: PlanDetails, path: string, fileName: str
   // RLS checks the whole path again; this keeps the download and removal below to the caller's own folder.
   if (!me.school_id || typeof path !== "string" || !path.startsWith(`${me.school_id}/${me.id}/`)) return fail(NOT_FOUND);
 
-  const supabase = await createServerSupabase();
-  const { data: taken, error: takenError } = await supabase.from("learning_plans").select("id").eq("path", path).maybeSingle();
-  if (takenError) return fromDbError(takenError);
-  if (taken) return fail("That learning plan was already added.");
-  const discard = async <T,>(result: T): Promise<T> => {
-    await supabase.storage.from(BUCKET).remove([path]);
-    return result;
-  };
-  const { data: blob, error: downloadError } = await supabase.storage.from(BUCKET).download(path);
+  const uploads = (await createServerSupabase()).storage.from(BUCKET);
+  const { data: blob, error: downloadError } = await uploads.download(path);
   if (downloadError || !blob) return fail("The file did not upload. Please try again.");
-  const problem = planSizeProblem(blob.size);
-  if (problem) return discard(fail(problem));
-  const mime = planMimeType(new Uint8Array(await blob.arrayBuffer()));
-  // Storage serves the file with the type it was uploaded as: it must be the real one.
-  if (!mime || blob.type.split(";")[0].trim().toLowerCase() !== mime) return discard(fail(PLAN_WRONG_TYPE));
+  const result = await addCheckedPlan(parsed.data, { schoolId: me.school_id, ownerId: me.id }, new Uint8Array(await blob.arrayBuffer()), String(fileName ?? ""));
+  // The upload is finished with either way. If this fails, clearStaleUploads tries again later.
+  const { error: removeError } = await uploads.remove([path]);
+  if (removeError) console.error("remove learning plan upload failed", removeError);
+  if (result.ok) refresh();
+  return result;
+}
 
-  const { error } = await supabase.from("learning_plans").insert({
-    ...parsed.data,
-    school_id: me.school_id,
-    owner_id: me.id,
+async function addCheckedPlan(details: PlanDetails, owner: { schoolId: string; ownerId: string }, bytes: Uint8Array, fileName: string): Promise<ActionResult<null>> {
+  const problem = planSizeProblem(bytes.length);
+  if (problem) return fail(problem);
+  const mime = planMimeType(bytes);
+  if (!mime) return fail(PLAN_WRONG_TYPE);
+
+  const admin = createAdminSupabase();
+  const path = `${owner.schoolId}/plans/${randomUUID()}-${storageName(fileName, planType(mime).extension)}`;
+  const { error: uploadError } = await admin.storage.from(BUCKET).upload(path, bytes, { contentType: mime, upsert: false });
+  if (uploadError) {
+    console.error("store learning plan failed", uploadError);
+    return fail("The file could not be saved. Please try again.");
+  }
+  const { error } = await admin.from("learning_plans").insert({
+    ...details,
+    school_id: owner.schoolId,
+    owner_id: owner.ownerId,
     path,
-    file_name: displayFileName(String(fileName ?? "")),
-    size_bytes: blob.size,
+    file_name: displayFileName(fileName),
+    size_bytes: bytes.length,
     mime_type: mime,
   });
-  if (error) return discard(fromDbError(error));
-  refresh();
-  return ok(null);
+  if (!error) return ok(null);
+  await removeCheckedFile(path);
+  return fromDbError(error);
+}
+
+/** A checked file no plan points to can't be opened by anyone, so a failure here is only logged. */
+async function removeCheckedFile(path: string): Promise<void> {
+  const { error } = await createAdminSupabase().storage.from(BUCKET).remove([path]);
+  if (error) console.error("remove learning plan file failed", path, error);
 }
 
 /** Shares a plan with the school's teachers, or stops sharing it (RLS: its owner only). */
@@ -86,19 +118,16 @@ export async function setPlanShared(id: string, shared: boolean): Promise<Action
   return ok(null);
 }
 
-/** Removes a plan's file, then its row (RLS: its owner, or an admin when it is shared). */
+/** Removes a plan (RLS: its owner, or an admin while it is shared). Its file goes only once the plan has. */
 export async function removePlan(id: string): Promise<ActionResult<null>> {
   const me = await requireActionRole("teacher", "admin");
   if (isActionFailure(me)) return me;
   if (!isUuid(id)) return fail(NOT_FOUND);
   const supabase = await createServerSupabase();
-  const { data: plan } = await supabase.from("learning_plans").select("path, owner_id").eq("id", id).maybeSingle();
-  if (!plan || (plan.owner_id !== me.id && me.role !== "admin")) return fail(NOT_FOUND);
-  const { error: storageError } = await supabase.storage.from(BUCKET).remove([plan.path]);
-  if (storageError) return fail("The file could not be removed. Please try again.");
-  const { data, error } = await supabase.from("learning_plans").delete().eq("id", id).select("id");
+  const { data, error } = await supabase.from("learning_plans").delete().eq("id", id).select("path");
   if (error) return fromDbError(error);
   if (data.length === 0) return fail(NOT_FOUND);
+  await removeCheckedFile(data[0].path);
   refresh();
   return ok(null);
 }
