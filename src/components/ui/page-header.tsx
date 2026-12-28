@@ -9,7 +9,7 @@ export function PageHeader({ title, subtitle, backHref, actions }: { title: stri
   const t = useT();
   return (
     <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
-      {backHref && <IconButton href={backHref} label={t("Back")} icon={ArrowLeft} />}
+      {backHref && <span className="print:hidden"><IconButton href={backHref} label={t("Back")} icon={ArrowLeft} /></span>}
       <div className="min-w-0 flex-1">
         <h1 className="font-headline text-3xl font-extrabold tracking-[-0.02em] break-words text-ink sm:text-4xl">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-ink-muted">{subtitle}</p>}
