@@ -1,0 +1,18 @@
+name: Uptime
+
+# Fails when the live site or its database is down; GitHub then emails whoever last edited this schedule.
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check /health
+        # Tries for a few minutes first, so a short blip or a new deployment doesn't raise an alarm.
+        run: curl --fail --silent --show-error --max-time 20 --retry 5 --retry-delay 45 --retry-all-errors https://eduflow-app-theta.vercel.app/health
