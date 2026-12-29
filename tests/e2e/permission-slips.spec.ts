@@ -36,7 +36,7 @@ test("a teacher asks, the parent answers and changes it, and staff see the answe
   await teacher.waitForLoadState("networkidle");
   await teacher.getByRole("button", { name: "Remind parents" }).click();
   await teacher.getByRole("dialog").getByRole("button", { name: "Send reminder" }).click();
-  await expect(teacher.getByText("Parents were already emailed today. You can send a reminder tomorrow.")).toBeVisible();
+  await expect(teacher.getByText("Parents were already emailed today. You can send a reminder tomorrow.", { exact: true })).toBeVisible();
 
   const parent = await signedIn(browser, SEED.emails.parent, /\/parent\/dashboard/);
   await parent.waitForLoadState("networkidle");
