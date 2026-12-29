@@ -3,8 +3,8 @@
 --                      and are never overdue.
 --   fee_arrangements   a learner whose family agreed something with the school: no reminder, no notice.
 --   fee_reminders      each time the office reminded parents.
---   fee_reminder_emails  when each parent was last emailed one, at most once in 7 days. The app records it after
---                      sending, so parents whose email failed can be reminded again.
+--   fee_reminder_emails  when each parent was last emailed one, at most once in 7 days. The app records it before
+--                      sending and undoes that if the email fails, so that parent can be reminded again.
 -- Payments and discounts cover the charges with a due date first, earliest first. An account is overdue by what
 -- they leave open of charges due before today. Teachers still see nothing about fees.
 
@@ -45,7 +45,7 @@ alter table public.fee_arrangements enable row level security;
 alter table public.fee_reminder_emails enable row level security; -- no policies: only the app's own sender uses it
 alter table public.fee_reminders enable row level security;
 revoke all on public.fee_arrangements, public.fee_reminders, public.fee_reminder_emails from anon, authenticated;
-grant select, insert, update on public.fee_reminder_emails to service_role;
+grant select, insert, update, delete on public.fee_reminder_emails to service_role;
 grant select, insert, delete on public.fee_arrangements to authenticated;
 grant select on public.fee_reminders to authenticated;
 

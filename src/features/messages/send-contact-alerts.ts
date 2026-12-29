@@ -5,7 +5,7 @@ import { sendAlert } from "@/features/push/send-alert";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { contactAlertEmail, type ContactAlertKind } from "./email-template";
 
-type Alert = { email: string; school_name: string; first_name: string; path: string; portal: "parent" | "teacher"; onSent?: () => Promise<void> };
+type Alert = { email: string; school_name: string; first_name: string; path: string; portal: "parent" | "teacher"; reminder?: { school_id: string; parent_id: string } };
 
 /**
  * Emails whoever a new message, photo, homework, fee, report card or permission slip is for (`id`: its row; for a
@@ -26,6 +26,7 @@ export async function sendContactAlerts(kind: ContactAlertKind, id: string): Pro
       const nextBatchAt = Date.now() + BATCH_INTERVAL_MS;
       await Promise.all(
         alerts.slice(from, from + SEND_BATCH).map(async (a) => {
+          if (a.reminder && !(await claimFeeReminder(a.reminder))) return;
           // sendAlert logs its own failures.
           const result = await sendAlert(
             {
@@ -40,7 +41,7 @@ export async function sendContactAlerts(kind: ContactAlertKind, id: string): Pro
             },
             `${site}${a.path}`,
           );
-          if (result.ok) await a.onSent?.();
+          if (a.reminder && !result.ok) await releaseFeeReminder(a.reminder);
         }),
       );
       if (from + SEND_BATCH < alerts.length) await new Promise((resolve) => setTimeout(resolve, Math.max(0, nextBatchAt - Date.now())));
@@ -66,12 +67,17 @@ async function messageAlerts(id: string): Promise<Alert[]> {
   );
 }
 
-/** A parent whose email went out is left out of fee reminders for a week; one whose email failed can be tried again. */
-async function recordFeeReminder(school: string, parent: string): Promise<void> {
-  const { error } = await createAdminSupabase()
-    .from("fee_reminder_emails")
-    .upsert({ school_id: school, parent_id: parent, sent_at: new Date().toISOString() });
-  if (error) console.error("could not record a fee reminder", error.message);
+/** Recorded before the email goes out, and not sent if that fails, so no parent gets two fee reminders in a week. */
+async function claimFeeReminder(reminder: NonNullable<Alert["reminder"]>): Promise<boolean> {
+  const { error } = await createAdminSupabase().from("fee_reminder_emails").upsert({ ...reminder, sent_at: new Date().toISOString() });
+  if (error) console.error("could not record a fee reminder, so it was not sent", error.message);
+  return !error;
+}
+
+/** The email failed, so the parent can be reminded again. */
+async function releaseFeeReminder(reminder: NonNullable<Alert["reminder"]>): Promise<void> {
+  const { error } = await createAdminSupabase().from("fee_reminder_emails").delete().match(reminder);
+  if (error) console.error("could not undo the record of a failed fee reminder", error.message);
 }
 
 const PAGE = 1000; // PostgREST returns at most this many rows at once
@@ -101,7 +107,7 @@ async function familyAlerts(kind: "homework" | "fee" | "feeReminder" | "report" 
         first_name: names.format(r.first_names),
         portal: "parent",
         path: kind !== "slip" && r.student_ids.length === 1 ? `/parent/children/${r.student_ids[0]}` : "/parent/dashboard",
-        ...("parent_id" in r && { onSent: () => recordFeeReminder(id, r.parent_id) }),
+        ...("parent_id" in r && { reminder: { school_id: id, parent_id: r.parent_id } }),
       })),
     );
     if (data.length < PAGE) return alerts;
