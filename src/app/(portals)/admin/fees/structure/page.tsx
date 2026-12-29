@@ -76,8 +76,11 @@ export default async function FeeStructurePage({ searchParams }: { searchParams:
       {structure && items.length > 0 && (
         <Card title="3. Charge learners">
           <div className="flex flex-col gap-4 text-sm text-ink">
+            {withoutGrade > 0 && items.some((i) => i.grade !== null) && (
+              <p>{`${plural(withoutGrade, "learner")} without a grade won't be charged a grade's fees. Put them in a class first.`}</p>
+            )}
             {total === 0 ? (
-              <p>Every learner has these fees. When someone joins, come back here to charge them for the payments still to come.</p>
+              <p>There is nobody to charge right now. When someone joins, come back here to charge them for the payments still to come.</p>
             ) : (
               <>
                 {year > thisYear && (
@@ -85,11 +88,8 @@ export default async function FeeStructurePage({ searchParams }: { searchParams:
                     Learners are charged for the grade they are in today. <Link href="/admin/rollover" className="underline underline-offset-4">Move classes to the new year</Link> first.
                   </p>
                 )}
-                {withoutGrade > 0 && items.some((i) => i.grade !== null) && (
-                  <p>{`${plural(withoutGrade, "learner")} without a grade won't be charged a grade's fees. Put them in a class first.`}</p>
-                )}
                 <p>{`${formatRand(total)} will be charged. Add discounts afterwards on the learner's page.`}</p>
-                <ChargeStructureButton id={structure.id} year={year} total={formatRand(total)} />
+                <ChargeStructureButton id={structure.id} year={year} totalCents={total} />
               </>
             )}
           </div>

@@ -96,11 +96,22 @@ select is((select count(*)::int from fee_arrangements), 1, 'and ends no arrangem
 select tests.authenticate_as(:'admin_a');
 delete from fee_arrangements where student_id = :'s2';
 select is(remind_fees(), 1, 'the office reminds parents');
-select throws_ok('select remind_fees()', 'P0001', 'A reminder was already sent in the last 7 days.', 'once a week');
+select throws_ok('select remind_fees()', 'P0001', 'A reminder is already going out. Try again in 10 minutes.', 'one at a time');
+select throws_ok('select * from fee_reminder_emails', '42501', null, 'and can''t read or change who was emailed');
 select is((select parents from fee_reminders), 1, 'and sees when it did');
 select tests.clear_authentication();
 select is((select count(*)::int from audit_log where school_id = :'sa' and action in ('fee_arrangement.added', 'fee_arrangement.removed', 'fee_reminder.added')), 3, 'all of it is in the audit log');
-update fee_reminders set created_at = now() - interval '8 days';
+update fee_reminders set created_at = now() - interval '11 minutes';
+select tests.authenticate_as(:'admin_a');
+select is(remind_fees(), 1, 'a parent whose email failed can be reminded again');
+select tests.clear_authentication();
+update fee_reminders set created_at = now() - interval '11 minutes';
+insert into fee_reminder_emails (school_id, parent_id) values (:'sa', :'other_parent');
+select tests.authenticate_as(:'admin_a');
+select throws_ok('select remind_fees()', 'P0001', 'Parents were already reminded in the last 7 days.', 'one whose email went out can''t, for a week');
+select tests.clear_authentication();
+update fee_reminder_emails set sent_at = now() - interval '8 days';
+select is((select array_agg(parent_id) from fee_reminder_recipients(:'sa')), array[:'other_parent'::uuid], 'after that they can');
 update students set status = 'withdrawn' where id = :'s2';
 select is((select count(*)::int from fee_reminder_recipients(:'sa')), 0, 'parents of a learner who left are not reminded');
 

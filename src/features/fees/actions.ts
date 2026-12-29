@@ -79,7 +79,7 @@ export async function removeFee(kind: "entry" | "batch", id: string): Promise<Ac
   return ok(null);
 }
 
-/** Emails parents with overdue fees; returns how many (remind_fees checks who, and that it is once a week). */
+/** Emails parents with overdue fees; returns how many (remind_fees checks who, and that nobody gets two in a week). */
 export async function remindFees(): Promise<ActionResult<number>> {
   const caller = await requireActionRole("admin");
   if (isActionFailure(caller)) return caller;

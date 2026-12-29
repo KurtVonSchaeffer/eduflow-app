@@ -111,7 +111,7 @@ test("an admin charges fees and records a payment; the parent sees the balance",
   await admin.getByRole("button", { name: 'Remove "Term 1 fees"' }).click();
   await admin.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
   await expect(admin.getByTestId("fee-batches")).toHaveCount(0);
-  await parent.reload();
+  await parent.goto(`/parent/children/${CHILD.id}`);
   await expect(parent.getByTestId("fee-balance")).toHaveText(/R\s700\.50 in credit/);
 });
 
@@ -135,7 +135,7 @@ test("an admin sets the year's fees and charges everyone once", async ({ browser
   await expect(admin.getByTestId("fee-items")).toContainText("School fees: Whole school");
   await admin.getByRole("button", { name: "Charge these fees" }).click();
   await admin.getByRole("dialog").getByRole("button", { name: "Charge fees" }).click();
-  await expect(admin.getByText("Every learner has these fees.")).toBeVisible();
+  await expect(admin.getByText(/There is nobody to charge right now/)).toBeVisible();
   await expect(admin.getByTestId("fee-dates-form")).toHaveCount(0);
   expect(await emailToParent("New school fee for ")).not.toMatch(/18\s?000/); // one email for all ten payments
 

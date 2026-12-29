@@ -1,7 +1,7 @@
 -- Each school's fee structure: what a year costs, and when it must be paid.
 --   fee_structures       one per school and year, with the due date of each payment.
 --   fee_structure_items  an amount for the year, for one grade or the whole school (grade null). Paid in equal
---                        parts over the due dates, or once by the first.
+--                        parts over the due dates, or once by the first. With one due date both are once.
 -- charge_fee_structure() charges every active learner who has not been charged yet, for the grade they are in now,
 -- so it can be used again when learners join. Payments whose due date has passed are left out for them. What it
 -- charges are ordinary batches: removing one lets its fee be charged, or changed, again.
@@ -118,10 +118,10 @@ language sql stable security definer set search_path = '' as $$
         i.amount_cents / pg_catalog.cardinality(f.due_dates)
           + case when u.part = 1 then i.amount_cents % pg_catalog.cardinality(f.due_dates) else 0 end as cents
       from pg_catalog.unnest(f.due_dates) with ordinality u(due, part)
-      where i.in_parts and u.due >= (now() at time zone 'Africa/Johannesburg')::date
+      where i.in_parts and pg_catalog.cardinality(f.due_dates) > 1 and u.due >= (now() at time zone 'Africa/Johannesburg')::date
       union all
       select greatest(f.due_dates[1], (now() at time zone 'Africa/Johannesburg')::date), 1, i.amount_cents
-      where not i.in_parts
+      where not i.in_parts or pg_catalog.cardinality(f.due_dates) = 1
     ) p
   ) d
   where f.id = p_structure
@@ -140,14 +140,16 @@ language sql stable security definer set search_path = '' as $$
     and exists (select 1 from public.fee_structures f where f.id = p_structure and f.school_id = public.auth_school())
 $$;
 
--- Charges what fee_structure_summary() shows. Returns how many learners. `p_run` is what the app emails parents about.
-create function public.charge_fee_structure(p_structure uuid, p_run uuid) returns integer
+-- Charges what fee_structure_summary() shows, only if it still comes to the total the office confirmed. Returns how
+-- many learners. `p_run` is what the app emails parents about.
+create function public.charge_fee_structure(p_structure uuid, p_run uuid, p_total bigint) returns integer
 language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_school uuid := public.auth_school();
   v_today date := (now() at time zone 'Africa/Johannesburg')::date;
   v_dates integer;
   v_students uuid[] := '{}';
+  v_total bigint := 0;
   v_batch uuid;
   d record;
 begin
@@ -180,9 +182,13 @@ begin
     from pg_catalog.unnest(d.student_ids) s
     cross join rows from (pg_catalog.unnest(d.due_dates), pg_catalog.unnest(d.parts), pg_catalog.unnest(d.amounts)) p(due, part, cents);
     v_students := v_students || d.student_ids;
+    v_total := v_total + pg_catalog.cardinality(d.student_ids) * (select sum(a) from pg_catalog.unnest(d.amounts) a);
   end loop;
   if v_students = '{}' then
     raise exception 'There is nobody left to charge.';
+  end if;
+  if v_total is distinct from p_total then
+    raise exception 'The total has changed. Check the new one, then charge again.'; -- and nothing above is kept
   end if;
   return (select pg_catalog.count(distinct s) from pg_catalog.unnest(v_students) s);
 end $$;
@@ -210,6 +216,6 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 revoke execute on function
-  public.fee_structure_due(uuid), public.fee_structure_summary(uuid), public.charge_fee_structure(uuid, uuid)
+  public.fee_structure_due(uuid), public.fee_structure_summary(uuid), public.charge_fee_structure(uuid, uuid, bigint)
   from public, anon, authenticated, service_role;
-grant execute on function public.fee_structure_summary(uuid), public.charge_fee_structure(uuid, uuid) to authenticated;
+grant execute on function public.fee_structure_summary(uuid), public.charge_fee_structure(uuid, uuid, bigint) to authenticated;

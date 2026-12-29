@@ -8,7 +8,10 @@ import { RemoveFeeButton } from "./RemoveFeeButton";
 export function FeeStatement({ entries, removable = false }: { entries: FeeEntry[]; removable?: boolean }) {
   const balance = entries.reduce((sum, e) => sum + e.amountCents, 0);
   const today = sastToday(new Date());
-  const notDueYet = balance > 0 && entries.some((e) => e.dueDate !== null && e.dueDate > today);
+  // Payments cover fees with a due date first, earliest first, so the latest of those are the last to be paid.
+  const dated = entries.filter((e) => e.dueDate !== null);
+  const datedOpen = dated.reduce((sum, e) => sum + e.amountCents, 0) + entries.reduce((sum, e) => sum + Math.min(e.amountCents, 0), 0);
+  const notDueYet = datedOpen > 0 && dated.some((e) => e.dueDate !== null && e.dueDate > today);
   return (
     <div className="flex flex-col gap-3" data-testid="fee-statement">
       <p className="font-headline text-2xl font-extrabold text-ink tabular-nums" data-testid="fee-balance">{balanceLabel(balance)}</p>

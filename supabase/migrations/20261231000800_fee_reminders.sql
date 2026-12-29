@@ -2,7 +2,9 @@
 --   fee_entries.due_date / fee_batches.due_date  when a charge must be paid. Charges from before this have none
 --                      and are never overdue.
 --   fee_arrangements   a learner whose family agreed something with the school: no reminder, no notice.
---   fee_reminders      each time the office reminded parents, at most once in 7 days.
+--   fee_reminders      each time the office reminded parents.
+--   fee_reminder_emails  when each parent was last emailed one, at most once in 7 days. The app records it after
+--                      sending, so parents whose email failed can be reminded again.
 -- Payments and discounts cover the charges with a due date first, earliest first. An account is overdue by what
 -- they leave open of charges due before today. Teachers still see nothing about fees.
 
@@ -31,9 +33,19 @@ create table public.fee_reminders (
 create index fee_reminders_school_idx on public.fee_reminders (school_id, created_at);
 create index fee_reminders_created_by_idx on public.fee_reminders (created_by);
 
+create table public.fee_reminder_emails (
+  school_id uuid not null references public.schools (id),
+  parent_id uuid not null references public.profiles (id) on delete cascade,
+  sent_at timestamptz not null default now(),
+  primary key (parent_id, school_id)
+);
+create index fee_reminder_emails_school_idx on public.fee_reminder_emails (school_id, sent_at);
+
 alter table public.fee_arrangements enable row level security;
+alter table public.fee_reminder_emails enable row level security; -- no policies: only the app's own sender uses it
 alter table public.fee_reminders enable row level security;
-revoke all on public.fee_arrangements, public.fee_reminders from anon, authenticated;
+revoke all on public.fee_arrangements, public.fee_reminders, public.fee_reminder_emails from anon, authenticated;
+grant select, insert, update on public.fee_reminder_emails to service_role;
 grant select, insert, delete on public.fee_arrangements to authenticated;
 grant select on public.fee_reminders to authenticated;
 
@@ -154,11 +166,12 @@ language sql stable security definer set search_path = '' as $$
   order by s.first_name, s.id
 $$;
 
--- Parents of active learners with something overdue and no arrangement, by the same rules as the other alerts.
+-- Parents of active learners with something overdue and no arrangement, by the same rules as the other alerts,
+-- unless they were emailed a reminder in the last 7 days.
 create function public.fee_reminder_recipients(p_school uuid)
-returns table (email text, school_name text, first_names text[], student_ids uuid[])
+returns table (parent_id uuid, email text, school_name text, first_names text[], student_ids uuid[])
 language sql stable security definer set search_path = '' as $$
-  select p.email, sc.name, pg_catalog.array_agg(s.first_name order by s.first_name, s.id), pg_catalog.array_agg(s.id order by s.first_name, s.id)
+  select p.id, p.email, sc.name, pg_catalog.array_agg(s.first_name order by s.first_name, s.id), pg_catalog.array_agg(s.id order by s.first_name, s.id)
   from public.overdue_fees o
   join public.students s on s.id = o.student_id and s.status = 'active'
   join public.schools sc on sc.id = s.school_id and sc.parent_email_alerts
@@ -167,11 +180,16 @@ language sql stable security definer set search_path = '' as $$
   join auth.users u on u.id = p.id and u.email_confirmed_at is not null
   where s.school_id = p_school
     and not exists (select 1 from public.fee_arrangements a where a.student_id = s.id)
+    and not exists (
+      select 1 from public.fee_reminder_emails m
+      where m.parent_id = p.id and m.school_id = p_school and m.sent_at > now() - interval '7 days'
+    )
   group by p.id, sc.id
   order by p.id
 $$;
 
--- Records a reminder, at most one in 7 days, and returns how many parents it goes to.
+-- Records a reminder and returns how many parents it goes to. The app has stopped sending one well within 10 minutes
+-- (SEND_BUDGET_MS); until then nobody can start another, so no parent is emailed twice.
 create function public.remind_fees() returns integer
 language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -181,13 +199,16 @@ begin
   if public.auth_role() is distinct from 'admin' then
     raise exception 'You do not have permission to do that.' using errcode = '42501';
   end if;
-  -- Held until this commits, so two people can't both send this week's reminder.
+  -- Held until this commits, so two people can't both send one.
   perform 1 from public.schools s where s.id = v_school for no key update;
-  if exists (select 1 from public.fee_reminders r where r.school_id = v_school and r.created_at > now() - interval '7 days') then
-    raise exception 'A reminder was already sent in the last 7 days.';
+  if exists (select 1 from public.fee_reminders r where r.school_id = v_school and r.created_at > now() - interval '10 minutes') then
+    raise exception 'A reminder is already going out. Try again in 10 minutes.';
   end if;
   select pg_catalog.count(*) into v_parents from public.fee_reminder_recipients(v_school);
   if v_parents = 0 then
+    if exists (select 1 from public.fee_reminder_emails m where m.school_id = v_school and m.sent_at > now() - interval '7 days') then
+      raise exception 'Parents were already reminded in the last 7 days.';
+    end if;
     raise exception 'There is nobody to email: parent emails are off, or no parent with overdue fees has an account.';
   end if;
   insert into public.fee_reminders (school_id, parents, created_by) values (v_school, v_parents, auth.uid());

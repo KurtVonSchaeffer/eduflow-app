@@ -327,6 +327,11 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"fee_reminder_emails": {
+                  Row: { "parent_id": string,"school_id": string,"sent_at": string }
+                  Insert: { "parent_id": string,"school_id": string,"sent_at"?: string }
+                  Update: { "parent_id"?: string,"school_id"?: string,"sent_at"?: string }
+                  Relationships: [{ foreignKeyName: "fee_reminder_emails_parent_id_fkey"; columns: ["parent_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }, { foreignKeyName: "fee_reminder_emails_school_id_fkey"; columns: ["school_id"]; isOneToOne: false; referencedRelation: "schools"; referencedColumns: ["id"] }]
                 },"fee_reminders": {
                   Row: { "created_at": string,"created_by": string | null,"id": string,"parents": number,"school_id": string }
                   Insert: { "created_at"?: string,"created_by"?: string | null,"id"?: string,"parents": number,"school_id": string }
@@ -1420,9 +1425,9 @@ isOneToOne: false
               "admission_number": string,"arrangement": boolean,"balance_cents": number,"class_name": string,"overdue_cents": number,"student_id": string,"student_name": string,"withdrawn": boolean
             }[]
                            },
-"charge_fee_structure": { Args: { "p_run": string,"p_structure": string }; Returns: number },
+"charge_fee_structure": { Args: { "p_run": string,"p_structure": string,"p_total": number }; Returns: number },
 "fee_structure_summary": { Args: { "p_structure": string }; Returns: { "charged": number,"each_cents": number,"item_id": string,"to_charge": number }[] },
-"fee_reminder_recipients": { Args: { "p_school": string }; Returns: { "email": string,"first_names": string[],"school_name": string,"student_ids": string[] }[] },
+"fee_reminder_recipients": { Args: { "p_school": string }; Returns: { "email": string,"first_names": string[],"parent_id": string,"school_name": string,"student_ids": string[] }[] },
 "parent_fees_due": { Args: Record<PropertyKey, never>; Returns: { "first_name": string,"next_cents": number | null,"next_due": string | null,"overdue_cents": number,"student_id": string }[] },
 "remind_fees": { Args: Record<PropertyKey, never>; Returns: number },
 "answer_slip": { Args: { "p_allowed": boolean,"p_slip": string,"p_student": string }; Returns: undefined },

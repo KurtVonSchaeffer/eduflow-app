@@ -87,12 +87,12 @@ describe("actions", () => {
 
   it("charges everyone and emails parents once, about that charge", async () => {
     rpc.mockResolvedValueOnce({ data: 120, error: null });
-    expect(await chargeFeeStructure(ID)).toEqual({ ok: true, data: 120 });
-    expect(rpc).toHaveBeenCalledWith("charge_fee_structure", { p_structure: ID, p_run: expect.stringMatching(/^[0-9a-f-]{36}$/) });
+    expect(await chargeFeeStructure(ID, 60_000)).toEqual({ ok: true, data: 120 });
+    expect(rpc).toHaveBeenCalledWith("charge_fee_structure", { p_structure: ID, p_run: expect.stringMatching(/^[0-9a-f-]{36}$/), p_total: 60_000 });
     expect(sendContactAlerts.mock.calls).toEqual([["fee", rpc.mock.calls[0][1].p_run]]);
     sendContactAlerts.mockClear();
     rpc.mockResolvedValueOnce({ data: null, error: { code: "P0001", message: "There is nobody left to charge." } });
-    expect(await chargeFeeStructure(ID)).toMatchObject({ ok: false, error: "There is nobody left to charge." });
+    expect(await chargeFeeStructure(ID, 60_000)).toMatchObject({ ok: false, error: "There is nobody left to charge." });
     expect(sendContactAlerts).not.toHaveBeenCalled();
   });
 
@@ -102,7 +102,7 @@ describe("actions", () => {
       await saveFeeDates(null, dates()),
       await addFeeItems(ID, null, form({ description: "Camp", who: "school", paid: "once", amount: "500" })),
       await removeFeeItem(ID),
-      await chargeFeeStructure(ID),
+      await chargeFeeStructure(ID, 60_000),
     ];
     expect(results.every((r) => !r.ok)).toBe(true);
     expect(requireActionRole.mock.calls).toEqual([["admin"], ["admin"], ["admin"], ["admin"]]);

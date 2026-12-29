@@ -80,15 +80,19 @@ export async function removeFeeItem(id: string): Promise<ActionResult<null>> {
   return ok(null);
 }
 
-/** Charges the year's fees to every learner who doesn't have them yet; returns how many. */
-export async function chargeFeeStructure(id: string): Promise<ActionResult<number>> {
+/** Charges the year's fees to every learner who doesn't have them yet, if they still come to the total confirmed; returns how many. */
+export async function chargeFeeStructure(id: string, totalCents: number): Promise<ActionResult<number>> {
   const caller = await requireActionRole("admin");
   if (isActionFailure(caller)) return caller;
   if (typeof id !== "string" || !isUuid(id)) return fail(NO_PERMISSION);
+  if (!Number.isSafeInteger(totalCents)) return fail("Reload the page and try again.");
   const run = crypto.randomUUID();
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase.rpc("charge_fee_structure", { p_structure: id, p_run: run });
-  if (error) return fromDbError(error);
+  const { data, error } = await supabase.rpc("charge_fee_structure", { p_structure: id, p_run: run, p_total: totalCents });
+  if (error) {
+    revalidatePath("/admin/fees/structure"); // shows what it comes to now
+    return fromDbError(error);
+  }
   after(() => sendContactAlerts("fee", run));
   revalidatePath("/admin/fees", "layout");
   revalidatePath("/admin/students", "layout");

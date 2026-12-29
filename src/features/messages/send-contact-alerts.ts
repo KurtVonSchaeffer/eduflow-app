@@ -5,7 +5,7 @@ import { sendAlert } from "@/features/push/send-alert";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { contactAlertEmail, type ContactAlertKind } from "./email-template";
 
-type Alert = { email: string; school_name: string; first_name: string; path: string; portal: "parent" | "teacher" };
+type Alert = { email: string; school_name: string; first_name: string; path: string; portal: "parent" | "teacher"; onSent?: () => Promise<void> };
 
 /**
  * Emails whoever a new message, photo, homework, fee, report card or permission slip is for (`id`: its row; for a
@@ -25,9 +25,9 @@ export async function sendContactAlerts(kind: ContactAlertKind, id: string): Pro
       if (Date.now() >= deadline) throw new Error(`ran out of time with ${alerts.length - from} not sent`);
       const nextBatchAt = Date.now() + BATCH_INTERVAL_MS;
       await Promise.all(
-        alerts.slice(from, from + SEND_BATCH).map((a) =>
+        alerts.slice(from, from + SEND_BATCH).map(async (a) => {
           // sendAlert logs its own failures.
-          sendAlert(
+          const result = await sendAlert(
             {
               to: a.email,
               ...contactAlertEmail({
@@ -39,8 +39,9 @@ export async function sendContactAlerts(kind: ContactAlertKind, id: string): Pro
               }),
             },
             `${site}${a.path}`,
-          ),
-        ),
+          );
+          if (result.ok) await a.onSent?.();
+        }),
       );
       if (from + SEND_BATCH < alerts.length) await new Promise((resolve) => setTimeout(resolve, Math.max(0, nextBatchAt - Date.now())));
     }
@@ -63,6 +64,14 @@ async function messageAlerts(id: string): Promise<Alert[]> {
       ? { ...r, portal: "teacher", path: `/teacher/messages/${r.student_id}/${r.parent_id}` }
       : { ...r, portal: "parent", path: `/parent/messages/${r.student_id}` },
   );
+}
+
+/** A parent whose email went out is left out of fee reminders for a week; one whose email failed can be tried again. */
+async function recordFeeReminder(school: string, parent: string): Promise<void> {
+  const { error } = await createAdminSupabase()
+    .from("fee_reminder_emails")
+    .upsert({ school_id: school, parent_id: parent, sent_at: new Date().toISOString() });
+  if (error) console.error("could not record a fee reminder", error.message);
 }
 
 const PAGE = 1000; // PostgREST returns at most this many rows at once
@@ -92,6 +101,7 @@ async function familyAlerts(kind: "homework" | "fee" | "feeReminder" | "report" 
         first_name: names.format(r.first_names),
         portal: "parent",
         path: kind !== "slip" && r.student_ids.length === 1 ? `/parent/children/${r.student_ids[0]}` : "/parent/dashboard",
+        ...("parent_id" in r && { onSent: () => recordFeeReminder(id, r.parent_id) }),
       })),
     );
     if (data.length < PAGE) return alerts;

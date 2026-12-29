@@ -1,10 +1,12 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-const sendMail = vi.fn<(message: { to: string; subject: string; text: string; html: string }) => Promise<{ ok: true }>>(async () => ({ ok: true }));
+const sendMail = vi.fn<(message: { to: string; subject: string; text: string; html: string }) => Promise<{ ok: true } | { ok: false; error: string }>>(async () => ({ ok: true }));
 const rpc = vi.fn();
+const upsert = vi.fn(async () => ({ error: null }));
+const from = vi.fn(() => ({ upsert }));
 vi.mock("@/lib/mailer", () => ({ sendMail }));
 vi.mock("@/lib/env", () => ({ mailEnv: () => ({ smtpUrl: "smtp://x", from: "x" }), pushEnv: () => null, publicEnv: () => ({ NEXT_PUBLIC_SITE_URL: "https://site.test/" }) }));
-vi.mock("@/lib/supabase/admin", () => ({ createAdminSupabase: () => ({ rpc }) }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminSupabase: () => ({ rpc, from }) }));
 
 const { sendContactAlerts } = await import("@/features/messages/send-contact-alerts");
 const row = { email: "a@x.test", school_name: "Alpha", first_name: "Lerato", student_id: "s1", parent_id: "p1" };
@@ -85,6 +87,16 @@ it("reminds about school fees without saying how much", async () => {
   expect(sendMail.mock.calls[0][0]).toMatchObject({ subject: "Reminder: school fees for Lerato" });
   expect(sendMail.mock.calls[0][0].text).toContain("There is a school fee waiting to be paid for Lerato in EduFlow.");
   expect(sendMail.mock.calls[0][0].text).toContain("/parent/children/s1");
+});
+
+it("records only the fee reminders that went out, so the others can be sent again", async () => {
+  const parent = { school_name: "Alpha", first_names: ["Lerato"], student_ids: ["s1"] };
+  rpc.mockReturnValueOnce(pages([{ ...parent, parent_id: "p1", email: "a@x.test" }, { ...parent, parent_id: "p2", email: "b@x.test" }]));
+  sendMail.mockImplementation(async ({ to }) => (to === "a@x.test" ? { ok: false, error: "down" } : { ok: true }));
+  await sendContactAlerts("feeReminder", "school-1");
+  expect(from).toHaveBeenCalledWith("fee_reminder_emails");
+  expect(upsert.mock.calls).toEqual([[{ school_id: "school-1", parent_id: "p2", sent_at: expect.any(String) }]]);
+  sendMail.mockImplementation(async () => ({ ok: true }));
 });
 
 it("sends a whole school's emails a few a second, past the 1,000-row page", async () => {

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/icon-button";
 import { toast } from "@/components/ui/toast";
+import { formatRand } from "@/features/fees/money";
 import { chargeFeeStructure, removeFeeItem } from "@/features/fees/structure-actions";
 import { plural } from "@/lib/format";
 
@@ -24,15 +25,15 @@ export function RemoveFeeItemButton({ id, name }: { id: string; name: string }) 
   );
 }
 
-export function ChargeStructureButton({ id, year, total }: { id: string; year: number; total: string }) {
+export function ChargeStructureButton({ id, year, totalCents }: { id: string; year: number; totalCents: number }) {
   return (
     <ConfirmDialog
       trigger={<Button className="self-start">Charge these fees</Button>}
-      title={`Charge ${total} for ${year}?`}
+      title={`Charge ${formatRand(totalCents)} for ${year}?`}
       description="Learners are charged for the grade they are in today. Parents see every payment and its due date straight away, and get one email."
       confirmLabel="Charge fees"
       onConfirm={async () => {
-        const result = await chargeFeeStructure(id);
+        const result = await chargeFeeStructure(id, totalCents);
         toast(result.ok ? { title: `Charged to ${plural(result.data, "learner")}.` } : { title: result.error, tone: "danger" });
       }}
     />

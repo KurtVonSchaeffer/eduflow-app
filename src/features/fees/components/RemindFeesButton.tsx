@@ -17,7 +17,7 @@ export function RemindFeesButton() {
         </Button>
       }
       title="Remind parents with overdue fees?"
-      description="They each get one email, which doesn't say how much is owed. Families with a payment arrangement are left out. Record the latest payments first. You can do this once a week."
+      description="They each get one email, which doesn't say how much is owed. Families with a payment arrangement are left out. Record the latest payments first. A parent gets at most one a week, so if some emails fail you can send again and only they get it."
       confirmLabel="Send reminder"
       onConfirm={async () => {
         const result = await remindFees();
