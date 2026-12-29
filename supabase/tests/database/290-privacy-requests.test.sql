@@ -145,7 +145,8 @@ select is_empty(format($$select action, details from audit_log where details::te
 select is((select count(*)::int from audit_log where action = 'learner_deletion.approved' and actor_id = :'admin_a'), 1, 'only who deleted it and when');
 select results_eq('select status, student_id, reason from deletion_requests order by status', $$values ('approved', null::uuid, ''), ('refused', null, '')$$, 'the requests stay, without the learner');
 select results_eq('select first_name from students where school_id = ' || quote_literal(:'sa'), array['Thabo'], 'the classmate stays');
-select is((select count(*)::int from marks) + (select count(*)::int from attendance) + (select count(*)::int from incidents), 3, 'with their own records');
+select is((select count(*)::int from marks where student_id = :'classmate') + (select count(*)::int from attendance where student_id = :'classmate')
+  + (select count(*)::int from incidents where student_id = :'classmate'), 3, 'with their own records');
 select is((select count(*)::int from storage.objects where name like '%thabo.png'), 1, 'and their own photo');
 select is((select count(*)::int from profiles where id in (:'mom', :'dad')), 2, 'and the parents keep their accounts');
 
