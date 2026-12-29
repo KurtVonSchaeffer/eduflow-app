@@ -6,9 +6,12 @@ test.beforeAll(() => resetDb());
 
 test("home explains EduFlow", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "School-to-home communication your staff can trust." })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Teachers' admin, made simple." })).toBeVisible();
   for (const role of ["School office", "Teachers", "Administrators", "Parents"]) {
     await expect(page.getByRole("heading", { name: role, exact: true })).toBeVisible();
+  }
+  for (const task of ["Registers", "Marks and reports", "Homework", "Permission slips"]) {
+    await expect(page.locator("#for-teachers").getByRole("heading", { name: task, exact: true })).toBeVisible();
   }
 });
 

@@ -8,6 +8,7 @@ import { Logo } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 
 const LINKS = [
+  { href: "/#for-teachers", label: "For teachers" },
   { href: "/#how-it-works", label: "How it works" },
   { href: "/security", label: "Security & POPIA" },
 ];
