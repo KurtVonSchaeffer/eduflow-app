@@ -53,6 +53,9 @@ export function ChildCopySections({ copy, className, updates, files, photos, abs
       <Rows title="Absences reported by parents" empty="None." rows={absences.map((a) => ({
         id: a.id, date: formatSchoolDate(a.fromDate), title: a.toDate === a.fromDate ? "One day" : `Until ${formatSchoolDate(a.toDate)}`, body: a.reason,
       }))} />
+      <Rows title="Permission slips" empty="None answered." rows={copy.slips.map((s) => ({
+        id: s.id, date: formatSchoolDate(s.onDate), title: s.title, body: `${s.allowed ? "Yes" : "No"}, answered ${formatDateTime(s.answeredAt)}`,
+      }))} />
       <Card title="School fees">{fees.length > 0 ? <FeeStatement entries={fees} /> : <p className="text-sm text-ink-muted">Nothing charged.</p>}</Card>
     </>
   );

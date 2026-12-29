@@ -1,6 +1,6 @@
 import { oneLine, renderEmail, type EmailContent } from "@/features/notifications/email-template";
 
-export type ContactAlertKind = "message" | "photo" | "homework" | "fee" | "report";
+export type ContactAlertKind = "message" | "photo" | "homework" | "fee" | "report" | "slip";
 
 const WHAT: Record<ContactAlertKind, string> = {
   message: "a new message about",
@@ -8,6 +8,7 @@ const WHAT: Record<ContactAlertKind, string> = {
   homework: "new homework for",
   fee: "a new school fee for",
   report: "a new report card for",
+  slip: "a new permission slip for",
 };
 
 export type ContactAlertInput = {

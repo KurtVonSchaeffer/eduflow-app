@@ -62,6 +62,14 @@ it("tells a parent about a new report card, without any marks", async () => {
   expect(sendMail.mock.calls[0][0].text).toContain("https://site.test/parent/children/s1");
 });
 
+it("sends a parent to their home page to answer a permission slip", async () => {
+  rpc.mockReturnValueOnce(pages([{ email: "a@x.test", school_name: "Alpha", first_names: ["Lerato"], student_ids: ["s1"] }]));
+  await sendContactAlerts("slip", "p1");
+  expect(rpc).toHaveBeenCalledWith("slip_alert_recipients", { p_slip: "p1" });
+  expect(sendMail.mock.calls[0][0]).toMatchObject({ subject: "New permission slip for Lerato" });
+  expect(sendMail.mock.calls[0][0].text).toContain("https://site.test/parent/dashboard");
+});
+
 it("sends a whole school's emails a few a second, past the 1,000-row page", async () => {
   vi.useFakeTimers();
   const parents = Array.from({ length: 1003 }, (_, i) => ({ email: `p${i}@x.test`, school_name: "Alpha", first_names: ["Lerato"], student_ids: ["s1"] }));

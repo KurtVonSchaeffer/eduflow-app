@@ -131,6 +131,7 @@ The order matters: a parent only gets emails about things that happen after they
 - [ ] Take today's register and mark the learner absent.
 - [ ] Report an incident and send it for review.
 - [ ] Add homework, then a mark sheet, and paste a mark into it from a spreadsheet.
+- [ ] Send a permission slip to the class. After the parent answers it, check that the answer shows.
 - [ ] Give a detention and record whether the learner came.
 - [ ] Add a learning plan, share it and download it.
 - [ ] Send the parent a message. The parent answers it.
@@ -143,10 +144,11 @@ The order matters: a parent only gets emails about things that happen after they
 
 **Parent again**
 - [ ] The absence, incident and announcement emails arrived, not in spam, and their links open the live site.
+- [ ] The parent answers the permission slip on their home page.
 - [ ] The parent sees the incident summary, homework, fee, event, fundraiser and announcement.
 - [ ] The parent does **not** see the teacher's own wording, the detention, or what the learner brought to the fundraiser.
 
-**Afterwards**: remove the fee, fundraiser, event, homework, announcement and learning plan, withdraw the learner, and
+**Afterwards**: remove the fee, fundraiser, event, homework, permission slip, announcement and learning plan, withdraw the learner, and
 deactivate the test teacher.
 Then run one friendly school for two weeks before adding more.
 
