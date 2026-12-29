@@ -5,6 +5,8 @@ import { LatestAnnouncements } from "@/features/announcements/components/LatestA
 import { listAnnouncements } from "@/features/announcements/queries";
 import { addDays, sastToday } from "@/features/attendance/logic";
 import { ComingUp } from "@/features/calendar/components/ComingUp";
+import { FeesDue } from "@/features/fees/components/FeesDue";
+import { listFeesDue } from "@/features/fees/queries";
 import { ParentFundraisers } from "@/features/fundraisers/components/ParentFundraisers";
 import { listFundraisersOrNone } from "@/features/fundraisers/queries";
 import { markAnnouncementsRead } from "@/features/read-receipts/queries";
@@ -20,12 +22,13 @@ const ENDED_FUNDRAISER_DAYS = 14;
 
 export default async function ParentDashboard() {
   const today = sastToday(new Date());
-  const [children, announcements, fundraisers, policyToAccept, slips] = await Promise.all([
+  const [children, announcements, fundraisers, policyToAccept, slips, feesDue] = await Promise.all([
     listMyChildren(),
     listAnnouncements({ limit: 3, pinnedFirst: true }),
     listFundraisersOrNone({ endingFrom: addDays(today, -ENDED_FUNDRAISER_DAYS) }),
     hasPolicyToAccept(),
     listParentSlips(),
+    listFeesDue(),
   ]);
   await markAnnouncementsRead(announcements.map((a) => a.id)); // shown in full here, so seen (spec §4)
   return (
@@ -36,6 +39,7 @@ export default async function ParentDashboard() {
       </header>
       {policyToAccept && <AcceptPolicyCard />}
       <ParentSlips slips={slips} today={today} />
+      <FeesDue due={feesDue} />
       <LatestAnnouncements announcements={announcements} href="/parent/announcements" />
       <ComingUp href="/parent/calendar" />
       <ParentFundraisers fundraisers={fundraisers} today={today} />

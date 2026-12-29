@@ -5,11 +5,11 @@ import { sendAlert } from "@/features/push/send-alert";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { contactAlertEmail, type ContactAlertKind } from "./email-template";
 
-type Alert = { email: string; school_name: string; first_name: string; path: string; portal: "parent" | "teacher" };
+type Alert = { email: string; school_name: string; first_name: string; path: string; portal: "parent" | "teacher"; reminder?: { school_id: string; parent_id: string } };
 
 /**
  * Emails whoever a new message, photo, homework, fee, report card or permission slip is for (`id`: its row; for a
- * group charge, the batch; for reports, the release). The database decides who that is and skips it while an earlier one is unread or recent.
+ * group charge, the batch; for reports, the release; for a fee reminder, the school). The database decides who that is and skips it while an earlier one is unread or recent.
  * Sends a few a second, as a fee can go to a whole school. Runs after the save (via after()) and never throws.
  */
 export async function sendContactAlerts(kind: ContactAlertKind, id: string): Promise<void> {
@@ -25,9 +25,10 @@ export async function sendContactAlerts(kind: ContactAlertKind, id: string): Pro
       if (Date.now() >= deadline) throw new Error(`ran out of time with ${alerts.length - from} not sent`);
       const nextBatchAt = Date.now() + BATCH_INTERVAL_MS;
       await Promise.all(
-        alerts.slice(from, from + SEND_BATCH).map((a) =>
+        alerts.slice(from, from + SEND_BATCH).map(async (a) => {
+          if (a.reminder && !(await claimFeeReminder(a.reminder))) return;
           // sendAlert logs its own failures.
-          sendAlert(
+          const result = await sendAlert(
             {
               to: a.email,
               ...contactAlertEmail({
@@ -39,8 +40,9 @@ export async function sendContactAlerts(kind: ContactAlertKind, id: string): Pro
               }),
             },
             `${site}${a.path}`,
-          ),
-        ),
+          );
+          if (a.reminder && !result.ok) await releaseFeeReminder(a.reminder);
+        }),
       );
       if (from + SEND_BATCH < alerts.length) await new Promise((resolve) => setTimeout(resolve, Math.max(0, nextBatchAt - Date.now())));
     }
@@ -65,11 +67,30 @@ async function messageAlerts(id: string): Promise<Alert[]> {
   );
 }
 
+/** Recorded before the email goes out, and not sent if that fails, so no parent gets two fee reminders in a week. */
+async function claimFeeReminder(reminder: NonNullable<Alert["reminder"]>): Promise<boolean> {
+  const { error } = await createAdminSupabase().from("fee_reminder_emails").upsert({ ...reminder, sent_at: new Date().toISOString() });
+  if (error) console.error("could not record a fee reminder, so it was not sent", error.message);
+  return !error;
+}
+
+const RELEASE_TRIES = 3;
+
+/** The email failed, so the parent can be reminded again. Tried a few times: left in place, it holds them back for a week. */
+async function releaseFeeReminder(reminder: NonNullable<Alert["reminder"]>): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    const { error } = await createAdminSupabase().from("fee_reminder_emails").delete().match(reminder);
+    if (!error) return;
+    if (attempt === RELEASE_TRIES) return console.error("could not undo the record of a failed fee reminder", error.message);
+    await new Promise((resolve) => setTimeout(resolve, BATCH_INTERVAL_MS));
+  }
+}
+
 const PAGE = 1000; // PostgREST returns at most this many rows at once
 const names = new Intl.ListFormat("en-ZA", { type: "conjunction" });
 
 /** One alert per parent, linked to the child's page, or to the dashboard for several children or a slip (answered there). */
-async function familyAlerts(kind: "homework" | "fee" | "report" | "slip", id: string): Promise<Alert[]> {
+async function familyAlerts(kind: "homework" | "fee" | "feeReminder" | "report" | "slip", id: string): Promise<Alert[]> {
   const supabase = createAdminSupabase();
   const alerts: Alert[] = [];
   for (let from = 0; ; from += PAGE) {
@@ -78,9 +99,11 @@ async function familyAlerts(kind: "homework" | "fee" | "report" | "slip", id: st
         ? supabase.rpc("homework_alert_recipients", { p_homework: id })
         : kind === "fee"
           ? supabase.rpc("fee_alert_recipients", { p_charge: id })
-          : kind === "report"
-            ? supabase.rpc("report_alert_recipients", { p_release: id })
-            : supabase.rpc("slip_alert_recipients", { p_slip: id });
+          : kind === "feeReminder"
+            ? supabase.rpc("fee_reminder_recipients", { p_school: id })
+            : kind === "report"
+              ? supabase.rpc("report_alert_recipients", { p_release: id })
+              : supabase.rpc("slip_alert_recipients", { p_slip: id });
     const { data, error } = await query.range(from, from + PAGE - 1);
     if (error) throw error;
     alerts.push(
@@ -90,6 +113,7 @@ async function familyAlerts(kind: "homework" | "fee" | "report" | "slip", id: st
         first_name: names.format(r.first_names),
         portal: "parent",
         path: kind !== "slip" && r.student_ids.length === 1 ? `/parent/children/${r.student_ids[0]}` : "/parent/dashboard",
+        ...("parent_id" in r && { reminder: { school_id: id, parent_id: r.parent_id } }),
       })),
     );
     if (data.length < PAGE) return alerts;
@@ -101,6 +125,7 @@ const ALERTS: Record<ContactAlertKind, (id: string) => Promise<Alert[]>> = {
   photo: photoAlerts,
   homework: (id) => familyAlerts("homework", id),
   fee: (id) => familyAlerts("fee", id),
+  feeReminder: (id) => familyAlerts("feeReminder", id),
   report: (id) => familyAlerts("report", id),
   slip: (id) => familyAlerts("slip", id),
   slipReminder: (id) => familyAlerts("slip", id),

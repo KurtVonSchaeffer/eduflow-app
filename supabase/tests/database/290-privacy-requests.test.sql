@@ -68,6 +68,7 @@ insert into fundraisers (school_id, name, goal_cents, last_day, how_to_pay) valu
 insert into fundraiser_amounts (fundraiser_id, class_id, student_id, amount_cents) values (:'fun', :'c4', :'kid', 50);
 insert into permission_slips (school_id, title, details, on_date, answer_by, audience) values (:'sa', 'Zoo', 'By bus', '2026-12-01', '2026-11-20', 'school') returning id as slip \gset
 insert into slip_answers (slip_id, student_id, allowed, parent_name) values (:'slip', :'kid', true, 'Mom');
+insert into fee_arrangements (school_id, student_id) values (:'sa', :'kid');
 
 insert into fee_batches (school_id, description, charged_to, amount_cents, entry_date, learners, student_ids)
   values (:'sa', 'Tour', '4A', 100, '2026-11-02', 2, array[:'kid', :'classmate']::uuid[]), (:'sa', 'Removed', '4A', 100, '2026-11-02', 2, array[:'kid', :'classmate']::uuid[]);

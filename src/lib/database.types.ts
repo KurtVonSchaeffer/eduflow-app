@@ -260,15 +260,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"fee_arrangements": {
+                  Row: { "created_at": string,"created_by": string | null,"id": string,"school_id": string,"student_id": string }
+                  Insert: { "created_at"?: string,"created_by"?: string | null,"id"?: string,"school_id": string,"student_id": string }
+                  Update: { "created_at"?: string,"created_by"?: string | null,"id"?: string,"school_id"?: string,"student_id"?: string }
+                  Relationships: [{ foreignKeyName: "fee_arrangements_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }, { foreignKeyName: "fee_arrangements_school_id_fkey"; columns: ["school_id"]; isOneToOne: false; referencedRelation: "schools"; referencedColumns: ["id"] }, { foreignKeyName: "fee_arrangements_student_id_fkey"; columns: ["student_id"]; isOneToOne: true; referencedRelation: "students"; referencedColumns: ["id"] }]
                 },"fee_batches": {
                   Row: {
-                    "amount_cents": number,"charged_to": string,"created_at": string,"created_by": string | null,"description": string,"entry_date": string,"id": string,"learners": number,"school_id": string,"student_ids": string[]
+                    "amount_cents": number,"charged_to": string,"created_at": string,"created_by": string | null,"description": string,"due_date": string | null,"entry_date": string,"id": string,"item_id": string | null,"learners": number,"run_id": string | null,"school_id": string,"student_ids": string[]
                   }
                   Insert: {
-                    "amount_cents": number,"charged_to": string,"created_at"?: string,"created_by"?: string | null,"description": string,"entry_date": string,"id"?: string,"learners": number,"school_id": string,"student_ids": string[]
+                    "amount_cents": number,"charged_to": string,"created_at"?: string,"created_by"?: string | null,"description": string,"due_date"?: string | null,"entry_date": string,"id"?: string,"item_id"?: string | null,"learners": number,"run_id"?: string | null,"school_id": string,"student_ids": string[]
                   }
                   Update: {
-                    "amount_cents"?: number,"charged_to"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string,"entry_date"?: string,"id"?: string,"learners"?: number,"school_id"?: string,"student_ids"?: string[]
+                    "amount_cents"?: number,"charged_to"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string,"due_date"?: string | null,"entry_date"?: string,"id"?: string,"item_id"?: string | null,"learners"?: number,"run_id"?: string | null,"school_id"?: string,"student_ids"?: string[]
                   }
                   Relationships: [
                     {
@@ -287,13 +292,13 @@ isOneToOne: false
                   ]
                 },"fee_entries": {
                   Row: {
-                    "amount_cents": number,"batch_id": string | null,"created_at": string,"created_by": string | null,"description": string,"entry_date": string,"id": string,"school_id": string,"student_id": string
+                    "amount_cents": number,"batch_id": string | null,"created_at": string,"created_by": string | null,"description": string,"due_date": string | null,"entry_date": string,"id": string,"school_id": string,"student_id": string
                   }
                   Insert: {
-                    "amount_cents": number,"batch_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description": string,"entry_date": string,"id"?: string,"school_id": string,"student_id": string
+                    "amount_cents": number,"batch_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description": string,"due_date"?: string | null,"entry_date": string,"id"?: string,"school_id": string,"student_id": string
                   }
                   Update: {
-                    "amount_cents"?: number,"batch_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"entry_date"?: string,"id"?: string,"school_id"?: string,"student_id"?: string
+                    "amount_cents"?: number,"batch_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"due_date"?: string | null,"entry_date"?: string,"id"?: string,"school_id"?: string,"student_id"?: string
                   }
                   Relationships: [
                     {
@@ -322,6 +327,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"fee_reminder_emails": {
+                  Row: { "parent_id": string,"school_id": string,"sent_at": string }
+                  Insert: { "parent_id": string,"school_id": string,"sent_at"?: string }
+                  Update: { "parent_id"?: string,"school_id"?: string,"sent_at"?: string }
+                  Relationships: [{ foreignKeyName: "fee_reminder_emails_parent_id_fkey"; columns: ["parent_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }, { foreignKeyName: "fee_reminder_emails_school_id_fkey"; columns: ["school_id"]; isOneToOne: false; referencedRelation: "schools"; referencedColumns: ["id"] }]
+                },"fee_reminders": {
+                  Row: { "created_at": string,"created_by": string | null,"id": string,"parents": number,"school_id": string }
+                  Insert: { "created_at"?: string,"created_by"?: string | null,"id"?: string,"parents": number,"school_id": string }
+                  Update: { "created_at"?: string,"created_by"?: string | null,"id"?: string,"parents"?: number,"school_id"?: string }
+                  Relationships: [{ foreignKeyName: "fee_reminders_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }, { foreignKeyName: "fee_reminders_school_id_fkey"; columns: ["school_id"]; isOneToOne: false; referencedRelation: "schools"; referencedColumns: ["id"] }]
+                },"fee_structure_items": {
+                  Row: { "amount_cents": number,"created_at": string,"created_by": string | null,"description": string,"grade": number | null,"id": string,"in_parts": boolean,"school_id": string,"structure_id": string }
+                  Insert: { "amount_cents": number,"created_at"?: string,"created_by"?: string | null,"description": string,"grade"?: number | null,"id"?: string,"in_parts": boolean,"school_id": string,"structure_id": string }
+                  Update: { "amount_cents"?: number,"created_at"?: string,"created_by"?: string | null,"description"?: string,"grade"?: number | null,"id"?: string,"in_parts"?: boolean,"school_id"?: string,"structure_id"?: string }
+                  Relationships: [{ foreignKeyName: "fee_structure_items_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }, { foreignKeyName: "fee_structure_items_school_id_fkey"; columns: ["school_id"]; isOneToOne: false; referencedRelation: "schools"; referencedColumns: ["id"] }, { foreignKeyName: "fee_structure_items_structure_id_school_id_fkey"; columns: ["structure_id", "school_id"]; isOneToOne: false; referencedRelation: "fee_structures"; referencedColumns: ["id", "school_id"] }]
+                },"fee_structures": {
+                  Row: { "created_at": string,"created_by": string | null,"due_dates": string[],"id": string,"school_id": string,"year": number }
+                  Insert: { "created_at"?: string,"created_by"?: string | null,"due_dates": string[],"id"?: string,"school_id": string,"year": number }
+                  Update: { "created_at"?: string,"created_by"?: string | null,"due_dates"?: string[],"id"?: string,"school_id"?: string,"year"?: number }
+                  Relationships: [{ foreignKeyName: "fee_structures_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }, { foreignKeyName: "fee_structures_school_id_fkey"; columns: ["school_id"]; isOneToOne: false; referencedRelation: "schools"; referencedColumns: ["id"] }]
                 },"grade_heads": {
                   Row: {
                     "created_at": string,"grade": number,"profile_id": string,"school_id": string
@@ -1388,7 +1413,7 @@ isOneToOne: false
 { Args: { "p_incidents": string[] }; Returns: number
                            },
 "charge_fees":
-{ Args: { "p_amount_cents": number,"p_audience": Database["public"]['Enums']["announcement_audience"],"p_batch"?: string,"p_class": string,"p_date": string,"p_description": string,"p_grade": number }; Returns: number
+{ Args: { "p_amount_cents": number,"p_audience": Database["public"]['Enums']["announcement_audience"],"p_batch"?: string,"p_class": string,"p_date": string,"p_description": string,"p_due"?: string,"p_grade": number }; Returns: number
                            },
 "fee_alert_recipients":
 { Args: { "p_charge": string }; Returns: {
@@ -1397,9 +1422,14 @@ isOneToOne: false
                            },
 "fee_balances":
 { Args: Record<PropertyKey, never>; Returns: {
-              "admission_number": string,"balance_cents": number,"class_name": string,"student_id": string,"student_name": string,"withdrawn": boolean
+              "admission_number": string,"arrangement": boolean,"balance_cents": number,"class_name": string,"overdue_cents": number,"student_id": string,"student_name": string,"withdrawn": boolean
             }[]
                            },
+"charge_fee_structure": { Args: { "p_run": string,"p_structure": string,"p_total": number }; Returns: number },
+"fee_structure_summary": { Args: { "p_structure": string }; Returns: { "charged": number,"each_cents": number,"item_id": string,"to_charge": number }[] },
+"fee_reminder_recipients": { Args: { "p_school": string }; Returns: { "email": string,"first_names": string[],"parent_id": string,"school_name": string,"student_ids": string[] }[] },
+"parent_fees_due": { Args: Record<PropertyKey, never>; Returns: { "first_name": string,"next_cents": number | null,"next_due": string | null,"overdue_cents": number,"student_id": string }[] },
+"remind_fees": { Args: Record<PropertyKey, never>; Returns: number },
 "answer_slip": { Args: { "p_allowed": boolean,"p_slip": string,"p_student": string }; Returns: undefined },
 "parent_slips": { Args: Record<PropertyKey, never>; Returns: { "allowed": boolean | null,"answer_by": string,"answered_by_you": boolean,"details": string,"first_name": string,"on_date": string,"slip_id": string,"student_id": string,"title": string }[] },
 "remind_slip": { Args: { "p_slip": string }; Returns: number },

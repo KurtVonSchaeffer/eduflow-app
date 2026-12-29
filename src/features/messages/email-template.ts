@@ -1,6 +1,6 @@
 import { oneLine, renderEmail, type EmailContent } from "@/features/notifications/email-template";
 
-export type ContactAlertKind = "message" | "photo" | "homework" | "fee" | "report" | "slip" | "slipReminder";
+export type ContactAlertKind = "message" | "photo" | "homework" | "fee" | "report" | "slip" | "slipReminder" | "feeReminder";
 
 const WHAT: Record<ContactAlertKind, string> = {
   message: "a new message about",
@@ -10,7 +10,9 @@ const WHAT: Record<ContactAlertKind, string> = {
   report: "a new report card for",
   slip: "a new permission slip for",
   slipReminder: "a permission slip waiting for your answer about",
+  feeReminder: "a school fee waiting to be paid for",
 };
+const REMINDERS: Partial<Record<ContactAlertKind, string>> = { slipReminder: "permission slip", feeReminder: "school fees" };
 
 export type ContactAlertInput = {
   kind: ContactAlertKind;
@@ -26,9 +28,10 @@ export type ContactAlertInput = {
 export function contactAlertEmail(input: ContactAlertInput): EmailContent {
   const firstName = oneLine(input.firstName);
   const what = WHAT[input.kind];
+  const reminder = REMINDERS[input.kind];
   return renderEmail({
     schoolName: oneLine(input.schoolName),
-    subject: input.kind === "slipReminder" ? `Reminder: permission slip for ${firstName}` : `New ${what.replace(/^(a )?new /, "")} ${firstName}`,
+    subject: reminder ? `Reminder: ${reminder} for ${firstName}` : `New ${what.replace(/^(a )?new /, "")} ${firstName}`,
     lead: `There is ${what} ${firstName} in EduFlow. Sign in to see it.`,
     buttonLabel: "Sign in to see it",
     buttonUrl: input.url,
