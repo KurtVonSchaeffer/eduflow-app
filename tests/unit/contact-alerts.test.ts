@@ -9,6 +9,9 @@ vi.mock("@/lib/mailer", () => ({ sendMail }));
 vi.mock("@/lib/env", () => ({ mailEnv: () => ({ smtpUrl: "smtp://x", from: "x" }), pushEnv: () => null, publicEnv: () => ({ NEXT_PUBLIC_SITE_URL: "https://site.test/" }) }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminSupabase: () => ({ rpc, from }) }));
 
+const continueAlerts = vi.fn(async () => {});
+vi.mock("@/features/messages/continue-alerts", () => ({ continueAlerts }));
+
 const { sendContactAlerts } = await import("@/features/messages/send-contact-alerts");
 const row = { email: "a@x.test", school_name: "Alpha", first_name: "Lerato", student_id: "s1", parent_id: "p1" };
 
@@ -141,6 +144,25 @@ it("sends a whole school's emails a few a second, past the 1,000-row page", asyn
   await vi.runAllTimersAsync();
   await done;
   expect(new Set(sendMail.mock.calls.map(([m]) => m.to)).size).toBe(1003);
+  vi.useRealTimers();
+});
+
+it("hands the rest of a very large school over to a new request, and carries on from there", async () => {
+  vi.useFakeTimers();
+  const parents = Array.from({ length: 1500 }, (_, i) => ({ email: `p${i}@x.test`, school_name: "Alpha", first_names: ["Lerato"], student_ids: ["s1"] }));
+  rpc.mockImplementation(() => pages(parents));
+  const first = sendContactAlerts("fee", "b1");
+  await vi.runAllTimersAsync();
+  await first;
+  const sent = sendMail.mock.calls.length;
+  expect(sent).toBeLessThan(1500);
+  expect(continueAlerts).toHaveBeenCalledExactlyOnceWith({ kind: "fee", id: "b1", from: sent });
+  const second = sendContactAlerts("fee", "b1", sent);
+  await vi.runAllTimersAsync();
+  await second;
+  expect(sendMail).toHaveBeenCalledTimes(1500);
+  expect(new Set(sendMail.mock.calls.map(([m]) => m.to)).size).toBe(1500);
+  expect(continueAlerts).toHaveBeenCalledTimes(1);
   vi.useRealTimers();
 });
 

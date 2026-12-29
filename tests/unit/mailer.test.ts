@@ -29,6 +29,23 @@ describe("sendMail", () => {
     expect(sendMailMock).toHaveBeenCalledWith({ from: "EduFlow <no-reply@eduflow.test>", ...msg });
   });
 
+  it("tries once more when the mail server refuses for now, but not after any other failure", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("SMTP_URL", "smtp://localhost:54325");
+    vi.stubEnv("MAIL_FROM", "EduFlow <no-reply@eduflow.test>");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const busy = Object.assign(new Error("too many"), { responseCode: 450 });
+    const send = vi.fn().mockRejectedValueOnce(busy).mockResolvedValue({});
+    const result = sendMail(msg, async () => ({ sendMail: send }));
+    await vi.runAllTimersAsync();
+    expect(await result).toEqual({ ok: true });
+    expect(send).toHaveBeenCalledTimes(2);
+    const refused = vi.fn().mockRejectedValue(Object.assign(new Error("no such address"), { responseCode: 550 }));
+    expect(await sendMail(msg, async () => ({ sendMail: refused }))).toEqual({ ok: false, error: "no such address" });
+    expect(refused).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
   it("reports a failure instead of throwing", async () => {
     vi.stubEnv("SMTP_URL", "smtp://localhost:54325");
     vi.stubEnv("MAIL_FROM", "EduFlow <no-reply@eduflow.test>");
