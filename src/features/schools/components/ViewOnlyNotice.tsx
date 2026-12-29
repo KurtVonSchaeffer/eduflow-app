@@ -1,9 +1,13 @@
+"use client";
+
+import { usePathname } from "next/navigation";
 import { sastToday } from "@/features/attendance/logic";
 import { isViewOnly } from "@/features/schools/suspension";
 import { formatDate } from "@/lib/format";
 
 /** Tells people their school is view-only; staff are also warned beforehand. */
 export function ViewOnlyNotice({ readOnlyFrom, audience }: { readOnlyFrom: string | null; audience: "staff" | "parent" }) {
+  usePathname(); // layouts stay put between pages: look at the date again on each one
   if (!readOnlyFrom) return null;
   const viewOnly = isViewOnly(readOnlyFrom, sastToday(new Date()));
   if (!viewOnly && audience === "parent") return null;

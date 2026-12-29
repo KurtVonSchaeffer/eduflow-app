@@ -60,6 +60,7 @@ describe("adding a learning plan", () => {
     viewOnlyFailure.mockResolvedValue({ ok: false, error: "view-only" });
     expect((await preparePlanUpload(details, { name: "x.pdf", size: 10, mime: PDF })).ok).toBe(false);
     expect((await savePlan(details, path, "x.pdf")).ok).toBe(false);
+    expect(remove).toHaveBeenCalledWith([path]); // the upload is still cleaned up
     expect(upload).not.toHaveBeenCalled();
     expect(insert).not.toHaveBeenCalled();
   });

@@ -45,6 +45,13 @@ test("an admin invites no staff", async () => {
   expect(inviteUserByEmail).not.toHaveBeenCalled();
 });
 
+test("a super-admin still can, so the school can get a new administrator", async () => {
+  as("super_admin");
+  from.mockReturnValue({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }), insert: async () => ({ error: null }) });
+  inviteUserByEmail.mockResolvedValue({ data: { user: { id: ID } }, error: null });
+  expect((await inviteStaff(null, form({ fullName: "Lerato M", email: "l@example.test", role: "admin", schoolId: SCHOOL }))).ok).toBe(true);
+});
+
 test("a parent links no child", async () => {
   as("parent");
   expect(await addChild(null, form({ code, acceptPrivacy: "on" }))).toEqual(refused);

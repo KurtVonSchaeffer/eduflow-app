@@ -40,6 +40,12 @@ begin
   if pg_catalog.current_setting('application_name') = 'learner_deletion' then
     return null;
   end if;
+  -- An upload that never became an attachment may still be cleaned up.
+  if tg_table_schema = 'storage' and tg_op = 'DELETE' then
+    if not exists (select 1 from public.attachments a where a.path = old.name) then
+      return null;
+    end if;
+  end if;
   if exists (
     select 1 from public.profiles p join public.schools s on s.id = p.school_id
     where p.id = auth.uid() and s.read_only_from <= (pg_catalog.now() at time zone 'Africa/Johannesburg')::date
@@ -63,7 +69,7 @@ begin
   for v_table in
     select t.tablename from pg_catalog.pg_tables t
     where t.schemaname = 'public' and t.tablename not in (
-      'profiles', 'guardianships',                 -- closing an account, removing a guardian, accepting the privacy policy
+      'profiles', 'guardianships',                 -- closing an account (below: not reopening one), removing a guardian, accepting the privacy policy
       'student_contacts', 'student_medical',       -- parents keep emergency details up to date
       'deletion_requests',                         -- asking for and deciding a learner's deletion
       'incident_reads', 'announcement_reads',      -- written by reading
@@ -80,5 +86,10 @@ create trigger school_writable before insert on public.messages
   for each statement execute function public.school_writable();
 create trigger school_writable before insert on public.student_link_codes
   for each statement execute function public.school_writable();
-create trigger school_writable before insert or update or delete on storage.objects
+create trigger school_writable after update on public.profiles
+  for each row when (old.status is distinct from new.status and new.status = 'active') execute function public.school_writable();
+create trigger school_writable before insert or update on storage.objects
   for each statement execute function public.school_writable();
+-- After, because a row trigger that returns null beforehand would skip the delete without an error.
+create trigger school_writable_delete after delete on storage.objects
+  for each row execute function public.school_writable();

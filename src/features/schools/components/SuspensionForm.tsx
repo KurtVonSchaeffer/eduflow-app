@@ -52,7 +52,10 @@ export function SuspensionForm({ schoolId, readOnlyFrom, today }: { schoolId: st
           From this day everyone can still sign in, read and export, but nothing can be added or changed, including attendance and incidents. Staff are warned until then. Nothing is deleted.
         </p>
         <Field label="View-only from">
-          <Input name="readOnlyFrom" type="date" required min={today} value={date} onChange={(event) => setDate(event.target.value)} />
+          <Input name="readOnlyFrom" type="date" required min={today} value={date} onChange={(event) => {
+            setDate(event.target.value);
+            setError(undefined);
+          }} />
         </Field>
         <FormError message={error} />
         <Button type="submit" variant="soft" loading={pending}>Suspend school</Button>

@@ -63,13 +63,12 @@ export async function savePlan(details: PlanDetails, path: string, fileName: str
   if (!parsed.success) return fromZodError(parsed.error);
   // RLS checks the whole path again; this keeps the download and removal below to the caller's own folder.
   if (!me.school_id || typeof path !== "string" || !path.startsWith(`${me.school_id}/${me.id}/`)) return fail(NOT_FOUND);
-  const viewOnly = await viewOnlyFailure(me.school_id);
-  if (viewOnly) return viewOnly;
 
   const uploads = (await createServerSupabase()).storage.from(BUCKET);
   const { data: blob, error: downloadError } = await uploads.download(path);
   if (downloadError || !blob) return fail("The file did not upload. Please try again.");
-  const result = await addCheckedPlan(parsed.data, { schoolId: me.school_id, ownerId: me.id }, new Uint8Array(await blob.arrayBuffer()), String(fileName ?? ""));
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const result = (await viewOnlyFailure(me.school_id)) ?? (await addCheckedPlan(parsed.data, { schoolId: me.school_id, ownerId: me.id }, bytes, String(fileName ?? "")));
   // The upload is finished with either way. If this fails, clearStaleUploads tries again later.
   const { error: removeError } = await uploads.remove([path]);
   if (removeError) console.error("remove learning plan upload failed", removeError);

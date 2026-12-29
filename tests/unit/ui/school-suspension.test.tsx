@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ViewOnlyNotice } from "@/features/schools/components/ViewOnlyNotice";
 
+let path = "/teacher/dashboard";
+vi.mock("next/navigation", () => ({ usePathname: () => path }));
 const setReadOnlyFrom = vi.fn();
 vi.mock("@/features/schools/actions", () => ({ setReadOnlyFrom }));
 const { SuspensionForm } = await import("@/features/schools/components/SuspensionForm");
@@ -29,6 +31,24 @@ test("restores a suspended school, and shows why it could not", async () => {
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Restore school" })));
   expect(setReadOnlyFrom).toHaveBeenCalledWith("s", null);
   expect(screen.getByText("Something went wrong.")).toBeInTheDocument();
+});
+
+test("a refused date's message goes once the date is changed", async () => {
+  setReadOnlyFrom.mockResolvedValue({ ok: false, error: "Choose today or a later date." });
+  render(<SuspensionForm schoolId="s" readOnlyFrom={null} today={TODAY} />);
+  await act(async () => fireEvent.submit(screen.getByTestId("suspension-form")));
+  expect(screen.getByText("Choose today or a later date.")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("View-only from"), { target: { value: "2027-01-20" } });
+  expect(screen.queryByText("Choose today or a later date.")).toBeNull();
+});
+
+test("the warning becomes the notice on the next page once the day has come", () => {
+  const { rerender } = render(<ViewOnlyNotice readOnlyFrom="2026-12-31" audience="staff" />);
+  expect(screen.getByRole("status")).toHaveTextContent("becomes view-only");
+  vi.setSystemTime(new Date("2026-12-31T08:00:00Z"));
+  path = "/teacher/classes";
+  rerender(<ViewOnlyNotice readOnlyFrom="2026-12-31" audience="staff" />);
+  expect(screen.getByRole("status")).toHaveTextContent("Your school is view-only.");
 });
 
 test("warns staff beforehand, but not parents", () => {

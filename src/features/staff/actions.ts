@@ -51,6 +51,7 @@ export async function inviteStaff(
   // Admins always invite into their own school; any submitted schoolId is ignored.
   const schoolId = caller.role === "super_admin" ? parsed.data.schoolId : caller.school_id;
   if (!schoolId) return fail("Choose a school.");
+  // A super-admin still may: a suspended school can need a new administrator, to export its records.
   const viewOnly = caller.role === "super_admin" ? null : await viewOnlyFailure(schoolId);
   if (viewOnly) return viewOnly;
 
