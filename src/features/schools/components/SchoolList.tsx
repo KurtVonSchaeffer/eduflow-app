@@ -2,10 +2,14 @@ import { School } from "lucide-react";
 import Link from "next/link";
 import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
+import { sastToday } from "@/features/attendance/logic";
+import { isViewOnly } from "@/features/schools/suspension";
 import type { SchoolRow } from "@/features/schools/queries";
+import { formatDate } from "@/lib/format";
 
 export function SchoolList({ schools }: { schools: SchoolRow[] }) {
   if (schools.length === 0) return <EmptyState illustration="clipboard" title="No schools yet." body="Create the first school above." />;
+  const today = sastToday(new Date());
   return (
     <ul className="flex flex-col gap-3">
       {schools.map((s) => (
@@ -21,6 +25,11 @@ export function SchoolList({ schools }: { schools: SchoolRow[] }) {
               {s.slug} · codes start with {s.link_code_prefix}
             </p>
           </div>
+          {s.read_only_from && (
+            <Chip tone={isViewOnly(s.read_only_from, today) ? "danger" : "peach"}>
+              {isViewOnly(s.read_only_from, today) ? "Suspended" : `View-only from ${formatDate(s.read_only_from)}`}
+            </Chip>
+          )}
           <Chip tone={s.adminCount > 0 ? "mint" : "neutral"}>{`${s.adminCount} ${s.adminCount === 1 ? "admin" : "admins"}`}</Chip>
         </li>
       ))}

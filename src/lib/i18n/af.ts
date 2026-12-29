@@ -397,6 +397,10 @@ export const af = {
   "Class lists and parent links, managed by your school office.": "Klaslyste en ouerkoppelings, bestuur deur u skoolkantoor.",
   "Teachers record observations; administrators review them before parents see them.": "Onderwysers teken waarnemings aan; administrateurs gaan dit na voordat ouers dit sien.",
   "Each family sees only their own children.": "Elke gesin sien net hul eie kinders.",
+  "EduFlow is view-only for your school at the moment. You can read everything and update emergency contacts and medical details. For anything else, please contact the school.":
+    "EduFlow is tans net vir lees by u skool. U kan alles lees en noodkontakte en mediese besonderhede bywerk. Kontak asseblief die skool vir enigiets anders.",
+  "Your school is view-only at the moment, so nothing can be added or changed.":
+    "U skool is tans net vir lees, so niks kan bygevoeg of verander word nie.",
   "Create your parent account": "Skep u ouerrekening",
   "Use the link code your child's school gave you.": "Gebruik die koppelkode wat u kind se skool vir u gegee het.",
   "Already have an account?": "Het u reeds 'n rekening?",

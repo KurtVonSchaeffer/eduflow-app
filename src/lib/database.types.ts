@@ -1089,13 +1089,13 @@ isOneToOne: false
                   ]
                 },"schools": {
                   Row: {
-                    "created_at": string,"direct_parent_contact": boolean,"fee_payment_details": string | null,"id": string,"link_code_prefix": string,"name": string,"parent_absence_alerts": boolean,"parent_email_alerts": boolean,"slug": string
+                    "created_at": string,"direct_parent_contact": boolean,"fee_payment_details": string | null,"id": string,"link_code_prefix": string,"name": string,"parent_absence_alerts": boolean,"parent_email_alerts": boolean,"read_only_from": string | null,"slug": string
                   }
                   Insert: {
-                    "created_at"?: string,"direct_parent_contact"?: boolean,"fee_payment_details"?: string | null,"id"?: string,"link_code_prefix": string,"name": string,"parent_absence_alerts"?: boolean,"parent_email_alerts"?: boolean,"slug": string
+                    "created_at"?: string,"direct_parent_contact"?: boolean,"fee_payment_details"?: string | null,"id"?: string,"link_code_prefix": string,"name": string,"parent_absence_alerts"?: boolean,"parent_email_alerts"?: boolean,"read_only_from"?: string | null,"slug": string
                   }
                   Update: {
-                    "created_at"?: string,"direct_parent_contact"?: boolean,"fee_payment_details"?: string | null,"id"?: string,"link_code_prefix"?: string,"name"?: string,"parent_absence_alerts"?: boolean,"parent_email_alerts"?: boolean,"slug"?: string
+                    "created_at"?: string,"direct_parent_contact"?: boolean,"fee_payment_details"?: string | null,"id"?: string,"link_code_prefix"?: string,"name"?: string,"parent_absence_alerts"?: boolean,"parent_email_alerts"?: boolean,"read_only_from"?: string | null,"slug"?: string
                   }
                   Relationships: [
                     
