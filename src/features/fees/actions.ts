@@ -13,7 +13,7 @@ import { chargeSchema, entrySchema, paymentDetailsSchema } from "./schemas";
 const NO_PERMISSION = "You do not have permission to do that.";
 
 function refresh() {
-  revalidatePath("/admin/fees");
+  revalidatePath("/admin/fees", "layout");
   revalidatePath("/admin/students", "layout");
   revalidatePath("/parent", "layout");
 }
@@ -35,6 +35,7 @@ export async function chargeFees(_prev: ActionResult<{ learners: number }> | nul
     p_amount_cents: c.amount,
     p_date: c.date,
     p_batch: batch,
+    p_due: c.dueDate,
   });
   if (error) return fromDbError(error);
   after(() => sendContactAlerts("fee", batch));
@@ -56,6 +57,7 @@ export async function addFeeEntry(studentId: string, _prev: ActionResult<null> |
     amount_cents: parsed.data.amountCents,
     description: parsed.data.description,
     entry_date: parsed.data.date,
+    due_date: parsed.data.dueDate,
     created_by: caller.id,
   }).select("id").single();
   if (error) return fromDbError(error);
@@ -73,6 +75,34 @@ export async function removeFee(kind: "entry" | "batch", id: string): Promise<Ac
   const { data, error } = await supabase.from(kind === "batch" ? "fee_batches" : "fee_entries").delete().eq("id", id).select("id");
   if (error) return fromDbError(error);
   if (!data?.length) return fail(NO_PERMISSION);
+  refresh();
+  return ok(null);
+}
+
+/** Emails parents with overdue fees; returns how many (remind_fees checks who, and that it is once a week). */
+export async function remindFees(): Promise<ActionResult<number>> {
+  const caller = await requireActionRole("admin");
+  if (isActionFailure(caller)) return caller;
+  const school = caller.school_id;
+  if (!school) return fail(NO_PERMISSION);
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.rpc("remind_fees");
+  if (error) return fromDbError(error);
+  after(() => sendContactAlerts("feeReminder", school));
+  refresh();
+  return ok(data);
+}
+
+/** Notes or ends a payment arrangement: while there is one, the family gets no fee reminders. */
+export async function setFeeArrangement(studentId: string, active: boolean): Promise<ActionResult<null>> {
+  const caller = await requireActionRole("admin");
+  if (isActionFailure(caller)) return caller;
+  if (!caller.school_id || typeof studentId !== "string" || !isUuid(studentId)) return fail(NO_PERMISSION);
+  const table = (await createServerSupabase()).from("fee_arrangements");
+  const { error } = active
+    ? await table.insert({ school_id: caller.school_id, student_id: studentId, created_by: caller.id })
+    : await table.delete().eq("student_id", studentId);
+  if (error && error.code !== "23505") return fromDbError(error); // 23505: another administrator just noted it
   refresh();
   return ok(null);
 }

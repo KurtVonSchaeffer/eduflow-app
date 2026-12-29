@@ -9,7 +9,7 @@ type Alert = { email: string; school_name: string; first_name: string; path: str
 
 /**
  * Emails whoever a new message, photo, homework, fee, report card or permission slip is for (`id`: its row; for a
- * group charge, the batch; for reports, the release). The database decides who that is and skips it while an earlier one is unread or recent.
+ * group charge, the batch; for reports, the release; for a fee reminder, the school). The database decides who that is and skips it while an earlier one is unread or recent.
  * Sends a few a second, as a fee can go to a whole school. Runs after the save (via after()) and never throws.
  */
 export async function sendContactAlerts(kind: ContactAlertKind, id: string): Promise<void> {
@@ -69,7 +69,7 @@ const PAGE = 1000; // PostgREST returns at most this many rows at once
 const names = new Intl.ListFormat("en-ZA", { type: "conjunction" });
 
 /** One alert per parent, linked to the child's page, or to the dashboard for several children or a slip (answered there). */
-async function familyAlerts(kind: "homework" | "fee" | "report" | "slip", id: string): Promise<Alert[]> {
+async function familyAlerts(kind: "homework" | "fee" | "feeReminder" | "report" | "slip", id: string): Promise<Alert[]> {
   const supabase = createAdminSupabase();
   const alerts: Alert[] = [];
   for (let from = 0; ; from += PAGE) {
@@ -78,9 +78,11 @@ async function familyAlerts(kind: "homework" | "fee" | "report" | "slip", id: st
         ? supabase.rpc("homework_alert_recipients", { p_homework: id })
         : kind === "fee"
           ? supabase.rpc("fee_alert_recipients", { p_charge: id })
-          : kind === "report"
-            ? supabase.rpc("report_alert_recipients", { p_release: id })
-            : supabase.rpc("slip_alert_recipients", { p_slip: id });
+          : kind === "feeReminder"
+            ? supabase.rpc("fee_reminder_recipients", { p_school: id })
+            : kind === "report"
+              ? supabase.rpc("report_alert_recipients", { p_release: id })
+              : supabase.rpc("slip_alert_recipients", { p_slip: id });
     const { data, error } = await query.range(from, from + PAGE - 1);
     if (error) throw error;
     alerts.push(
@@ -101,6 +103,7 @@ const ALERTS: Record<ContactAlertKind, (id: string) => Promise<Alert[]>> = {
   photo: photoAlerts,
   homework: (id) => familyAlerts("homework", id),
   fee: (id) => familyAlerts("fee", id),
+  feeReminder: (id) => familyAlerts("feeReminder", id),
   report: (id) => familyAlerts("report", id),
   slip: (id) => familyAlerts("slip", id),
   slipReminder: (id) => familyAlerts("slip", id),

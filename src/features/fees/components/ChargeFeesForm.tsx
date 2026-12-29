@@ -48,6 +48,9 @@ export function ChargeFeesForm({ options, today }: { options: AudienceOptions; t
           <Field label="Date" error={errors?.date}>
             <Input name="date" type="date" required defaultValue={today} />
           </Field>
+          <Field label="Due date" hint="Parents see a notice from 14 days before." error={errors?.dueDate}>
+            <Input name="dueDate" type="date" required />
+          </Field>
           <Field label="Who to charge" error={errors?.audience}>
             <Select name="audience" value={audience} onChange={(e) => setAudience(e.target.value as Audience)}>
               <option value="school">Whole school</option>

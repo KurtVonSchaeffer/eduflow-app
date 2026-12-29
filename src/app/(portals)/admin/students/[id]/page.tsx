@@ -7,9 +7,10 @@ import { LearnerPhotos } from "@/features/attachments/components/LearnerPhotos";
 import { listLearnerPhotos } from "@/features/attachments/queries";
 import { DetentionsCard } from "@/features/discipline/components/DetentionsCard";
 import { listDetentions } from "@/features/discipline/queries";
+import { ArrangementToggle } from "@/features/fees/components/ArrangementToggle";
 import { FeeEntryForm } from "@/features/fees/components/FeeEntryForm";
 import { FeeStatement } from "@/features/fees/components/FeeStatement";
-import { listFeeEntries } from "@/features/fees/queries";
+import { hasFeeArrangement, listFeeEntries } from "@/features/fees/queries";
 import { GuardianList } from "@/features/guardians/components/GuardianList";
 import { LearnerCareEditor } from "@/features/learner-care/components/LearnerCareEditor";
 import { getLearnerCare } from "@/features/learner-care/queries";
@@ -35,7 +36,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   const today = sastToday(new Date());
   const recentFrom = schoolDaysBack(today, HISTORY_SCHOOL_DAYS);
   const yearFrom = yearStart(today);
-  const [classes, guardians, code, care, attendance, photos, threads, fees, detentions] = await Promise.all([
+  const [classes, guardians, code, care, attendance, photos, threads, fees, arrangement, detentions] = await Promise.all([
     listClassOptions(student.class_id),
     listGuardians(id),
     getLinkCodeStatus(id),
@@ -44,6 +45,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
     listLearnerPhotos(id),
     listThreads(id),
     listFeeEntries(id),
+    hasFeeArrangement(id),
     listDetentions(id),
   ]);
   const conversations = threads.filter((t) => t.lastAt);
@@ -102,6 +104,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
             <div className="flex flex-col gap-4">
               {fees.length > 0 ? <FeeStatement entries={fees} removable /> : <p className="text-sm text-ink-muted">Nothing charged yet.</p>}
               <FeeEntryForm studentId={student.id} today={today} />
+              {(fees.length > 0 || arrangement) && <ArrangementToggle studentId={student.id} active={arrangement} />}
             </div>
           </Card>
           {conversations.length > 0 && (

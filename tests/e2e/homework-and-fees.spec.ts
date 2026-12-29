@@ -71,6 +71,9 @@ test("an admin charges fees and records a payment; the parent sees the balance",
   const charge = admin.getByTestId("charge-fees-form");
   await charge.getByLabel("What is it for?").fill("Term 1 fees");
   await charge.getByLabel("Amount for each learner (R)").fill("1 500");
+  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  await charge.getByLabel("Date", { exact: true }).fill(yesterday);
+  await charge.getByLabel("Due date").fill(yesterday);
   await charge.getByLabel("Who to charge").selectOption("class");
   await charge.getByLabel("Class", { exact: true }).selectOption(CHILD.classId);
   await charge.getByRole("button", { name: "Charge fee" }).click();
@@ -85,16 +88,62 @@ test("an admin charges fees and records a payment; the parent sees the balance",
   await expect(admin.getByTestId("fee-balance")).toHaveText(/R\s799\.50 owing/);
 
   const parent = await signedIn(browser, SEED.emails.parent, /\/parent\/dashboard/);
+  await expect(parent.getByTestId("fees-due")).toContainText(/R\s799\.50 is overdue/);
   await parent.goto(`/parent/children/${CHILD.id}`);
   await expect(parent.getByTestId("fee-balance")).toHaveText(/R\s799\.50 owing/);
   await expect(parent.getByText("Test Bank, account 000")).toBeVisible();
   await expect(parent.getByTestId("fee-statement").getByRole("button")).toHaveCount(0);
 
+  // A family with an arrangement hears nothing; once it ends, the office can remind them.
+  await admin.getByRole("button", { name: "Note an arrangement" }).click();
+  await expect(admin.getByTestId("fee-arrangement")).toContainText("they get no fee reminders");
+  await parent.goto("/parent/dashboard");
+  await expect(parent.getByTestId("fees-due")).toHaveCount(0);
+  await admin.getByRole("button", { name: "End arrangement" }).click();
+  await expect(admin.getByRole("button", { name: "Note an arrangement" })).toBeVisible();
+
   await admin.goto("/admin/fees");
   await admin.waitForLoadState("networkidle");
+  await admin.getByRole("button", { name: "Remind parents" }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Send reminder" }).click();
+  await expect(admin.getByTestId("fees-owed")).toContainText("Last reminder:");
+  expect(await emailToParent("Reminder: school fees for ")).not.toContain("799");
   await admin.getByRole("button", { name: 'Remove "Term 1 fees"' }).click();
   await admin.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
   await expect(admin.getByTestId("fee-batches")).toHaveCount(0);
   await parent.reload();
   await expect(parent.getByTestId("fee-balance")).toHaveText(/R\s700\.50 in credit/);
+});
+
+test("an admin sets the year's fees and charges everyone once", async ({ browser }) => {
+  resetDb();
+  await fetch(`${MAILPIT}/messages`, { method: "DELETE" });
+  const year = new Date().getFullYear() + 1;
+  const admin = await signedIn(browser, SEED.emails.admin, /\/admin\/dashboard/);
+  await admin.goto(`/admin/fees/structure?year=${year}`);
+  await admin.waitForLoadState("networkidle");
+  const dates = admin.getByTestId("fee-dates-form");
+  await dates.getByLabel("First due date").fill(`${year}-01-31`);
+  await dates.getByRole("button", { name: "Save due dates" }).click();
+  await expect(admin.getByTestId("fee-dates")).toContainText(`31 Oct ${year}`);
+
+  const fee = admin.getByTestId("fee-item-form");
+  await fee.getByLabel("What is it for?").fill("School fees");
+  await fee.getByLabel("Who pays this?").selectOption("school");
+  await fee.getByLabel("Amount for the year (R)").fill("18 000");
+  await fee.getByRole("button", { name: "Add fee" }).click();
+  await expect(admin.getByTestId("fee-items")).toContainText("School fees: Whole school");
+  await admin.getByRole("button", { name: "Charge these fees" }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Charge fees" }).click();
+  await expect(admin.getByText("Every learner has these fees.")).toBeVisible();
+  await expect(admin.getByTestId("fee-dates-form")).toHaveCount(0);
+  expect(await emailToParent("New school fee for ")).not.toMatch(/18\s?000/); // one email for all ten payments
+
+  const parent = await signedIn(browser, SEED.emails.parent, /\/parent\/dashboard/);
+  await parent.goto(`/parent/children/${CHILD.id}`);
+  await expect(parent.getByTestId("fee-balance")).toHaveText(/R\s18\s000\.00 owing/);
+  await expect(parent.getByText("This includes fees that are not due yet.")).toBeVisible();
+  await expect(parent.getByTestId("fee-statement")).toContainText("School fees (10 of 10)");
+  await parent.goto("/admin/fees/structure");
+  await expect(parent).not.toHaveURL(/\/admin\//);
 });

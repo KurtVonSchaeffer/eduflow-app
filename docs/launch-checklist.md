@@ -145,6 +145,8 @@ The order matters: a parent only gets emails about things that happen after they
 **Parent again**
 - [ ] The absence, incident and announcement emails arrived, not in spam, and their links open the live site.
 - [ ] The parent answers the permission slip on their home page.
+- [ ] On **School fees → Fee structure**, set next year's due dates and one fee, and check the learner count and total. Remove the fee again without charging it.
+- [ ] Charge a fee that was due yesterday. The parent sees it as overdue. **Remind parents** on the School fees page emails them, and says no a second time.
 - [ ] The parent sees the incident summary, homework, fee, event, fundraiser and announcement.
 - [ ] The parent does **not** see the teacher's own wording, the detention, or what the learner brought to the fundraiser.
 
