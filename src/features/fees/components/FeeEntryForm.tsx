@@ -1,16 +1,17 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input, Select } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
 import { addFeeEntry } from "@/features/fees/actions";
-import { ENTRY_KINDS, FEE_DESCRIPTION_MAX } from "@/features/fees/schemas";
+import { ENTRY_KINDS, FEE_DESCRIPTION_MAX, type EntryKind } from "@/features/fees/schemas";
 
 /** Records a payment, charge or discount on one learner's account. */
 export function FeeEntryForm({ studentId, today }: { studentId: string; today: string }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction, pending] = useActionState(addFeeEntry.bind(null, studentId), null);
+  const [kind, setKind] = useState<EntryKind>("payment");
   const errors = state && !state.ok ? state.fieldErrors : undefined;
 
   useEffect(() => {
@@ -30,10 +31,11 @@ export function FeeEntryForm({ studentId, today }: { studentId: string; today: s
         const data = new FormData(event.currentTarget);
         startTransition(() => formAction(data));
       }}
+      onReset={() => setKind("payment")}
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Add" error={errors?.kind}>
-          <Select name="kind" defaultValue="payment">
+          <Select name="kind" value={kind} onChange={(e) => setKind(e.target.value as EntryKind)}>
             {Object.entries(ENTRY_KINDS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </Select>
         </Field>
@@ -43,6 +45,11 @@ export function FeeEntryForm({ studentId, today }: { studentId: string; today: s
         <Field label="Date" error={errors?.date}>
           <Input name="date" type="date" required defaultValue={today} />
         </Field>
+        {kind === "charge" && (
+          <Field label="Due date" error={errors?.dueDate}>
+            <Input name="dueDate" type="date" required />
+          </Field>
+        )}
         <Field label="Note (optional)" error={errors?.description}>
           <Input name="description" maxLength={FEE_DESCRIPTION_MAX} />
         </Field>

@@ -1,4 +1,4 @@
-import { Bell, Check, ChevronRight, ClipboardCheck, Heart, Lock, Search, Send, Sparkles, Star } from "lucide-react";
+import { Bell, Check, ChevronRight, ClipboardCheck, Clock, Heart, Lock, Search, Send, Sparkles, Star, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
@@ -141,6 +141,32 @@ export function RosterMock() {
         <span className="text-[11px] font-semibold text-lavender-ink">Parent link code</span>
         <span className="font-mono text-sm font-bold tracking-widest text-ink">ABC-123-456</span>
       </div>
+    </div>
+  );
+}
+
+export function RegisterMock() {
+  return (
+    <div aria-hidden className="rounded-[22px] bg-surface p-4 shadow-float">
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-bold text-ink">Grade 4A register</span>
+        <span className="text-ink-muted">Today</span>
+      </div>
+      <ul className="mt-3 flex flex-col gap-2">
+        {[
+          { name: "Botha, Ben", status: "Present", icon: Check, style: "bg-success-soft text-success" },
+          { name: "Mensah, Ama", status: "Present", icon: Check, style: "bg-success-soft text-success" },
+          { name: "Naidoo, Chloe", status: "Absent", icon: X, style: "bg-danger-soft text-danger" },
+          { name: "Zulu, Sipho", status: "Late", icon: Clock, style: "bg-peach-from text-peach-ink" },
+        ].map(({ name, status, icon: Icon, style }) => (
+          <li key={name} className="flex items-center justify-between rounded-2xl bg-surface-muted py-1.5 pr-1.5 pl-3">
+            <span className="text-[13px] font-semibold text-ink">{name}</span>
+            <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-semibold", style)}>
+              <Icon className="size-3.5" /> {status}
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

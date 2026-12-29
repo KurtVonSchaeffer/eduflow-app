@@ -20,7 +20,7 @@ export function Logo({ className }: { className?: string }) {
 
 const POINTS = [
   "Class lists and parent links, managed by your school office.",
-  "Teachers record observations; administrators review before anything reaches parents.",
+  "Teachers record observations; administrators review them before parents see them.",
   "Each family sees only their own children.",
 ];
 
@@ -48,7 +48,7 @@ export function AuthShell({
         <Logo />
         <div className="relative z-10 max-w-md">
           <p className="font-headline text-5xl leading-[1.02] font-extrabold tracking-[-0.03em] text-ink 2xl:text-6xl">
-            <span className="whitespace-nowrap">School-to-home</span> communication your staff can trust.
+            Teachers&apos; admin, made simple.
           </p>
           <ul className="mt-8 flex flex-col gap-3 text-base text-ink/80">
             {POINTS.map((p) => (

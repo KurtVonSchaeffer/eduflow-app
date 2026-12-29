@@ -19,7 +19,9 @@ insert into students (school_id, first_name, last_name, admission_number, class_
 insert into guardianships (parent_id, student_id) values (:'mom', :'s1');
 insert into fundraisers (school_id, name, goal_cents, last_day, how_to_pay, created_by)
   values (:'sa', 'Fun run', 500000, '2027-03-12', 'Cash', :'admin_a') returning id as f \gset
-update schools set direct_parent_contact = true where id = :'sa';
+update schools set direct_parent_contact = true, parent_email_alerts = true where id = :'sa';
+insert into fee_entries (school_id, student_id, amount_cents, description, entry_date, due_date, created_by)
+  values (:'sa', :'s1', 100000, 'School fees', current_date - 60, current_date - 30, :'admin_a');
 insert into announcements (school_id, created_by, title, body, audience) values (:'sa', :'admin_a', 'Hello', 'All', 'school') returning id as an \gset
 select :'sa' || '/announcement/' || :'an' || '/' || gen_random_uuid() || '-kept.pdf' as kept, :'sa' || '/announcement/' || :'an' || '/' || gen_random_uuid() || '-left.pdf' as leftover \gset
 insert into storage.objects (bucket_id, name, owner_id) values ('attachments', :'kept', :'admin_a'), ('attachments', :'leftover', :'admin_a');
@@ -76,6 +78,8 @@ select tests.clear_authentication();
 
 select tests.authenticate_as(:'admin_a');
 select throws_ok(format('delete from fundraisers where id = %L', :'f'), 'P0001', :'refused', 'an admin deletes nothing');
+select is((select count(*)::int from fee_balances() where overdue_cents > 0), 1, 'an admin still sees who owes fees');
+select throws_ok('select remind_fees()', 'P0001', :'refused', 'but reminds nobody');
 select throws_ok(format('delete from storage.objects where name = %L', :'kept'), 'P0001', :'refused', 'nor an attached file');
 select lives_ok(format('delete from storage.objects where name = %L', :'leftover'), 'but an upload that was never attached is cleaned up');
 select is((select count(*)::int from storage.objects where name = :'leftover'), 0, 'and is gone');

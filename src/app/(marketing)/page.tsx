@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ArrowRight, ChevronDown, ClipboardCheck, Database, History, LockKeyhole, PenLine, Scale, ShieldCheck, UserCheck, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { LogMock, NotificationCard, ParentMock, ParentScreen, PhoneFrame, ReviewMock, ReviewPill, RosterMock } from "@/components/marketing/mockups";
+import { LogMock, NotificationCard, ParentMock, ParentScreen, PhoneFrame, RegisterMock, ReviewMock, ReviewPill, RosterMock } from "@/components/marketing/mockups";
 import { FloatingObjects } from "@/components/marketing/motion";
 import { Button } from "@/components/ui/button";
 import { Illustration, type IllustrationName } from "@/components/ui/illustration";
@@ -11,12 +11,12 @@ import { cn } from "@/lib/cn";
 import type { Tone } from "@/styles/tokens";
 
 export const metadata: Metadata = {
-  title: "EduFlow | School-to-home communication your staff can trust",
+  title: "EduFlow | Teachers' admin, made simple",
   description:
-    "EduFlow connects your office, teachers and parents. Every update is reviewed before it reaches a family. Built for South African schools.",
+    "Registers, marks, reports, homework and permission slips in one place, with parents kept up to date. Built for South African schools.",
   openGraph: {
-    title: "EduFlow | School-to-home communication your staff can trust",
-    description: "Class lists, parent link codes, announcements and admin-reviewed updates in one place.",
+    title: "EduFlow | Teachers' admin, made simple",
+    description: "Registers, marks, reports, homework and permission slips in one place, with parents kept up to date.",
   },
 };
 
@@ -31,7 +31,7 @@ const ROLES: { title: string; body: string; tone: Tone; mock: ReactNode; illustr
   },
   {
     title: "Teachers",
-    body: "Log observations for the classes you teach, using types that fit your learners' phase, from Foundation to FET. Your notes stay with staff.",
+    body: "Do the day's admin for the classes you teach. Observation types fit your learners' phase, from Foundation to FET, and your notes stay with staff.",
     tone: "mint",
     mock: <LogMock />,
     illustration: "pencil",
@@ -39,7 +39,7 @@ const ROLES: { title: string; body: string; tone: Tone; mock: ReactNode; illustr
   },
   {
     title: "Administrators",
-    body: "Review every entry before it goes home, with wording guidance for the learner's age. Write what parents will see, or send it back to the teacher with a note.",
+    body: "Review each observation before it goes home, with wording guidance for the learner's age. Check report cards, then release them to parents.",
     tone: "rose",
     mock: <ReviewMock />,
     illustration: "check",
@@ -47,7 +47,7 @@ const ROLES: { title: string; body: string; tone: Tone; mock: ReactNode; illustr
   },
   {
     title: "Parents",
-    body: "Sign up with your child's link code, see updates about your own children (never anyone else's) and read school news meant for their grade or class.",
+    body: "Sign up with your child's link code, then see homework, attendance, report cards and updates for your own children, never anyone else's.",
     tone: "peach",
     mock: <ParentMock />,
     illustration: "bell",
@@ -56,16 +56,26 @@ const ROLES: { title: string; body: string; tone: Tone; mock: ReactNode; illustr
 ];
 
 const PROBLEMS: { title: string; body: string; illustration: IllustrationName }[] = [
-  { title: "Notes go missing", body: "Paper slips and loose emails get lost between school and home.", illustration: "clipboard" },
+  { title: "The same work, done twice", body: "Marks go into a spreadsheet, then get typed out again for the report.", illustration: "pencil" },
+  { title: "Paper slips go missing", body: "Permission slips and notes get lost between school and home, and teachers chase the replies.", illustration: "clipboard" },
   { title: "Group chats mix everyone together", body: "Class WhatsApp groups put every family's business in front of every other family.", illustration: "chat" },
-  { title: "Teachers worry about what goes home", body: "A quick note written in a busy moment can reach a parent before anyone has checked it.", illustration: "bell" },
+];
+
+/** What a teacher can do today. Only list what is live. */
+const TEACHER_TASKS: { title: string; body: string }[] = [
+  { title: "Registers", body: "Everyone starts as present. Tap the learners who aren't, then save." },
+  { title: "Marks and reports", body: "Paste marks from your spreadsheet. EduFlow adds them up into each learner's term report." },
+  { title: "Homework", body: "Set it once and every linked parent in the class can see it, with the due date." },
+  { title: "Permission slips", body: "Parents answer yes or no on their phone. You see who has answered and can remind the rest." },
+  { title: "Learning plans", body: "Keep your PDF, Word and Excel plans by term and year, and share them with teachers at your school." },
+  { title: "Notes and detentions", body: "Record what happened when it happens. Each learner's record is there if the school needs it later." },
 ];
 
 const EXTRAS: { title: string; body: string; illustration: IllustrationName; tone: Tone }[] = [
-  { title: "Announcements", body: "Post news to the whole school, one grade or one class. Teachers and parents see only what's meant for them.", illustration: "megaphone", tone: "sky" },
-  { title: "Email alerts", body: "Parents get a short email when there's a new update. The details stay in EduFlow. Schools and parents can switch it off.", illustration: "bell", tone: "peach" },
+  { title: "News and calendar", body: "Post news and dates for the whole school, one grade or one class. People see only what's meant for them.", illustration: "megaphone", tone: "sky" },
+  { title: "Fees and fundraisers", body: "Charge fees and record what's been paid. Parents see their own child's account. EduFlow doesn't take payments.", illustration: "clipboard", tone: "peach" },
   { title: "Spreadsheet import", body: "Upload your learner list as a CSV, check the preview, then confirm. Nothing is saved unless every row is valid.", illustration: "folder", tone: "mint" },
-  { title: "Grade heads", body: "Give a teacher a read-only view of their whole grade: classes, learners and what's waiting for review.", illustration: "clipboard", tone: "lavender" },
+  { title: "Grade heads", body: "Give a teacher a read-only view of their whole grade: classes, learners and what's waiting for review.", illustration: "star", tone: "lavender" },
 ];
 
 const STEPS: { title: string; body: string; icon: LucideIcon; tone: Tone }[] = [
@@ -82,7 +92,7 @@ const PRIVACY: { text: string; icon: LucideIcon }[] = [
 ];
 
 const PROOF: { text: string; icon: LucideIcon }[] = [
-  { text: "Every update reviewed before it goes home", icon: ClipboardCheck },
+  { text: "Teachers' notes reviewed before they go home", icon: ClipboardCheck },
   { text: "Row-level security on every table", icon: Database },
   { text: "POPIA: your school stays the responsible party", icon: Scale },
   { text: "An audit log that can't be edited", icon: History },
@@ -94,12 +104,20 @@ const FAQ: { q: string; a: string }[] = [
     a: "No. EduFlow runs in the browser on any phone or computer. Parents sign up with the link code their school sends home and confirm their email address.",
   },
   {
+    q: "What can go to parents without a review?",
+    a: "Homework, permission slips, announcements, attendance and any marks a teacher chooses to share. Photos and direct messages too, if your school switches them on. A teacher's notes about a learner are reviewed first, and report cards go out only when the office releases them.",
+  },
+  {
+    q: "Does EduFlow take payments?",
+    a: "No. The office charges fees and records what's been paid, and parents see their own child's account. Money is still paid the way your school does it now.",
+  },
+  {
     q: "Can teachers message parents directly?",
     a: "Only if your school switches it on. By default, teachers write notes for staff, and an administrator reviews each entry and writes the summary the family sees. A school can also let class teachers send photos and messages straight to parents, and parents write back. Administrators can see all of them.",
   },
   {
     q: "Will parents know when there's something new?",
-    a: "Yes. When an administrator approves an update, linked parents get a short email saying there's news about their child, with a link to sign in. The email never contains the update itself. The school can switch these emails off, and so can each parent.",
+    a: "Yes. Parents get a short email when there's something new, such as an update, homework, a permission slip or a report card, with a link to sign in. The email never contains the details. The school can switch these emails off, and so can each parent.",
   },
   {
     q: "Can we bring our existing learner list?",
@@ -133,11 +151,11 @@ export default function HomePage() {
         <div className="relative mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-10 px-6 pt-14 pb-0 sm:px-10 lg:grid-cols-[1.1fr_1fr] lg:gap-6 lg:pt-20">
           <div className="relative z-10 flex flex-col gap-7 lg:pb-24">
             <h1 className="font-headline text-[2.3rem] leading-[0.98] min-[380px]:text-[2.75rem] font-extrabold tracking-[-0.035em] text-ink sm:text-6xl lg:text-[4.4rem] xl:text-[4.75rem]">
-              <span className="whitespace-nowrap">School-to-home</span> communication your staff can{" "}
-              <span className="inline-block -rotate-2 rounded-full bg-ink px-4 pb-1 text-white sm:px-5">trust.</span>
+              Teachers&apos; admin, made{" "}
+              <span className="inline-block -rotate-2 rounded-full bg-ink px-4 pt-1 pb-3 text-white sm:px-5 sm:pb-4">simple.</span>
             </h1>
             <p className="max-w-lg text-lg leading-relaxed text-ink/80 sm:text-xl">
-              EduFlow connects your office, teachers and parents. Every update is reviewed before it reaches a family.
+              Registers, marks, reports, homework and permission slips in one place, with parents kept up to date. Built for South African schools.
             </p>
             <div className="flex flex-wrap gap-3">
               <Button asChild size="lg" className="h-14 px-8 text-base">
@@ -189,7 +207,7 @@ export default function HomePage() {
 
       {/* The problem */}
       <section className="mx-auto grid max-w-6xl gap-10 px-6 py-24 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
-        <h2 className="max-w-md font-headline text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">Getting updates home shouldn&apos;t be this hard</h2>
+        <h2 className="max-w-md font-headline text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">School admin shouldn&apos;t eat into teaching time</h2>
         <ul className="flex flex-col gap-3">
           {PROBLEMS.map((p) => (
             <li key={p.title} className="flex items-center gap-5 rounded-[26px] bg-surface p-5 shadow-card">
@@ -203,8 +221,27 @@ export default function HomePage() {
         </ul>
       </section>
 
+      {/* What teachers get done, beside the register they use every morning */}
+      <section id="for-teachers" aria-labelledby="teachers-heading" className="mx-3 scroll-mt-28 overflow-hidden rounded-[40px] bg-gradient-to-br from-mint-from to-mint-to sm:mx-4">
+        <div className="mx-auto grid max-w-6xl gap-12 px-6 py-20 sm:px-10 lg:grid-cols-[1fr_1.5fr] lg:gap-16">
+          <div>
+            <h2 id="teachers-heading" className="font-headline text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">A teacher&apos;s day, in one place</h2>
+            <p className="mt-4 max-w-md text-lg text-ink/80">On a phone or a computer, with nothing to install.</p>
+            <div className="mt-8 max-w-sm"><RegisterMock /></div>
+          </div>
+          <ul className="grid content-start gap-x-10 sm:grid-cols-2">
+            {TEACHER_TASKS.map((task) => (
+              <li key={task.title} className="border-t border-ink/15 py-6">
+                <h3 className="font-headline text-xl font-bold text-ink">{task.title}</h3>
+                <p className="mt-2 leading-relaxed text-ink/80">{task.body}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       {/* How it works: a bento of the four roles, each with its real screen */}
-      <section id="how-it-works" className="mx-auto max-w-6xl scroll-mt-28 px-6 pb-24">
+      <section id="how-it-works" className="mx-auto max-w-6xl scroll-mt-28 px-6 py-24">
         <div className="max-w-2xl">
           <h2 className="font-headline text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">How it works</h2>
           <p className="mt-4 text-lg text-ink-muted">One system, four views. Each person sees exactly what their role needs.</p>
@@ -241,7 +278,7 @@ export default function HomePage() {
       {/* The review step */}
       <section className="mx-3 overflow-hidden rounded-[40px] bg-gradient-to-br from-lavender-from to-lavender-to sm:mx-4">
         <div className="mx-auto max-w-6xl px-6 py-20 sm:px-10">
-          <h2 className="max-w-3xl font-headline text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">Nothing reaches a family until it&apos;s been reviewed</h2>
+          <h2 className="max-w-3xl font-headline text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">Teachers&apos; notes are reviewed before a family sees them</h2>
           <ol className="mt-12 grid gap-4 md:grid-cols-3">
             {STEPS.map(({ title, body, icon: Icon, tone }, i) => (
               <li key={title} className="relative flex flex-col gap-4 rounded-[28px] bg-surface p-6 shadow-float">

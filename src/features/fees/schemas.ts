@@ -19,6 +19,8 @@ export const amount = z.string("Enter an amount.").transform((v, ctx) => {
   return z.NEVER;
 });
 const date = z.string("Choose a date.").refine((v) => parseIsoDate(v) !== null, "Choose a date.");
+const dueDate = z.string("Choose when it must be paid.").refine((v) => parseIsoDate(v) !== null, "Choose when it must be paid.");
+const DUE_TOO_EARLY = "This can't be before the date of the fee.";
 const description = z.string("Say what this is for.").trim().max(FEE_DESCRIPTION_MAX, `Keep this to ${FEE_DESCRIPTION_MAX} characters or fewer.`);
 
 export const chargeSchema = z
@@ -29,6 +31,7 @@ export const chargeSchema = z
     description: description.min(1, "Say what this is for."),
     amount,
     date,
+    dueDate,
   })
   .transform((v, ctx) => {
     const grade = v.audience === "grade" && v.grade ? Number(v.grade) : null;
@@ -37,17 +40,24 @@ export const chargeSchema = z
       ctx.addIssue({ code: "custom", path: ["grade"], message: "Choose a grade." });
     }
     if (v.audience === "class" && classId === null) ctx.addIssue({ code: "custom", path: ["classId"], message: "Choose a class." });
+    if (v.dueDate < v.date) ctx.addIssue({ code: "custom", path: ["dueDate"], message: DUE_TOO_EARLY });
     return { ...v, grade, classId };
   });
 
-/** One line on a learner's account, signed: above zero is owed. A blank description becomes the kind. */
+/** One line on a learner's account, signed: above zero is owed, with a due date. A blank description becomes the kind. */
 export const entrySchema = z
-  .object({ kind: z.enum(["payment", "charge", "discount"], "Choose what to add."), description, amount, date })
-  .transform((v) => ({
-    amountCents: v.kind === "charge" ? v.amount : -v.amount,
-    description: v.description || ENTRY_KINDS[v.kind],
-    date: v.date,
-  }));
+  .object({ kind: z.enum(["payment", "charge", "discount"], "Choose what to add."), description, amount, date, dueDate: z.string().nullish() })
+  .transform((v, ctx) => {
+    const due = v.kind === "charge" ? dueDate.safeParse(v.dueDate ?? undefined) : null;
+    if (due && !due.success) ctx.addIssue({ code: "custom", path: ["dueDate"], message: due.error.issues[0].message });
+    if (due?.success && due.data < v.date) ctx.addIssue({ code: "custom", path: ["dueDate"], message: DUE_TOO_EARLY });
+    return {
+      amountCents: v.kind === "charge" ? v.amount : -v.amount,
+      description: v.description || ENTRY_KINDS[v.kind],
+      date: v.date,
+      dueDate: due?.data ?? null,
+    };
+  });
 
 export const paymentDetailsSchema = z
   .string()

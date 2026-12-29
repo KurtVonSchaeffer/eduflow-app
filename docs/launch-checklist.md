@@ -141,10 +141,13 @@ The order matters: a parent only gets emails about things that happen after they
 - [ ] Post an announcement with **Also email parents** ticked. Add a calendar event, a school fee and a fundraiser.
       The teacher records what the learner brought.
 - [ ] Open the learner's record and print it. Check that the earlier wording of the incident is there.
+- [ ] On **School fees → Fee structure**, set next year's due dates and one fee, and check the learner count and total. Remove the fee again without charging it.
+- [ ] Charge a fee that was due yesterday, then use **Remind parents** on the School fees page. A second try is refused.
 
 **Parent again**
 - [ ] The absence, incident and announcement emails arrived, not in spam, and their links open the live site.
 - [ ] The parent answers the permission slip on their home page.
+- [ ] The fee that was due yesterday shows as overdue, and the reminder email arrived without saying how much.
 - [ ] The parent sees the incident summary, homework, fee, event, fundraiser and announcement.
 - [ ] The parent does **not** see the teacher's own wording, the detention, or what the learner brought to the fundraiser.
 
