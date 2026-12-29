@@ -14,6 +14,7 @@ async function fillSignup(page: Page, v: { name: string; email: string; password
   await page.locator('input[name="email"]').fill(v.email);
   await page.locator('input[name="password"]').fill(v.password);
   await page.locator('input[name="code"]').fill(v.code);
+  await page.getByRole("checkbox", { name: /privacy policy/i }).check();
   await page.getByRole("button", { name: /create|sign up|register/i }).click();
 }
 
@@ -52,6 +53,7 @@ test("add child with second code", async ({ page }) => {
   await page.goto("/parent/add-child");
   await page.waitForLoadState("networkidle");
   await page.locator('input[name="code"]').fill(code.toLowerCase().replace(/-/g, " "));
+  await page.getByRole("checkbox", { name: /privacy policy/i }).check();
   await page.getByRole("button", { name: /add child|link/i }).click();
   await expect(page.getByText(new RegExp(`${studentFirstName("SJA-002")}.*linked`, "i"))).toBeVisible();
   await expect(page.getByText(studentFirstName("SJA-001")).first()).toBeVisible();

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { Illustration } from "@/components/ui/illustration";
 import { addChild } from "@/features/guardians/actions";
+import { AcceptPrivacy } from "@/features/privacy/components/AcceptPrivacy";
 import { cn } from "@/lib/cn";
 
 export function AddChildForm() {
@@ -22,6 +23,7 @@ export function AddChildForm() {
       <Field label="Learner link code" hint="Your school office gives each family a one-time code.">
         <Input name="code" required autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} enterKeyHint="done" placeholder="ABC-123-456" className="font-mono tracking-widest" />
       </Field>
+      <AcceptPrivacy />
       {message && (
         <p role="status" className={cn("rounded-field px-4 py-3 text-sm font-medium", state?.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger")}>
           {message}

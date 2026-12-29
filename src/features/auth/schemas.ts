@@ -61,11 +61,14 @@ const linkCode = z
   .trim()
   .refine(isPlausibleLinkCode, "Enter the link code from your school letter.");
 
+const acceptPrivacy = z.literal("on", "Please read and accept the privacy policy.");
+
 export const signUpParentSchema = z.object({
   fullName: z.string().trim().min(2, "Enter your full name.").max(100, "Name is too long."),
   email: z.string().trim().toLowerCase().email("Enter a valid email."),
   password: z.string().min(10, "Use at least 10 characters."),
   code: linkCode,
+  acceptPrivacy,
 });
 
-export const addChildSchema = z.object({ code: linkCode });
+export const addChildSchema = z.object({ code: linkCode, acceptPrivacy });
