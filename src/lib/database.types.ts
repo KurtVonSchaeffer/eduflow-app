@@ -349,13 +349,13 @@ isOneToOne: false
                   ]
                 },"guardianships": {
                   Row: {
-                    "created_at": string,"parent_id": string,"relationship": string | null,"student_id": string
+                    "created_at": string,"parent_id": string,"privacy_accepted_at": string | null,"privacy_version": string | null,"relationship": string | null,"student_id": string
                   }
                   Insert: {
-                    "created_at"?: string,"parent_id": string,"relationship"?: string | null,"student_id": string
+                    "created_at"?: string,"parent_id": string,"privacy_accepted_at"?: string | null,"privacy_version"?: string | null,"relationship"?: string | null,"student_id": string
                   }
                   Update: {
-                    "created_at"?: string,"parent_id"?: string,"relationship"?: string | null,"student_id"?: string
+                    "created_at"?: string,"parent_id"?: string,"privacy_accepted_at"?: string | null,"privacy_version"?: string | null,"relationship"?: string | null,"student_id"?: string
                   }
                   Relationships: [
                     {
@@ -366,6 +366,43 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "guardianships_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"deletion_requests": {
+                  Row: {
+                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"id": string,"reason": string,"requested_by": string | null,"school_id": string,"status": string,"student_id": string | null
+                  }
+                  Insert: {
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"reason"?: string,"requested_by"?: string | null,"school_id": string,"status"?: string,"student_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"reason"?: string,"requested_by"?: string | null,"school_id"?: string,"status"?: string,"student_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "deletion_requests_decided_by_fkey"
+      columns: ["decided_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deletion_requests_requested_by_fkey"
+      columns: ["requested_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deletion_requests_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deletion_requests_student_id_fkey"
       columns: ["student_id"]
 isOneToOne: false
       referencedRelation: "students"
@@ -1148,6 +1185,21 @@ isOneToOne: false
 { Args: { "p_class": string,"p_date": string,"p_students": string[] }; Returns: {
               "attendance_status": Database["public"]['Enums']["attendance_status"],"email": string,"email_alerts": boolean,"email_confirmed": boolean,"guardian_id": string,"profile_status": Database["public"]['Enums']["profile_status"],"school_alerts": boolean,"school_name": string,"student_first_name": string,"student_id": string
             }[]
+                           },
+"accept_privacy_policy":
+{ Args: { "p_version": string }; Returns: undefined
+                           },
+"approve_learner_deletion":
+{ Args: { "p_request": string }; Returns: undefined
+                           },
+"learner_deletion_files":
+{ Args: { "p_request": string }; Returns: string[]
+                           },
+"refuse_learner_deletion":
+{ Args: { "p_reason": string,"p_request": string }; Returns: undefined
+                           },
+"request_learner_deletion":
+{ Args: { "p_student": string }; Returns: undefined
                            },
 "admin_of_announcement":
 { Args: { "p_announcement": string }; Returns: boolean

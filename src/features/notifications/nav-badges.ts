@@ -14,6 +14,14 @@ export async function countAwaitingReview(): Promise<number> {
   return count ?? 0;
 }
 
+/** Parents waiting for the school to decide on deleting their child's records. Errors count as zero. */
+export async function countDeletionRequests(): Promise<number> {
+  const supabase = await createServerSupabase();
+  const { count, error } = await supabase.from("deletion_requests").select("id", HEAD_COUNT).eq("status", "pending");
+  if (error) console.error("could not count deletion requests", error.message);
+  return count ?? 0;
+}
+
 /** The teacher's own updates with changes requested (status 'rejected'). Errors count as zero. */
 export async function countChangesRequested(teacherId: string): Promise<number> {
   const supabase = await createServerSupabase();

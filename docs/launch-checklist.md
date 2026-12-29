@@ -105,6 +105,7 @@ Items marked **(you)** need your accounts; the rest can be done together in a se
       TOTP. Give each school at least two administrators, so one can reset the other's two-factor sign-in (Staff page) after
       a lost phone. The super admin's own can only be removed in the Supabase dashboard (the user's page).
 - [ ] Keep `SUPABASE_SERVICE_ROLE_KEY` and both peppers out of email, chat and documents.
+- [ ] Ask the legal adviser which learner information needs a parent's consent. Today a parent accepts the privacy policy, but nothing is hidden when they have not. After the policy changes, update `PRIVACY_VERSION` in `src/features/privacy/policy.ts` so every parent is asked again.
 - [ ] Have a legal adviser review `/privacy` and `/terms`, then remove the "Draft" notice from `src/components/marketing/LegalPage.tsx`.
 - [ ] Submit a test demo request on the live site and confirm the email arrives and it appears under **Demo requests**.
 
