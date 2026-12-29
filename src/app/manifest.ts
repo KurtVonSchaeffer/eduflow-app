@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "EduFlow",
     short_name: "EduFlow",
-    description: "School-to-home communication your staff can trust.",
+    description: "Teachers' admin, made simple.",
     start_url: "/auth/login", // sends signed-in people on to their own home page
     display: "standalone",
     background_color: "#F6F7F9",

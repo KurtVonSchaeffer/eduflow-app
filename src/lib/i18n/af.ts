@@ -137,6 +137,13 @@ export const af = {
 
   // Fees
   "School fees": "Skoolgeld",
+  "{amount} is overdue for {name}.": "{amount} is agterstallig vir {name}.",
+  "{amount} is due for {name} by {date}.": "{amount} is teen {date} betaalbaar vir {name}.",
+  "See how to pay": "Sien hoe om te betaal",
+  "for {name}": "vir {name}",
+  "Already paid? It can take the school a few days to record it.": "Reeds betaal? Dit kan die skool 'n paar dae neem om dit aan te teken.",
+  "This includes fees that are not due yet.": "Dit sluit skoolgeld in wat nog nie betaalbaar is nie.",
+  " · Due {date}": " · Betaalbaar teen {date}",
   "How to pay": "Hoe om te betaal",
   "Paid up": "Ten volle betaal",
   "{amount} owing": "{amount} verskuldig",
@@ -380,6 +387,8 @@ export const af = {
   "Change to no": "Verander na nee",
   "New permission slip for {name}": "Nuwe toestemmingsbrief vir {name}",
   "There is a new permission slip for {name} in EduFlow. Sign in to see it.": "Daar is 'n nuwe toestemmingsbrief vir {name} in EduFlow. Meld aan om dit te sien.",
+  "Reminder: school fees for {name}": "Herinnering: skoolgeld vir {name}",
+  "There is a school fee waiting to be paid for {name} in EduFlow. Sign in to see it.": "Daar is skoolgeld vir {name} in EduFlow wat nog betaal moet word. Meld aan om dit te sien.",
   "Reminder: permission slip for {name}": "Herinnering: toestemmingsbrief vir {name}",
   "There is a permission slip waiting for your answer about {name} in EduFlow. Sign in to see it.": "Daar is 'n toestemmingsbrief wat op u antwoord oor {name} wag in EduFlow. Meld aan om dit te sien.",
 

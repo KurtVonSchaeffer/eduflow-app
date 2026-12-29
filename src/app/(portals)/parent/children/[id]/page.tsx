@@ -178,15 +178,17 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
       />
 
       {fees.length > 0 && (
-        <Card title={t("School fees")}>
-          <FeeStatement entries={fees} />
-          {school?.fee_payment_details && (
-            <div className="mt-4 border-t border-line pt-4">
-              <h3 className="text-sm font-semibold text-ink">{t("How to pay")}</h3>
-              <p className="mt-1 text-sm [overflow-wrap:anywhere] whitespace-pre-wrap text-ink">{school.fee_payment_details}</p>
-            </div>
-          )}
-        </Card>
+        <div id="fees" className="scroll-mt-6">
+          <Card title={t("School fees")}>
+            <FeeStatement entries={fees} />
+            {school?.fee_payment_details && (
+              <div className="mt-4 border-t border-line pt-4">
+                <h3 className="text-sm font-semibold text-ink">{t("How to pay")}</h3>
+                <p className="mt-1 text-sm [overflow-wrap:anywhere] whitespace-pre-wrap text-ink">{school.fee_payment_details}</p>
+              </div>
+            )}
+          </Card>
+        </div>
       )}
 
       <ParentCareSection studentId={child.id} firstName={child.firstName} />

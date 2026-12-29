@@ -1,7 +1,7 @@
 import { oneLine, renderEmail, type EmailContent } from "@/features/notifications/email-template";
 import { english, type Phrase, type Translator } from "@/lib/i18n";
 
-export type ContactAlertKind = "message" | "photo" | "homework" | "fee" | "report" | "slip" | "slipReminder";
+export type ContactAlertKind = "message" | "photo" | "homework" | "fee" | "report" | "slip" | "slipReminder" | "feeReminder";
 
 /** Each kind's subject and first line. */
 const WORDING = {
@@ -12,6 +12,7 @@ const WORDING = {
   report: ["New report card for {name}", "There is a new report card for {name} in EduFlow. Sign in to see it."],
   slip: ["New permission slip for {name}", "There is a new permission slip for {name} in EduFlow. Sign in to see it."],
   slipReminder: ["Reminder: permission slip for {name}", "There is a permission slip waiting for your answer about {name} in EduFlow. Sign in to see it."],
+  feeReminder: ["Reminder: school fees for {name}", "There is a school fee waiting to be paid for {name} in EduFlow. Sign in to see it."],
 } as const satisfies Record<ContactAlertKind, readonly [subject: Phrase, lead: Phrase]>;
 
 export type ContactAlertInput = {

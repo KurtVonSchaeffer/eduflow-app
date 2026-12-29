@@ -5,5 +5,5 @@ export const size = ogSize;
 export const contentType = ogContentType;
 
 export default function Image() {
-  return renderOg("Every update reviewed before it reaches a family.", "lavender");
+  return renderOg("Registers, marks, homework and permission slips in one place.", "lavender");
 }

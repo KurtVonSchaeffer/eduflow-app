@@ -26,7 +26,7 @@ export function renderOg(title: string, tone: Tone): ImageResponse {
           <div style={{ fontSize: 44, fontWeight: 700 }}>EduFlow</div>
         </div>
         <div style={{ display: "flex", fontSize: 72, fontWeight: 700, lineHeight: 1.1, maxWidth: 960 }}>{title}</div>
-        <div style={{ display: "flex", fontSize: 28, color: g.ink }}>School-to-home communication your staff can trust.</div>
+        <div style={{ display: "flex", fontSize: 28, color: g.ink }}>Teachers&apos; admin, made simple.</div>
       </div>
     ),
     ogSize,
