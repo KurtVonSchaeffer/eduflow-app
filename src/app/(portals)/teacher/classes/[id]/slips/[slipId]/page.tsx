@@ -12,7 +12,7 @@ export default async function ClassSlipPage({ params }: { params: Promise<{ id: 
   const [{ id, slipId }, me] = await Promise.all([params, requireRole("teacher")]);
   const cls = await getClassWithStudents(id);
   if (!cls || !isTaughtBy(cls, me.id)) notFound();
-  const found = await getSlip(slipId, cls.id);
+  const found = await getSlip(slipId, cls);
   if (!found) notFound();
   const { slip, learners } = found;
   return (

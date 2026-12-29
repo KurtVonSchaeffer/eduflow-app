@@ -21,16 +21,20 @@ const toSlip = (r: Row): Slip => ({
   forWhom: audienceLabel({ audience: r.audience, grade: r.grade, className: r.classes?.name ?? null }),
 });
 
+type ClassRef = { id: string; grade: number | null };
+
+/** PostgREST filter for the slips that concern a class. */
+const concerning = (cls: ClassRef) => ["audience.eq.school", `class_id.eq.${cls.id}`, ...(cls.grade === null ? [] : [`grade.eq.${cls.grade}`])].join(",");
+
 /**
  * Slips with how many learners still need an answer (null once the day is over), latest first.
  * For a teacher, pass the class: only slips that concern it, and only its learners are counted.
  */
-export async function listSlips(cls?: { id: string; grade: number | null }): Promise<(Slip & { waiting: number | null })[]> {
+export async function listSlips(cls?: ClassRef): Promise<(Slip & { waiting: number | null })[]> {
   const supabase = await createServerSupabase();
   const base = supabase.from("permission_slips").select(COLUMNS);
-  const concerned = cls && ["audience.eq.school", `class_id.eq.${cls.id}`, ...(cls.grade === null ? [] : [`grade.eq.${cls.grade}`])].join(",");
   const [slips, waiting] = await Promise.all([
-    (concerned ? base.or(concerned) : base).order("on_date", { ascending: false }).order("created_at", { ascending: false }).limit(LISTED),
+    (cls ? base.or(concerning(cls)) : base).order("on_date", { ascending: false }).order("created_at", { ascending: false }).limit(LISTED),
     supabase.rpc("slip_waiting", cls ? { p_class: cls.id } : {}),
   ]);
   if (slips.error) throw slips.error;
@@ -41,16 +45,17 @@ export async function listSlips(cls?: { id: string; grade: number | null }): Pro
 
 export type SlipLearner = { id: string; name: string; className: string | null; allowed: boolean | null; parentName: string | null; answeredAt: string | null; hasParent: boolean };
 
-/** One slip with every learner's answer: the whole school's for admins, one class's for its teachers. */
-export async function getSlip(id: string, classId?: string): Promise<{ slip: Slip; learners: SlipLearner[] } | null> {
+/** One slip with every learner's answer: the whole school's for admins, one class's for its teachers (null when it does not concern that class). */
+export async function getSlip(id: string, cls?: ClassRef): Promise<{ slip: Slip; learners: SlipLearner[] } | null> {
   if (!isUuid(id)) return null;
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase.from("permission_slips").select(COLUMNS).eq("id", id).maybeSingle();
+  const base = supabase.from("permission_slips").select(COLUMNS).eq("id", id);
+  const { data, error } = await (cls ? base.or(concerning(cls)) : base).maybeSingle();
   if (error) throw error;
   if (!data) return null;
   const learners: SlipLearner[] = [];
   for (let from = 0; ; from += PAGE) {
-    const page = await supabase.rpc("slip_roster", classId ? { p_slip: id, p_class: classId } : { p_slip: id }).range(from, from + PAGE - 1);
+    const page = await supabase.rpc("slip_roster", cls ? { p_slip: id, p_class: cls.id } : { p_slip: id }).range(from, from + PAGE - 1);
     if (page.error) throw page.error;
     learners.push(
       ...page.data.map((r) => ({
