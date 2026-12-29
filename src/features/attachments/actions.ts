@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { revalidatePath } from "@/lib/revalidate";
 import { fail, fromDbError, isActionFailure, ok, type ActionResult } from "@/lib/action-result";
 import { sendContactAlerts } from "@/features/messages/send-contact-alerts";
+import { viewOnlyFailure } from "@/features/schools/view-only";
 import { requireActionRole } from "@/lib/auth";
 import { isUuid } from "@/lib/ids";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -89,6 +90,8 @@ export async function prepareAttachmentUpload(
   const mime = String(file?.mime ?? "");
   if (!isAttachmentMime(mime)) return fail(WRONG_TYPE);
   if (target.kind === "learner" && !isImageMime(mime)) return fail(NOT_A_PHOTO);
+  const viewOnly = await viewOnlyFailure(me.school_id);
+  if (viewOnly) return viewOnly;
 
   const supabase = await createServerSupabase();
   if (!(await mayAddTo(supabase, target))) return fail(NO_PERMISSION);

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "@/lib/revalidate";
+import { viewOnlyFailure } from "@/features/schools/view-only";
 import { fail, fromZodError, isActionFailure, ok, type ActionFailure, type ActionResult } from "@/lib/action-result";
 import { requireActionRole } from "@/lib/auth";
 import { publicEnv } from "@/lib/env";
@@ -50,6 +51,8 @@ export async function inviteStaff(
   // Admins always invite into their own school; any submitted schoolId is ignored.
   const schoolId = caller.role === "super_admin" ? parsed.data.schoolId : caller.school_id;
   if (!schoolId) return fail("Choose a school.");
+  const viewOnly = caller.role === "super_admin" ? null : await viewOnlyFailure(schoolId);
+  if (viewOnly) return viewOnly;
 
   const admin = createAdminSupabase();
   const { data: existing } = await admin.from("profiles").select("id").eq("email", email).maybeSingle();

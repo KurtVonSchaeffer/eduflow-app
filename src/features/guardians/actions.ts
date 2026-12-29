@@ -3,6 +3,7 @@
 import { revalidatePath } from "@/lib/revalidate";
 import { addChildSchema } from "@/features/auth/schemas";
 import { PRIVACY_VERSION } from "@/features/privacy/policy";
+import { viewOnlyFailure } from "@/features/schools/view-only";
 import { fail, fromDbError, fromZodError, isActionFailure, ok, type ActionResult } from "@/lib/action-result";
 import { requireActionRole } from "@/lib/auth";
 import { hashParent } from "@/lib/ip";
@@ -20,6 +21,9 @@ export async function addChild(
 
   const parsed = addChildSchema.safeParse({ code: form.get("code"), acceptPrivacy: form.get("acceptPrivacy") });
   if (!parsed.success) return fromZodError(parsed.error);
+  if (!profile.school_id) return fail(INVALID_LINK_CODE);
+  const viewOnly = await viewOnlyFailure(profile.school_id);
+  if (viewOnly) return viewOnly;
 
   const admin = createAdminSupabase();
   const { data: studentId, error } = await admin.rpc("redeem_link_code", {

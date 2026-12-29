@@ -2,6 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { storageName } from "@/features/attachments/rules";
+import { viewOnlyFailure } from "@/features/schools/view-only";
 import { fail, fromDbError, fromZodError, isActionFailure, ok, type ActionResult } from "@/lib/action-result";
 import { requireActionRole } from "@/lib/auth";
 import { isUuid } from "@/lib/ids";
@@ -44,6 +45,8 @@ export async function preparePlanUpload(details: PlanDetails, file: { name: stri
   if (!isPlanMime(mime)) return fail(PLAN_WRONG_TYPE);
   const problem = planSizeProblem(Number(file.size) || 0);
   if (problem) return fail(problem);
+  const viewOnly = await viewOnlyFailure(me.school_id);
+  if (viewOnly) return viewOnly;
   const folder = `${me.school_id}/${me.id}`;
   await clearStaleUploads(folder);
   return ok({ path: `${folder}/${randomUUID()}-${storageName(String(file.name ?? ""), planType(mime).extension)}` });
@@ -60,6 +63,8 @@ export async function savePlan(details: PlanDetails, path: string, fileName: str
   if (!parsed.success) return fromZodError(parsed.error);
   // RLS checks the whole path again; this keeps the download and removal below to the caller's own folder.
   if (!me.school_id || typeof path !== "string" || !path.startsWith(`${me.school_id}/${me.id}/`)) return fail(NOT_FOUND);
+  const viewOnly = await viewOnlyFailure(me.school_id);
+  if (viewOnly) return viewOnly;
 
   const uploads = (await createServerSupabase()).storage.from(BUCKET);
   const { data: blob, error: downloadError } = await uploads.download(path);
