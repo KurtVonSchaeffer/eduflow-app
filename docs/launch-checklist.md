@@ -66,6 +66,9 @@ Items marked **(you)** need your accounts; the rest can be done together in a se
    | `SMTP_URL` | your email provider's SMTP URL, e.g. `smtps://<user>:<password>@smtp.<provider>:465` — **server only** |
    | `MAIL_FROM` | e.g. `EduFlow <no-reply@your-domain>` (a sender verified with the provider) |
 
+   Check the provider's daily and monthly limits: one school fee or announcement emails every parent, so a school with
+   1,000 parents needs well over 1,000 a day. The app sends five a second. Emails over the provider's limit don't arrive.
+
 4. **Settings → Functions → Region**: choose the region nearest your Supabase project
    (e.g. Cape Town `cpt1` for `af-south-1`). The default US region adds ~250 ms to every page.
    Phone notifications (optional). Make one pair with `npx web-push generate-vapid-keys` and keep it: a new pair

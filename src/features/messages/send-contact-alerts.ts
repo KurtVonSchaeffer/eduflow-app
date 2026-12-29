@@ -3,6 +3,7 @@ import { BATCH_INTERVAL_MS, SEND_BATCH, SEND_BUDGET_MS } from "@/features/announ
 import { mailEnv, publicEnv } from "@/lib/env";
 import { sendAlert } from "@/features/push/send-alert";
 import { createAdminSupabase } from "@/lib/supabase/admin";
+import { continueAlerts } from "./continue-alerts";
 import { contactAlertEmail, type ContactAlertKind } from "./email-template";
 
 type Alert = { email: string; school_name: string; first_name: string; path: string; portal: "parent" | "teacher"; reminder?: { school_id: string; parent_id: string } };
@@ -10,9 +11,10 @@ type Alert = { email: string; school_name: string; first_name: string; path: str
 /**
  * Emails whoever a new message, photo, homework, fee, report card or permission slip is for (`id`: its row; for a
  * group charge, the batch; for reports, the release; for a fee reminder, the school). The database decides who that is and skips it while an earlier one is unread or recent.
- * Sends a few a second, as a fee can go to a whole school. Runs after the save (via after()) and never throws.
+ * Sends a few a second, as a fee can go to a whole school; out of time, a new request carries on from there. (The
+ * office sends the rest of a fee reminder itself: who got one is on record.) Runs after the save (via after()) and never throws.
  */
-export async function sendContactAlerts(kind: ContactAlertKind, id: string): Promise<void> {
+export async function sendContactAlerts(kind: ContactAlertKind, id: string, start = 0): Promise<void> {
   if (!mailEnv()) {
     console.warn("SMTP_URL/MAIL_FROM not set; email skipped for", kind, id);
     return;
@@ -21,8 +23,11 @@ export async function sendContactAlerts(kind: ContactAlertKind, id: string): Pro
     const alerts = await ALERTS[kind](id);
     const site = publicEnv().NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "");
     const deadline = Date.now() + SEND_BUDGET_MS;
-    for (let from = 0; from < alerts.length; from += SEND_BATCH) {
-      if (Date.now() >= deadline) throw new Error(`ran out of time with ${alerts.length - from} not sent`);
+    for (let from = start; from < alerts.length; from += SEND_BATCH) {
+      if (Date.now() >= deadline) {
+        if (kind === "fee" || kind === "report") return await continueAlerts({ kind, id, from });
+        throw new Error(`ran out of time with ${alerts.length - from} not sent`);
+      }
       const nextBatchAt = Date.now() + BATCH_INTERVAL_MS;
       await Promise.all(
         alerts.slice(from, from + SEND_BATCH).map(async (a) => {
