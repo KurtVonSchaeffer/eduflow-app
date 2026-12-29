@@ -393,6 +393,10 @@ export const af = {
   "There is a permission slip waiting for your answer about {name} in EduFlow. Sign in to see it.": "Daar is 'n toestemmingsbrief wat op u antwoord oor {name} wag in EduFlow. Meld aan om dit te sien.",
 
   // Signing up
+  "Teachers' admin, made simple.": "Onderwysers se admin, eenvoudig gemaak.",
+  "Class lists and parent links, managed by your school office.": "Klaslyste en ouerkoppelings, bestuur deur u skoolkantoor.",
+  "Teachers record observations; administrators review them before parents see them.": "Onderwysers teken waarnemings aan; administrateurs gaan dit na voordat ouers dit sien.",
+  "Each family sees only their own children.": "Elke gesin sien net hul eie kinders.",
   "Create your parent account": "Skep u ouerrekening",
   "Use the link code your child's school gave you.": "Gebruik die koppelkode wat u kind se skool vir u gegee het.",
   "Already have an account?": "Het u reeds 'n rekening?",

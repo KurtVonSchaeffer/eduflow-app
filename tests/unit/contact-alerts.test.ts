@@ -10,7 +10,11 @@ vi.mock("@/lib/mailer", () => ({ sendMail }));
 vi.mock("@/lib/env", () => ({ mailEnv: () => ({ smtpUrl: "smtp://x", from: "x" }), pushEnv: () => null, publicEnv: () => ({ NEXT_PUBLIC_SITE_URL: "https://site.test/" }) }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminSupabase: () => ({ rpc, from }) }));
 const language = vi.fn(async () => "en");
-vi.mock("@/lib/i18n/server", () => ({ translatorForEmail: async () => translatorIn(await language()) }));
+const translatorsForEmails = vi.fn(async (emails: readonly string[]) => {
+  const t = translatorIn(await language());
+  return (email: string) => (emails.includes(email) ? t : translatorIn("en"));
+});
+vi.mock("@/lib/i18n/server", () => ({ translatorsForEmails }));
 
 const { sendContactAlerts } = await import("@/features/messages/send-contact-alerts");
 const row = { email: "a@x.test", school_name: "Alpha", first_name: "Lerato", student_id: "s1", parent_id: "p1" };
@@ -162,6 +166,7 @@ it("sends a whole school's emails a few a second, past the 1,000-row page", asyn
   await vi.runAllTimersAsync();
   await done;
   expect(new Set(sendMail.mock.calls.map(([m]) => m.to)).size).toBe(1003);
+  expect(translatorsForEmails).toHaveBeenCalledTimes(1); // not once for each batch, which could use up the time
   vi.useRealTimers();
 });
 

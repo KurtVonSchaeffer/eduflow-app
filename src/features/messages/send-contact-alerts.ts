@@ -4,7 +4,7 @@ import { mailEnv, publicEnv } from "@/lib/env";
 import { sendAlert } from "@/features/push/send-alert";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { contactAlertEmail, type ContactAlertKind } from "./email-template";
-import { translatorForEmail } from "@/lib/i18n/server";
+import { translatorsForEmails } from "@/lib/i18n/server";
 
 type Alert = { email: string; school_name: string; first_names: string[]; path: string; portal: "parent" | "teacher"; reminder?: { school_id: string; parent_id: string } };
 
@@ -20,6 +20,7 @@ export async function sendContactAlerts(kind: ContactAlertKind, id: string): Pro
   }
   try {
     const alerts = await ALERTS[kind](id);
+    const translatorFor = await translatorsForEmails(alerts.map((a) => a.email));
     const site = publicEnv().NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "");
     const deadline = Date.now() + SEND_BUDGET_MS;
     for (let from = 0; from < alerts.length; from += SEND_BATCH) {
@@ -30,7 +31,7 @@ export async function sendContactAlerts(kind: ContactAlertKind, id: string): Pro
           const url = `${site}${a.path}`;
           const content = contactAlertEmail(
             { kind, firstNames: a.first_names, schoolName: a.school_name, url, settingsUrl: `${site}/${a.portal}/settings` },
-            await translatorForEmail(a.email),
+            translatorFor(a.email),
           );
           if (a.reminder && !(await claimFeeReminder(a.reminder))) return;
           const result = await sendAlert({ to: a.email, ...content }, url); // logs its own failures

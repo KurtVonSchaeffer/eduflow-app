@@ -20,7 +20,7 @@ vi.mock("@/lib/supabase/admin", async () => {
   return { createAdminSupabase: () => createClient("http://db.test", "key", { global: { fetch: lookup } }) };
 });
 const found = (rows: object[]) => async () => Response.json(rows);
-const { translatorForEmail } = await import("@/lib/i18n/server");
+const { translatorForEmail, translatorsForEmails } = await import("@/lib/i18n/server");
 const t = translatorIn("af");
 
 describe("the Afrikaans list", () => {
@@ -102,8 +102,19 @@ describe("translatorForEmail", () => {
   });
 
   it("uses the parent's language", async () => {
-    lookup.mockImplementation(found([{ role: "parent", language: "af" }]));
+    lookup.mockImplementation(found([{ email: "a@x.test", role: "parent", language: "af" }]));
     expect((await translatorForEmail("a@x.test")).language).toBe("af");
+  });
+
+  it("looks a whole school up 100 at a time, and only the part that fails is in English", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const emails = Array.from({ length: 250 }, (_, i) => `p${i}@x.test`);
+    const all = emails.map((email) => ({ email, role: "parent", language: "af" }));
+    lookup.mockImplementationOnce(found(all.slice(0, 100))).mockRejectedValueOnce(new Error("down")).mockImplementationOnce(found(all.slice(200)));
+    const translatorFor = await translatorsForEmails(emails);
+    expect(lookup).toHaveBeenCalledTimes(3);
+    expect(["p0@x.test", "p150@x.test", "p249@x.test"].map((e) => translatorFor(e).language)).toEqual(["af", "en", "af"]);
+    log.mockRestore();
   });
 
   it("falls back to English, so the email still goes out", async () => {

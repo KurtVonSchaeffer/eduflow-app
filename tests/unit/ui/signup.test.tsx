@@ -11,6 +11,8 @@ it("signs a parent up in the language they pick, errors included, and keeps it a
   signUpParent.mockResolvedValue({ ok: false, error: "Invalid or expired link code." });
   render(<SignupPage />);
   await userEvent.selectOptions(screen.getByLabelText("Language / Taal"), "af");
+  expect(screen.getByText("Onderwysers se admin, eenvoudig gemaak.")).toBeTruthy();
+  expect(screen.queryByText(/Teachers|Each family|Class lists/)).toBeNull();
   await userEvent.type(screen.getByLabelText("Volle naam"), "Nuwe Ouer");
   await userEvent.type(screen.getByLabelText("E-pos"), "ouer@x.test");
   await userEvent.type(screen.getByLabelText("Wagwoord"), "ParentPass123!");
