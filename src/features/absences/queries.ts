@@ -1,4 +1,5 @@
 import "server-only";
+import { allRows, PAGE } from "@/lib/all-rows";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export type AbsenceReport = { id: string; fromDate: string; toDate: string; reason: string; reportedBy: string | null };
@@ -6,14 +7,10 @@ export type AbsenceReport = { id: string; fromDate: string; toDate: string; reas
 /** Reports for one learner that are not over yet, soonest first (RLS: the learner's parents and staff). */
 export async function listUpcomingAbsences(studentId: string, today: string): Promise<AbsenceReport[]> {
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase
-    .from("absence_reports")
-    .select("id, from_date, to_date, reason, reported_by")
-    .eq("student_id", studentId)
-    .gte("to_date", today)
-    .order("from_date");
-  if (error) throw error;
-  return (data ?? []).map((r) => ({ id: r.id, fromDate: r.from_date, toDate: r.to_date, reason: r.reason, reportedBy: r.reported_by }));
+  const reports = await allRows((after) =>
+    supabase.from("absence_reports").select("id, from_date, to_date, reason, reported_by").eq("student_id", studentId).gte("to_date", today).gt("id", after).order("id").limit(PAGE),
+  );
+  return reports.toSorted((a, b) => a.from_date.localeCompare(b.from_date)).map((r) => ({ id: r.id, fromDate: r.from_date, toDate: r.to_date, reason: r.reason, reportedBy: r.reported_by }));
 }
 
 export type ReportedAway = { id: string; name: string; className: string | null; reason: string };

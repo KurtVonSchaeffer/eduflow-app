@@ -23,7 +23,7 @@ beforeEach(() => {
   listError = null;
   requireActionRole.mockResolvedValue({ id: "admin", role: "admin" });
   remove.mockResolvedValue({ error: null });
-  rpc.mockImplementation(async (name: string) => (name === "learner_deletion_files" ? { data: listError ? null : paths, error: listError } : { data: null, error: null }));
+  rpc.mockImplementation(async (name: string) => (name === "start_learner_deletion" ? { data: listError ? null : paths, error: listError } : { data: null, error: null }));
 });
 
 describe("approving a deletion", () => {

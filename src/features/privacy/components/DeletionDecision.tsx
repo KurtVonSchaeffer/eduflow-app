@@ -8,11 +8,11 @@ import { toast } from "@/components/ui/toast";
 import { approveDeletion, refuseDeletion } from "@/features/privacy/actions";
 import { REASON_MAX } from "@/features/privacy/policy";
 
-/** The office's answer to one parent's request. */
-export function DeletionDecision({ requestId, learnerName }: { requestId: string; learnerName: string }) {
+/** The office's answer to one parent's request. Once deleting has started it can only be finished. */
+export function DeletionDecision({ requestId, learnerName, started }: { requestId: string; learnerName: string; started: boolean }) {
   return (
     <div className="flex flex-wrap gap-2">
-      <Refuse requestId={requestId} learnerName={learnerName} />
+      {!started && <Refuse requestId={requestId} learnerName={learnerName} />}
       <ConfirmDialog
         trigger={<Button variant="danger">Delete records</Button>}
         title={`Delete everything about ${learnerName}?`}
@@ -33,7 +33,16 @@ function Refuse({ requestId, learnerName }: { requestId: string; learnerName: st
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   return (
-    <Dialog open={open} onOpenChange={setOpen} trigger={<Button variant="soft">Keep records</Button>} title={`Keep ${learnerName}'s records?`} description="The parents see your reason.">
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setError(undefined);
+        setOpen(next);
+      }}
+      trigger={<Button variant="soft">Keep records</Button>}
+      title={`Keep ${learnerName}'s records?`}
+      description="The parents see your reason."
+    >
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {
@@ -48,7 +57,7 @@ function Refuse({ requestId, learnerName }: { requestId: string; learnerName: st
         }}
       >
         <Field label="Reason">
-          <Textarea name="reason" required rows={3} maxLength={REASON_MAX} />
+          <Textarea name="reason" required rows={3} maxLength={REASON_MAX} onChange={() => setError(undefined)} />
         </Field>
         <FormError message={error} />
         <Button type="submit" loading={pending} className="self-start">Send answer</Button>

@@ -374,13 +374,13 @@ isOneToOne: false
                   ]
                 },"deletion_requests": {
                   Row: {
-                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"id": string,"reason": string,"requested_by": string | null,"school_id": string,"status": string,"student_id": string | null
+                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"deleting_at": string | null,"id": string,"reason": string,"requested_by": string | null,"school_id": string,"status": string,"student_id": string | null
                   }
                   Insert: {
-                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"reason"?: string,"requested_by"?: string | null,"school_id": string,"status"?: string,"student_id"?: string | null
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"deleting_at"?: string | null,"id"?: string,"reason"?: string,"requested_by"?: string | null,"school_id": string,"status"?: string,"student_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"reason"?: string,"requested_by"?: string | null,"school_id"?: string,"status"?: string,"student_id"?: string | null
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"deleting_at"?: string | null,"id"?: string,"reason"?: string,"requested_by"?: string | null,"school_id"?: string,"status"?: string,"student_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -1192,14 +1192,14 @@ isOneToOne: false
 "approve_learner_deletion":
 { Args: { "p_request": string }; Returns: undefined
                            },
-"learner_deletion_files":
-{ Args: { "p_request": string }; Returns: string[]
-                           },
 "refuse_learner_deletion":
 { Args: { "p_reason": string,"p_request": string }; Returns: undefined
                            },
 "request_learner_deletion":
 { Args: { "p_student": string }; Returns: undefined
+                           },
+"start_learner_deletion":
+{ Args: { "p_request": string }; Returns: string[]
                            },
 "admin_of_announcement":
 { Args: { "p_announcement": string }; Returns: boolean

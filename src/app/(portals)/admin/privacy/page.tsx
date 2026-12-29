@@ -29,8 +29,9 @@ export default async function PrivacyRequestsPage() {
                   </p>
                   <p className="mt-1 text-ink">{`${r.askedBy} asked on ${formatDate(r.createdAt)}.`}</p>
                   <p className="mt-1 text-ink-muted">{`Linked parents: ${r.parents.join(", ") || "none"}.`}</p>
+                  {r.started && <p className="mt-1 font-semibold text-ink">Deleting started but did not finish. Delete again to finish it.</p>}
                 </div>
-                <DeletionDecision requestId={r.id} learnerName={r.learnerName} />
+                <DeletionDecision requestId={r.id} learnerName={r.learnerName} started={r.started} />
               </li>
             ))}
           </ul>

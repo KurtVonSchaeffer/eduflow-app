@@ -48,16 +48,17 @@ export async function refuseDeletion(requestId: string, reason: string): Promise
 
 /**
  * Deletes the learner's files, then every row about them. In this order a failure never leaves files
- * nobody can find: the request stays open, and trying again finishes the job. The database decides
- * whether the caller may do this, before any file is touched.
+ * nobody can find: the request stays open, can no longer be refused, and trying again finishes the
+ * job. The database decides whether the caller may do this, before any file is touched.
  */
 export async function approveDeletion(requestId: string): Promise<ActionResult<null>> {
   const me = await requireActionRole("admin");
   if (isActionFailure(me)) return me;
   if (!isUuid(requestId)) return fail(NOT_FOUND);
   const supabase = await createServerSupabase();
-  const { data: paths, error: listError } = await supabase.rpc("learner_deletion_files", { p_request: requestId });
+  const { data: paths, error: listError } = await supabase.rpc("start_learner_deletion", { p_request: requestId });
   if (listError) return fromDbError(listError);
+  revalidatePath("/admin", "layout"); // also when a step below fails: the page shows it has started
 
   const files = createAdminSupabase().storage.from("attachments"); // admins cannot open files on drafts themselves
   for (let i = 0; i < paths.length; i += FILES_AT_ONCE) {
@@ -69,7 +70,5 @@ export async function approveDeletion(requestId: string): Promise<ActionResult<n
   }
 
   const { error } = await supabase.rpc("approve_learner_deletion", { p_request: requestId });
-  if (error) return fromDbError(error);
-  revalidatePath("/admin", "layout");
-  return ok(null);
+  return error ? fromDbError(error) : ok(null);
 }

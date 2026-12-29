@@ -14,6 +14,13 @@ async function signedIn(browser: Browser, email: string, home: RegExp): Promise<
   return page;
 }
 
+test("another family cannot open the copy", async ({ browser }) => {
+  expect(countRows(`public.students where id = '${CHILD.id}'`)).toBe(1); // before the next test deletes them
+  const other = await signedIn(browser, SEED.emails.parent2, /\/parent\/dashboard/);
+  await other.goto(`/parent/children/${CHILD.id}/data`);
+  await expect(other.getByText(/could not be found/i)).toBeVisible();
+});
+
 test("a parent accepts the policy, gets a copy and asks for deletion, and the school answers", async ({ browser }) => {
   test.slow(); // two people
   const name = studentFirstName(CHILD.admissionNumber);
@@ -60,10 +67,4 @@ test("a parent accepts the policy, gets a copy and asks for deletion, and the sc
   expect(countRows(`public.students where id = '${CHILD.id}'`)).toBe(0);
   await parent.goto("/parent/dashboard");
   await expect(parent.getByText("No children linked yet")).toBeVisible();
-});
-
-test("another family cannot open the copy", async ({ browser }) => {
-  const other = await signedIn(browser, SEED.emails.parent2, /\/parent\/dashboard/);
-  await other.goto(`/parent/children/${CHILD.id}/data`);
-  await expect(other.getByText(/could not be found/i)).toBeVisible();
 });

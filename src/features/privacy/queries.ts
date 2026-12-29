@@ -30,22 +30,26 @@ export async function getDeletionRequest(studentId: string): Promise<DeletionReq
   return data && { status: data.status as DeletionRequest["status"], reason: data.reason, createdAt: data.created_at };
 }
 
-export type OpenDeletionRequest = { id: string; createdAt: string; askedBy: string; studentId: string; learnerName: string; admissionNumber: string; parents: string[] };
+export type OpenDeletionRequest = { id: string; createdAt: string; askedBy: string; started: boolean; studentId: string; learnerName: string; admissionNumber: string; parents: string[] };
 
 /** Requests the school still has to answer, oldest first (RLS: the admin's school). */
 export async function listOpenDeletionRequests(): Promise<OpenDeletionRequest[]> {
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase
-    .from("deletion_requests")
-    .select(
-      "id, created_at, asker:profiles!deletion_requests_requested_by_fkey(full_name), students!inner(id, first_name, last_name, admission_number, guardianships(profiles(full_name)))",
-    )
-    .eq("status", "pending")
-    .order("created_at");
-  if (error) throw error;
-  return data.map((r) => ({
+  const requests = await allRows((after) =>
+    supabase
+      .from("deletion_requests")
+      .select(
+        "id, created_at, deleting_at, asker:profiles!deletion_requests_requested_by_fkey(full_name), students!inner(id, first_name, last_name, admission_number, guardianships(profiles(full_name)))",
+      )
+      .eq("status", "pending")
+      .gt("id", after)
+      .order("id")
+      .limit(PAGE),
+  );
+  return requests.toSorted((a, b) => a.created_at.localeCompare(b.created_at)).map((r) => ({
     id: r.id,
     createdAt: r.created_at,
+    started: r.deleting_at !== null,
     askedBy: r.asker?.full_name ?? "A parent",
     studentId: r.students.id,
     learnerName: `${r.students.first_name} ${r.students.last_name}`,

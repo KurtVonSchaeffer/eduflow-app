@@ -67,6 +67,10 @@ insert into report_cards (release_id, school_id, class_id, student_id, term, cla
 insert into fundraisers (school_id, name, goal_cents, last_day, how_to_pay) values (:'sa', 'Fun run', 100, '2026-12-01', 'Cash') returning id as fun \gset
 insert into fundraiser_amounts (fundraiser_id, class_id, student_id, amount_cents) values (:'fun', :'c4', :'kid', 50);
 
+insert into fee_batches (school_id, description, charged_to, amount_cents, entry_date, learners, student_ids)
+  values (:'sa', 'Tour', '4A', 100, '2026-11-02', 2, array[:'kid', :'classmate']::uuid[]), (:'sa', 'Removed', '4A', 100, '2026-11-02', 2, array[:'kid', :'classmate']::uuid[]);
+delete from fee_batches where school_id = :'sa' and description = 'Removed';
+
 -- Tables with a student_id and how many rows each has for one learner. A table added later must be
 -- given a row above, which proves a deletion reaches it.
 create function pg_temp.rows_about(p_student uuid) returns table (tab text, n bigint) language plpgsql as $$
@@ -102,12 +106,12 @@ select is((select count(*)::int from deletion_requests), 0, 'another family does
 select tests.clear_authentication();
 select tests.authenticate_as(:'teacher');
 select is((select count(*)::int from deletion_requests), 0, 'nor a teacher');
-select throws_ok(format('select learner_deletion_files(%L)', :'req'), 'P0001', null, 'who cannot list the files');
+select throws_ok(format('select start_learner_deletion(%L)', :'req'), 'P0001', null, 'who cannot list the files');
 select tests.clear_authentication();
 select tests.authenticate_as(:'admin_b');
 select is((select count(*)::int from deletion_requests), 0, 'nor another school');
 select throws_ok(format('select refuse_learner_deletion(%L, %L)', :'req', 'No'), 'P0001', null, 'which cannot refuse it');
-select throws_ok(format('select learner_deletion_files(%L)', :'req'), 'P0001', null, 'or list the files');
+select throws_ok(format('select start_learner_deletion(%L)', :'req'), 'P0001', null, 'or list the files');
 select throws_ok(format('select approve_learner_deletion(%L)', :'req'), 'P0001', null, 'or approve it');
 select tests.clear_authentication();
 select tests.authenticate_as(:'admin_a', 'aal1');
@@ -129,8 +133,10 @@ select id as req2 from deletion_requests where status = 'pending' \gset
 -- Approving
 select is_empty(format('select tab from pg_temp.rows_about(%L) where n = 0', :'kid'), 'this test has a row about the learner in every table');
 select tests.authenticate_as(:'admin_a');
-select is((select array_agg(f order by f) from unnest(learner_deletion_files(:'req2')) f), array[:'file_draft', :'file_photo', :'file_loose'], 'every file is listed, also on a draft the admin cannot open and one never finished');
+select is((select array_agg(f order by f) from unnest(start_learner_deletion(:'req2')) f), array[:'file_draft', :'file_photo', :'file_loose'], 'every file is listed, also on a draft the admin cannot open and one never finished');
 select throws_ok(format('select approve_learner_deletion(%L)', :'req2'), 'P0001', 'Not every file is removed yet. Please try again.', 'nothing is deleted while a file is left');
+select throws_ok(format('select refuse_learner_deletion(%L, %L)', :'req2', 'No'), 'P0001', 'Deleting has already started, so it can only be finished.', 'once files may be gone it cannot be refused');
+select is(cardinality(start_learner_deletion(:'req2')), 3, 'but it can be started again after a failure');
 select tests.clear_authentication();
 select is((select count(*)::int from students where id = :'kid'), 1, 'the learner is still there');
 set local storage.allow_delete_query = 'true';
@@ -148,6 +154,14 @@ select results_eq('select first_name from students where school_id = ' || quote_
 select is((select count(*)::int from marks where student_id = :'classmate') + (select count(*)::int from attendance where student_id = :'classmate')
   + (select count(*)::int from incidents where student_id = :'classmate'), 3, 'with their own records');
 select is((select count(*)::int from storage.objects where name like '%thabo.png'), 1, 'and their own photo');
+select is((select student_ids from fee_batches where school_id = :'sa'), array[:'classmate']::uuid[], 'a class fee lists only the classmate');
+select is((select count(*)::int from audit_log where school_id = :'sa' and details -> 'student_ids' = jsonb_build_array(:'classmate') and details ->> 'description' in ('Tour', 'Removed')), 3,
+  'and so does its history, also of a fee that was removed');
+\set put 'insert into storage.objects (bucket_id, name) values (''attachments'', %L)'
+select throws_ok(format(:'put', :'file_photo'), 'P0001', 'That learner or report no longer exists.', 'an upload that finishes late is not stored');
+select throws_ok(format(:'put', :'file_draft'), 'P0001', 'That learner or report no longer exists.', 'nor one for their report');
+select lives_ok(format(:'put', :'sa' || '/learner/' || :'classmate' || '/55555555-5555-4555-8555-555555555555-b.png'), 'the classmate''s still are');
+select ok(not has_function_privilege('authenticated', 'public.learner_files(uuid, uuid)', 'execute'), 'nobody can list a learner''s files directly');
 select is((select count(*)::int from profiles where id in (:'mom', :'dad')), 2, 'and the parents keep their accounts');
 
 select * from finish();
