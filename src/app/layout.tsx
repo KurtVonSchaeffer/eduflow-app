@@ -26,7 +26,7 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: "EduFlow",
-  description: "School-to-home communication your staff can trust.",
+  description: "Teachers' admin, made simple.",
 };
 
 export default function RootLayout({
