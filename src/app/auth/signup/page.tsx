@@ -7,12 +7,13 @@ import { Captcha } from "@/components/auth/captcha";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/field";
 import { signUpParent } from "@/features/auth/actions";
+import { AcceptPrivacy } from "@/features/privacy/components/AcceptPrivacy";
 
 export default function SignupPage() {
   const [state, formAction, loading] = useActionState(signUpParent, null);
   const fieldErrors = state && !state.ok ? state.fieldErrors : undefined;
   // Field errors show under their field; anything else (or a field we don't render) goes in the form error.
-  const shown = ["fullName", "email", "password", "code"];
+  const shown = ["fullName", "email", "password", "code", "acceptPrivacy"];
   const stray = fieldErrors && Object.entries(fieldErrors).find(([k]) => !shown.includes(k))?.[1]?.[0];
   const error = state && !state.ok ? (stray ?? (fieldErrors ? undefined : state.error)) : undefined;
 
@@ -51,6 +52,7 @@ export default function SignupPage() {
         <Field label="Learner link code" hint="Your school office gives each family a one-time code." error={fieldErrors?.code?.[0]}>
           <Input name="code" required autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} enterKeyHint="done" placeholder="ABC-123-456" className="font-mono tracking-widest" />
         </Field>
+        <AcceptPrivacy error={fieldErrors?.acceptPrivacy?.[0]} />
         <Captcha resetKey={state} />
         <FormError message={error} />
         <Button type="submit" fullWidth size="lg" loading={loading}>

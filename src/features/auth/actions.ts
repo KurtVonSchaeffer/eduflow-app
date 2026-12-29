@@ -7,6 +7,7 @@ import { fail, fromZodError, ok, SESSION_EXPIRED, type ActionResult } from "@/li
 import { hashIp } from "@/lib/ip";
 import { INVALID_LINK_CODE } from "@/lib/link-code";
 import { needsTwoFactor, type Role } from "@/lib/roles";
+import { PRIVACY_VERSION } from "@/features/privacy/policy";
 import { roleHome, twoFactorUrl } from "@/lib/routing";
 import { publicEnv } from "@/lib/env";
 import { createAdminSupabase } from "@/lib/supabase/admin";
@@ -143,6 +144,7 @@ export async function signUpParent(
     email: form.get("email"),
     password: form.get("password"),
     code: form.get("code"),
+    acceptPrivacy: form.get("acceptPrivacy"),
   });
   if (!parsed.success) return fromZodError(parsed.error);
   const { fullName, email, password, code } = parsed.data;
@@ -189,6 +191,12 @@ export async function signUpParent(
     if (deleteError) console.error("could not remove auth user after failed signup", userId, deleteError);
     return fail(redeemError ? "Something went wrong. Please try again." : INVALID_LINK_CODE);
   }
+  // Should this fail, the dashboard asks the parent to accept instead.
+  const { error: privacyError } = await admin
+    .from("guardianships")
+    .update({ privacy_version: PRIVACY_VERSION, privacy_accepted_at: new Date().toISOString() })
+    .eq("parent_id", userId);
+  if (privacyError) console.error("could not record the accepted privacy policy", privacyError.message);
   return ok({ email });
 }
 

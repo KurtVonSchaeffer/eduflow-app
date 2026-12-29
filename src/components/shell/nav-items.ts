@@ -36,6 +36,7 @@ export const adminNav: NavItem[] = [
   { label: "Learning plans", href: "/admin/plans", icon: "plans" },
   { label: "Fees", href: "/admin/fees", icon: "fees" },
   { label: "Fundraisers", href: "/admin/fundraisers", icon: "fundraisers" },
+  { label: "Privacy", href: "/admin/privacy", icon: "privacy" },
   { label: "Audit log", href: "/admin/audit", icon: "audit" },
   { label: "Settings", href: "/admin/settings", icon: "settings" },
 ];

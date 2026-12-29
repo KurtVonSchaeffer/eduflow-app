@@ -1,5 +1,5 @@
 /**
- * Small RFC 4180 CSV parser: comma separated, double-quoted fields with "" escapes,
+ * Small RFC 4180 CSV parser: comma separated unless told otherwise, double-quoted fields with "" escapes,
  * CRLF / LF / CR line endings, an optional UTF-8 BOM. Blank lines are skipped; each
  * record keeps the (1-based) line it starts on so errors can name spreadsheet rows.
  */
@@ -12,7 +12,7 @@ export class CsvParseError extends Error {
   }
 }
 
-export function parseCsv(input: string): CsvRecord[] {
+export function parseCsv(input: string, separator: "," | ";" | "\t" = ","): CsvRecord[] {
   const text = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
   const records: CsvRecord[] = [];
   let cells: string[] = [];
@@ -55,7 +55,7 @@ export function parseCsv(input: string): CsvRecord[] {
       }
       continue;
     }
-    if (ch === ",") {
+    if (ch === separator) {
       cells.push(field);
       field = "";
       i++;

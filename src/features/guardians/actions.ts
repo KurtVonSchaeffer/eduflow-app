@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "@/lib/revalidate";
 import { addChildSchema } from "@/features/auth/schemas";
+import { PRIVACY_VERSION } from "@/features/privacy/policy";
 import { fail, fromDbError, fromZodError, isActionFailure, ok, type ActionResult } from "@/lib/action-result";
 import { requireActionRole } from "@/lib/auth";
 import { hashParent } from "@/lib/ip";
@@ -17,7 +18,7 @@ export async function addChild(
   const profile = await requireActionRole("parent");
   if (isActionFailure(profile)) return profile;
 
-  const parsed = addChildSchema.safeParse({ code: form.get("code") });
+  const parsed = addChildSchema.safeParse({ code: form.get("code"), acceptPrivacy: form.get("acceptPrivacy") });
   if (!parsed.success) return fromZodError(parsed.error);
 
   const admin = createAdminSupabase();
@@ -27,6 +28,11 @@ export async function addChild(
     p_ip_hash: hashParent(profile.id), // per-account limit: shared/mobile IPs never lock families out
   });
   if (error || !studentId) return fail(INVALID_LINK_CODE);
+
+  // Should this fail, the dashboard asks the parent to accept instead.
+  const supabase = await createServerSupabase();
+  const { error: privacyError } = await supabase.rpc("accept_privacy_policy", { p_version: PRIVACY_VERSION });
+  if (privacyError) console.error("could not record the accepted privacy policy", privacyError.message);
 
   const { data: student } = await admin.from("students").select("first_name, last_name").eq("id", studentId).single();
   revalidatePath("/parent", "layout");

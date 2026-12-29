@@ -1,4 +1,5 @@
 import "server-only";
+import { allRows, PAGE } from "@/lib/all-rows";
 import { isUuid } from "@/lib/ids";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -52,22 +53,26 @@ export async function listAttachments(target: { incidentId: string } | { announc
   return sortAttachments(data);
 }
 
+const IDS_AT_ONCE = 100; // keeps the address short, and at 5 files each the answer complete
+
 /** Files the caller may see on each of these incidents (parents: only shared files on approved updates). */
 export async function listIncidentAttachments(incidentIds: string[]): Promise<Map<string, Attachment[]>> {
   const ids = incidentIds.filter(isUuid);
   const result = new Map<string, Attachment[]>();
   if (ids.length === 0) return result;
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase
-    .from("attachments")
-    .select("incident_id, id, file_name, mime_type, size_bytes, shared_with_parents, uploaded_by, created_at")
-    .in("incident_id", ids)
-    .order("created_at")
-    .order("id");
-  if (error) throw error;
-  for (const row of data ?? []) {
-    if (!row.incident_id) continue;
-    result.set(row.incident_id, [...(result.get(row.incident_id) ?? []), toAttachment(row)]);
+  for (let i = 0; i < ids.length; i += IDS_AT_ONCE) {
+    const { data, error } = await supabase
+      .from("attachments")
+      .select("incident_id, id, file_name, mime_type, size_bytes, shared_with_parents, uploaded_by, created_at")
+      .in("incident_id", ids.slice(i, i + IDS_AT_ONCE))
+      .order("created_at")
+      .order("id");
+    if (error) throw error;
+    for (const row of data) {
+      if (!row.incident_id) continue;
+      result.set(row.incident_id, [...(result.get(row.incident_id) ?? []), toAttachment(row)]);
+    }
   }
   return result;
 }
@@ -76,13 +81,10 @@ export async function listIncidentAttachments(incidentIds: string[]): Promise<Ma
 export async function listLearnerPhotos(studentId: string): Promise<Attachment[]> {
   if (!isUuid(studentId)) return [];
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase
-    .from("attachments")
-    .select(ATTACHMENT_COLUMNS)
-    .eq("student_id", studentId)
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  return (data ?? []).map(toAttachment);
+  const photos = await allRows((after) =>
+    supabase.from("attachments").select(ATTACHMENT_COLUMNS).eq("student_id", studentId).gt("id", after).order("id").limit(PAGE),
+  );
+  return photos.toSorted((a, b) => b.created_at.localeCompare(a.created_at)).map(toAttachment);
 }
 
 /** The caller teaches this learner and the school lets teachers send photos to parents. */

@@ -20,6 +20,8 @@ test("a parent can switch to Afrikaans and back", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "U kinders" })).toBeVisible();
   await page.goto(`/parent/children/${SEED.students[0].id}`);
   await expect(page.getByRole("heading", { name: "Meld 'n afwesigheid aan" })).toBeVisible();
+  await page.getByRole("link", { name: "Kry 'n afskrif" }).click();
+  await expect(page.getByTestId("child-copy")).toContainText("Toelatingsnommer");
 
   await page.goto("/parent/settings");
   await page.waitForLoadState("networkidle");

@@ -1,4 +1,5 @@
 import "server-only";
+import { allRows, PAGE } from "@/lib/all-rows";
 import { isUuid } from "@/lib/ids";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { unreadIds } from "@/features/read-receipts/logic";
@@ -51,13 +52,10 @@ export type ChildSummary = {
 /** Approved, parent-facing updates for a child. Reads ONLY the parent_incidents view (no staff-only fields). */
 export async function listChildUpdates(studentId: string): Promise<ChildUpdate[]> {
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase
-    .from("parent_incidents")
-    .select("id, title, parent_summary, type, occurred_at")
-    .eq("student_id", studentId)
-    .order("occurred_at", { ascending: false });
-  if (error) throw error;
-  return (data ?? []).map((u) => ({
+  const updates = await allRows((after) =>
+    supabase.from("parent_incidents").select("id, title, parent_summary, type, occurred_at").eq("student_id", studentId).gt("id", after).order("id").limit(PAGE),
+  );
+  return updates.toSorted((a, b) => b.occurred_at!.localeCompare(a.occurred_at!)).map((u) => ({
     id: u.id!,
     title: u.title!,
     summary: u.parent_summary ?? "",
