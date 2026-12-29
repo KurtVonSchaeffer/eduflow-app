@@ -115,6 +115,7 @@ export type ChildCopy = {
   acceptedAt: string | null;
   attendance: { id: string; date: string; status: AttendanceStatus }[];
   marks: { id: string; subject: string; title: string; date: string; mark: number; outOf: number }[];
+  slips: { id: string; title: string; onDate: string; allowed: boolean; answeredAt: string }[];
   messages: { id: string; body: string; senderName: string; createdAt: string }[];
 };
 
@@ -124,12 +125,15 @@ export type ChildCopy = {
  */
 export async function getChildCopy(studentId: string, parentId: string): Promise<ChildCopy> {
   const supabase = await createServerSupabase();
-  const [learner, link, attendance, marks, messages] = await Promise.all([
+  const [learner, link, attendance, marks, slips, messages] = await Promise.all([
     supabase.from("students").select("date_of_birth, admission_number").eq("id", studentId).single(),
     supabase.from("guardianships").select("privacy_accepted_at").eq("student_id", studentId).eq("parent_id", parentId).single(),
     allRows((after) => supabase.from("attendance").select("id, date, status").eq("student_id", studentId).gt("id", after).order("id").limit(PAGE)),
     allRows((after) =>
       supabase.from("assessments").select("id, subject, title, date, out_of, marks!inner(mark)").eq("marks.student_id", studentId).gt("id", after).order("id").limit(PAGE),
+    ),
+    allRows((after) =>
+      supabase.from("slip_answers").select("id, allowed, answered_at, permission_slips!inner(title, on_date)").eq("student_id", studentId).gt("id", after).order("id").limit(PAGE),
     ),
     allRows((after) => supabase.from("messages").select("id, body, sender_name, created_at").eq("student_id", studentId).gt("id", after).order("id").limit(PAGE)),
   ]);
@@ -143,6 +147,9 @@ export async function getChildCopy(studentId: string, parentId: string): Promise
     marks: marks
       .map((a) => ({ id: a.id, subject: a.subject, title: a.title, date: a.date, mark: a.marks[0].mark, outOf: a.out_of }))
       .toSorted((a, b) => a.date.localeCompare(b.date)),
+    slips: slips
+      .map((a) => ({ id: a.id, title: a.permission_slips.title, onDate: a.permission_slips.on_date, allowed: a.allowed, answeredAt: a.answered_at }))
+      .toSorted((a, b) => a.onDate.localeCompare(b.onDate)),
     messages: messages
       .map((m) => ({ id: m.id, body: m.body, senderName: m.sender_name, createdAt: m.created_at }))
       .toSorted((a, b) => a.createdAt.localeCompare(b.createdAt)),

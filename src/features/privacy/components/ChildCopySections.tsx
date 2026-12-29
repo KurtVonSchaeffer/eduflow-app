@@ -54,6 +54,10 @@ export async function ChildCopySections({ copy, className, updates, files, photo
       <Rows title={t("Absences reported by parents")} empty={t("None.")} rows={absences.map((a) => ({
         id: a.id, date: formatSchoolDate(a.fromDate, t.language), title: a.toDate === a.fromDate ? t("One day") : t("Until {date}", { date: formatSchoolDate(a.toDate, t.language) }), body: a.reason,
       }))} />
+      <Rows title={t("Permission slips")} empty={t("None answered.")} rows={copy.slips.map((s) => ({
+        id: s.id, date: formatSchoolDate(s.onDate, t.language), title: s.title,
+        body: t(s.allowed ? "Yes, answered {date}" : "No, answered {date}", { date: formatDateTime(s.answeredAt, t.language) }),
+      }))} />
       <Card title={t("School fees")}>{fees.length > 0 ? <FeeStatement entries={fees} /> : <p className="text-sm text-ink-muted">{t("Nothing charged.")}</p>}</Card>
     </>
   );

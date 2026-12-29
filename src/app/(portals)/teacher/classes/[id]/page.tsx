@@ -1,4 +1,4 @@
-import { CalendarCheck, GraduationCap, HandCoins, NotebookPen } from "lucide-react";
+import { CalendarCheck, FileCheck, GraduationCap, HandCoins, NotebookPen } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,12 @@ export default async function TeacherClassPage({ params }: { params: Promise<{ i
                   <Link href={`/teacher/classes/${cls.id}/marks`}>
                     <GraduationCap aria-hidden className="size-4" />
                     Marks
+                  </Link>
+                </Button>
+                <Button asChild variant="soft">
+                  <Link href={`/teacher/classes/${cls.id}/slips`}>
+                    <FileCheck aria-hidden className="size-4" />
+                    Permission slips
                   </Link>
                 </Button>
                 {hasFundraisers && (

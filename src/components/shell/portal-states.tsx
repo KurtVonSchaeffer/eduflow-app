@@ -17,11 +17,11 @@ function StateCard({ illustration, title, body, children }: { illustration: "bel
   );
 }
 
-export function PortalError({ home, reset }: { home: string; reset: () => void }) {
+export function PortalError({ home, retry }: { home: string; retry: () => void }) {
   const t = useT();
   return (
     <StateCard illustration="bell" title={t("Something went wrong.")} body={t("Please try again. If it keeps happening, contact your school office.")}>
-      <Button onClick={reset}>{t("Try again")}</Button>
+      <Button onClick={retry}>{t("Try again")}</Button>
       <Button asChild variant="soft">
         <Link href={home}>{t("Back to dashboard")}</Link>
       </Button>
@@ -37,6 +37,35 @@ export function PortalNotFound({ home }: { home: string }) {
         <Link href={home}>{t("Back to dashboard")}</Link>
       </Button>
     </StateCard>
+  );
+}
+
+/** Outside the portals: public and sign-in pages, and a portal whose frame itself could not load. */
+export function SiteError({ retry }: { retry: () => void }) {
+  return (
+    <main className="px-4 py-10">
+      <StateCard illustration="bell" title="Something went wrong." body="Please try again. If it keeps happening, wait a few minutes and come back.">
+        <Button onClick={retry}>Try again</Button>
+        <Button asChild variant="soft">
+          <Link href="/">Go to the home page</Link>
+        </Button>
+      </StateCard>
+    </main>
+  );
+}
+
+export function SiteNotFound() {
+  return (
+    <main className="px-4 py-10">
+      <StateCard illustration="folder" title="This page could not be found." body="The link may be old or mistyped.">
+        <Button asChild>
+          <Link href="/">Go to the home page</Link>
+        </Button>
+        <Button asChild variant="soft">
+          <Link href="/auth/login">Sign in</Link>
+        </Button>
+      </StateCard>
+    </main>
   );
 }
 

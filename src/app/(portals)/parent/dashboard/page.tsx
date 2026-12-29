@@ -10,6 +10,8 @@ import { listFundraisersOrNone } from "@/features/fundraisers/queries";
 import { markAnnouncementsRead } from "@/features/read-receipts/queries";
 import { ChildCard } from "@/features/guardians/components/ChildCard";
 import { listMyChildren } from "@/features/guardians/queries";
+import { ParentSlips } from "@/features/permission-slips/components/ParentSlips";
+import { listParentSlips } from "@/features/permission-slips/queries";
 import { getT } from "@/lib/i18n/server";
 import { AcceptPolicyCard } from "@/features/privacy/components/AcceptPolicyCard";
 import { hasPolicyToAccept } from "@/features/privacy/queries";
@@ -20,11 +22,12 @@ const ENDED_FUNDRAISER_DAYS = 14;
 export default async function ParentDashboard() {
   const t = await getT();
   const today = sastToday(new Date());
-  const [children, announcements, fundraisers, policyToAccept] = await Promise.all([
+  const [children, announcements, fundraisers, policyToAccept, slips] = await Promise.all([
     listMyChildren(),
     listAnnouncements({ limit: 3, pinnedFirst: true }),
     listFundraisersOrNone({ endingFrom: addDays(today, -ENDED_FUNDRAISER_DAYS) }),
     hasPolicyToAccept(),
+    listParentSlips(),
   ]);
   await markAnnouncementsRead(announcements.map((a) => a.id)); // shown in full here, so seen (spec §4)
   return (
@@ -34,6 +37,7 @@ export default async function ParentDashboard() {
         <p className="mt-1 text-sm text-ink-muted">{t("Updates from school about your children.")}</p>
       </header>
       {policyToAccept && <AcceptPolicyCard />}
+      <ParentSlips slips={slips} today={today} />
       <LatestAnnouncements announcements={announcements} href="/parent/announcements" />
       <ComingUp href="/parent/calendar" />
       <ParentFundraisers fundraisers={fundraisers} today={today} />
