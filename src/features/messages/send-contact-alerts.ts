@@ -74,10 +74,16 @@ async function claimFeeReminder(reminder: NonNullable<Alert["reminder"]>): Promi
   return !error;
 }
 
-/** The email failed, so the parent can be reminded again. */
+const RELEASE_TRIES = 3;
+
+/** The email failed, so the parent can be reminded again. Tried a few times: left in place, it holds them back for a week. */
 async function releaseFeeReminder(reminder: NonNullable<Alert["reminder"]>): Promise<void> {
-  const { error } = await createAdminSupabase().from("fee_reminder_emails").delete().match(reminder);
-  if (error) console.error("could not undo the record of a failed fee reminder", error.message);
+  for (let attempt = 1; ; attempt++) {
+    const { error } = await createAdminSupabase().from("fee_reminder_emails").delete().match(reminder);
+    if (!error) return;
+    if (attempt === RELEASE_TRIES) return console.error("could not undo the record of a failed fee reminder", error.message);
+    await new Promise((resolve) => setTimeout(resolve, BATCH_INTERVAL_MS));
+  }
 }
 
 const PAGE = 1000; // PostgREST returns at most this many rows at once

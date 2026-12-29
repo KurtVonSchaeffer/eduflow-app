@@ -61,16 +61,9 @@ create policy fee_structures_admin_select on public.fee_structures
 create policy fee_structures_admin_insert on public.fee_structures
   for insert to authenticated
   with check (public.auth_role() = 'admin' and school_id = public.auth_school() and created_by = auth.uid());
--- The dates stay as they are once anything has been charged by them.
 create policy fee_structures_admin_update on public.fee_structures
   for update to authenticated
-  using (
-    public.auth_role() = 'admin' and school_id = public.auth_school()
-    and not exists (
-      select 1 from public.fee_batches b join public.fee_structure_items i on i.id = b.item_id
-      where i.structure_id = fee_structures.id
-    )
-  )
+  using (public.auth_role() = 'admin' and school_id = public.auth_school())
   with check (public.auth_role() = 'admin' and school_id = public.auth_school());
 create policy fee_structure_items_admin_select on public.fee_structure_items
   for select to authenticated using (public.auth_role() = 'admin' and school_id = public.auth_school());
@@ -79,10 +72,29 @@ create policy fee_structure_items_admin_insert on public.fee_structure_items
   with check (public.auth_role() = 'admin' and school_id = public.auth_school() and created_by = auth.uid());
 create policy fee_structure_items_admin_delete on public.fee_structure_items
   for delete to authenticated
-  using (
-    public.auth_role() = 'admin' and school_id = public.auth_school()
-    and not exists (select 1 from public.fee_batches b where b.item_id = fee_structure_items.id)
-  );
+  using (public.auth_role() = 'admin' and school_id = public.auth_school());
+
+-- A year's dates, and each of its fees, stay as they are once charged: the change is skipped. A trigger and not a
+-- policy, because it runs after waiting for a charge in progress (which locks these rows) and so sees what it charged.
+create function public.fee_structure_charged() returns trigger
+language plpgsql volatile security definer set search_path = '' as $$
+begin
+  if exists (
+    select 1 from public.fee_batches b join public.fee_structure_items i on i.id = b.item_id
+    where old.id in (i.id, i.structure_id)
+  ) then
+    return null;
+  end if;
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
+end $$;
+revoke execute on function public.fee_structure_charged() from public, anon, authenticated, service_role;
+create trigger fee_structures_charged before update on public.fee_structures
+  for each row execute function public.fee_structure_charged();
+create trigger fee_structure_items_charged before delete on public.fee_structure_items
+  for each row execute function public.fee_structure_charged();
 
 create trigger fee_structures_audit after insert or delete on public.fee_structures
   for each row execute function public.fees_audit('fee_structure');
@@ -156,12 +168,13 @@ begin
   if public.auth_role() is distinct from 'admin' then
     raise exception 'You do not have permission to do that.' using errcode = '42501';
   end if;
-  -- Held until this commits, so two people can't both charge the same learners.
+  -- Held until this commits, so two people can't both charge the same learners, or change the fees meanwhile.
   select pg_catalog.cardinality(f.due_dates) into v_dates from public.fee_structures f
   where f.id = p_structure and f.school_id = v_school for update;
   if not found then
     raise exception 'You do not have permission to do that.' using errcode = '42501';
   end if;
+  perform 1 from public.fee_structure_items i where i.structure_id = p_structure order by i.id for key share;
 
   for d in
     select x.*, i.description, i.grade, i.in_parts

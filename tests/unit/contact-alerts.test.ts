@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const sendMail = vi.fn<(message: { to: string; subject: string; text: string; html: string }) => Promise<{ ok: true } | { ok: false; error: string }>>(async () => ({ ok: true }));
 const rpc = vi.fn();
 const upsert = vi.fn<(row: object) => Promise<{ error: { message: string } | null }>>(async () => ({ error: null }));
-const match = vi.fn(async () => ({ error: null }));
+const match = vi.fn<(row: object) => Promise<{ error: { message: string } | null }>>(async () => ({ error: null }));
 const from = vi.fn(() => ({ upsert, delete: () => ({ match }) }));
 vi.mock("@/lib/mailer", () => ({ sendMail }));
 vi.mock("@/lib/env", () => ({ mailEnv: () => ({ smtpUrl: "smtp://x", from: "x" }), pushEnv: () => null, publicEnv: () => ({ NEXT_PUBLIC_SITE_URL: "https://site.test/" }) }));
@@ -107,6 +107,17 @@ describe("fee reminders", () => {
     sendMail.mockResolvedValueOnce({ ok: false, error: "down" });
     await sendContactAlerts("feeReminder", "school-1");
     expect(match).toHaveBeenCalledWith(record);
+  });
+
+  it("can be sent again when undoing the record only works the second time", async () => {
+    vi.useFakeTimers();
+    sendMail.mockResolvedValueOnce({ ok: false, error: "down" });
+    match.mockResolvedValueOnce({ error: { message: "down" } });
+    const done = sendContactAlerts("feeReminder", "school-1");
+    await vi.runAllTimersAsync();
+    await done;
+    expect(match).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
   });
 
   it("are not sent when they can't be recorded, so nobody gets two", async () => {
