@@ -8,7 +8,7 @@ import { contactAlertEmail, type ContactAlertKind } from "./email-template";
 type Alert = { email: string; school_name: string; first_name: string; path: string; portal: "parent" | "teacher" };
 
 /**
- * Emails whoever a new message, photo, homework, fee or report card is for (`id`: its row; for a
+ * Emails whoever a new message, photo, homework, fee, report card or permission slip is for (`id`: its row; for a
  * group charge, the batch; for reports, the release). The database decides who that is and skips it while an earlier one is unread or recent.
  * Sends a few a second, as a fee can go to a whole school. Runs after the save (via after()) and never throws.
  */
@@ -68,8 +68,8 @@ async function messageAlerts(id: string): Promise<Alert[]> {
 const PAGE = 1000; // PostgREST returns at most this many rows at once
 const names = new Intl.ListFormat("en-ZA", { type: "conjunction" });
 
-/** One alert per parent, linked to the child's page, or to all their children when it concerns several. */
-async function familyAlerts(kind: "homework" | "fee" | "report", id: string): Promise<Alert[]> {
+/** One alert per parent, linked to the child's page, or to the dashboard for several children or a slip (answered there). */
+async function familyAlerts(kind: "homework" | "fee" | "report" | "slip", id: string): Promise<Alert[]> {
   const supabase = createAdminSupabase();
   const alerts: Alert[] = [];
   for (let from = 0; ; from += PAGE) {
@@ -78,7 +78,9 @@ async function familyAlerts(kind: "homework" | "fee" | "report", id: string): Pr
         ? supabase.rpc("homework_alert_recipients", { p_homework: id })
         : kind === "fee"
           ? supabase.rpc("fee_alert_recipients", { p_charge: id })
-          : supabase.rpc("report_alert_recipients", { p_release: id });
+          : kind === "report"
+            ? supabase.rpc("report_alert_recipients", { p_release: id })
+            : supabase.rpc("slip_alert_recipients", { p_slip: id });
     const { data, error } = await query.range(from, from + PAGE - 1);
     if (error) throw error;
     alerts.push(
@@ -87,7 +89,7 @@ async function familyAlerts(kind: "homework" | "fee" | "report", id: string): Pr
         school_name: r.school_name,
         first_name: names.format(r.first_names),
         portal: "parent",
-        path: r.student_ids.length === 1 ? `/parent/children/${r.student_ids[0]}` : "/parent/dashboard",
+        path: kind !== "slip" && r.student_ids.length === 1 ? `/parent/children/${r.student_ids[0]}` : "/parent/dashboard",
       })),
     );
     if (data.length < PAGE) return alerts;
@@ -100,4 +102,6 @@ const ALERTS: Record<ContactAlertKind, (id: string) => Promise<Alert[]>> = {
   homework: (id) => familyAlerts("homework", id),
   fee: (id) => familyAlerts("fee", id),
   report: (id) => familyAlerts("report", id),
+  slip: (id) => familyAlerts("slip", id),
+  slipReminder: (id) => familyAlerts("slip", id),
 };

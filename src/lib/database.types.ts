@@ -595,6 +595,68 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"permission_slips": {
+                  Row: {
+                    "answer_by": string,"audience": Database["public"]['Enums']["announcement_audience"],"class_id": string | null,"created_at": string,"created_by": string | null,"details": string,"grade": number | null,"id": string,"on_date": string,"reminded_at": string | null,"school_id": string,"title": string
+                  }
+                  Insert: {
+                    "answer_by": string,"audience": Database["public"]['Enums']["announcement_audience"],"class_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"details": string,"grade"?: number | null,"id"?: string,"on_date": string,"reminded_at"?: string | null,"school_id": string,"title": string
+                  }
+                  Update: {
+                    "answer_by"?: string,"audience"?: Database["public"]['Enums']["announcement_audience"],"class_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"details"?: string,"grade"?: number | null,"id"?: string,"on_date"?: string,"reminded_at"?: string | null,"school_id"?: string,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "permission_slips_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "classes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "permission_slips_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "permission_slips_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"slip_answers": {
+                  Row: {
+                    "allowed": boolean,"answered_at": string,"answered_by": string | null,"id": string,"parent_name": string,"slip_id": string,"student_id": string
+                  }
+                  Insert: {
+                    "allowed": boolean,"answered_at"?: string,"answered_by"?: string | null,"id"?: string,"parent_name": string,"slip_id": string,"student_id": string
+                  }
+                  Update: {
+                    "allowed"?: boolean,"answered_at"?: string,"answered_by"?: string | null,"id"?: string,"parent_name"?: string,"slip_id"?: string,"student_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "slip_answers_answered_by_fkey"
+      columns: ["answered_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "slip_answers_slip_id_fkey"
+      columns: ["slip_id"]
+isOneToOne: false
+      referencedRelation: "permission_slips"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "slip_answers_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"fundraiser_amounts": {
                   Row: {
                     "amount_cents": number,"class_id": string,"fundraiser_id": string,"id": string,"student_id": string
@@ -1338,6 +1400,12 @@ isOneToOne: false
               "admission_number": string,"balance_cents": number,"class_name": string,"student_id": string,"student_name": string,"withdrawn": boolean
             }[]
                            },
+"answer_slip": { Args: { "p_allowed": boolean,"p_slip": string,"p_student": string }; Returns: undefined },
+"parent_slips": { Args: Record<PropertyKey, never>; Returns: { "allowed": boolean | null,"answer_by": string,"answered_by_you": boolean,"details": string,"first_name": string,"on_date": string,"slip_id": string,"student_id": string,"title": string }[] },
+"remind_slip": { Args: { "p_slip": string }; Returns: number },
+"slip_alert_recipients": { Args: { "p_slip": string }; Returns: { "email": string,"first_names": string[],"school_name": string,"student_ids": string[] }[] },
+"slip_roster": { Args: { "p_class"?: string,"p_slip": string }; Returns: { "allowed": boolean | null,"answered_at": string | null,"class_name": string | null,"first_name": string,"has_parent": boolean,"last_name": string,"parent_name": string | null,"student_id": string }[] },
+"slip_waiting": { Args: { "p_class"?: string }; Returns: { "slip_id": string,"waiting": number }[] },
 "fundraiser_class_totals": { Args: { "p_fundraiser": string }; Returns: { "class_id": string,"class_name": string,"total_cents": number }[] },
 "fundraiser_totals": { Args: Record<PropertyKey, never>; Returns: { "fundraiser_id": string,"total_cents": number }[] },
 "release_reports": { Args: { "p_class": string,"p_term": number }; Returns: string },
