@@ -16,6 +16,7 @@ create table public.permission_slips (
   class_id uuid references public.classes (id) on delete cascade,
   created_by uuid references public.profiles (id) on delete set null,
   created_at timestamptz not null default now(),
+  reminded_at timestamptz,
   constraint permission_slips_title_length check (pg_catalog.char_length(pg_catalog.btrim(title)) between 1 and 120),
   constraint permission_slips_details_length check (pg_catalog.char_length(pg_catalog.btrim(details)) between 1 and 2000),
   constraint permission_slips_dates check (answer_by <= on_date),
@@ -172,8 +173,8 @@ language sql stable security definer set search_path = '' as $$
   group by p.id
 $$;
 
--- Who is emailed about a new slip: the same rules as the other parent alerts. Never skipped as too soon
--- after another one, because each slip needs its own answer.
+-- Who is emailed about a slip or reminded of it: parents of learners without an answer, by the same rules as
+-- the other parent alerts. Never skipped as too soon after another one, because each slip needs its own answer.
 create function public.slip_alert_recipients(p_slip uuid)
 returns table (email text, school_name text, first_names text[], student_ids uuid[])
 language sql stable security definer set search_path = '' as $$
@@ -185,14 +186,48 @@ language sql stable security definer set search_path = '' as $$
   join public.profiles p on p.id = g.parent_id and p.role = 'parent' and p.status = 'active' and p.email_alerts
   join auth.users u on u.id = p.id and u.email_confirmed_at is not null
   where l.slip_id = p_slip
+    and not exists (select 1 from public.slip_answers a where a.slip_id = p_slip and a.student_id = s.id)
   group by p.id, sc.id
   order by p.id
 $$;
 
+-- Records a reminder, at most one a day and not on the day the slip was sent, and returns how many parents it
+-- goes to. Whoever may remove a slip may remind: admins any, teachers one for a class they teach.
+create function public.remind_slip(p_slip uuid) returns integer
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_today date := (now() at time zone 'Africa/Johannesburg')::date;
+  v public.permission_slips;
+  v_parents integer;
+begin
+  -- Locked, so two people can't both send today's reminder.
+  select * into v from public.permission_slips p
+  where p.id = p_slip and p.school_id = public.auth_school()
+    and (public.auth_role() = 'admin' or (public.auth_role() = 'teacher' and p.audience = 'class' and public.works_with_marks(p.class_id)))
+  for update;
+  if not found then
+    raise exception 'You do not have permission to do that.' using errcode = '42501';
+  end if;
+  if v.answer_by < v_today then
+    raise exception 'The time to answer has passed.';
+  end if;
+  if (coalesce(v.reminded_at, v.created_at) at time zone 'Africa/Johannesburg')::date >= v_today then
+    raise exception 'Parents were already emailed today. You can send a reminder tomorrow.';
+  end if;
+  select pg_catalog.count(*) into v_parents from public.slip_alert_recipients(p_slip);
+  if v_parents = 0 then
+    raise exception 'There is nobody to email: parent emails are off, or no parent has an account.';
+  end if;
+  update public.permission_slips set reminded_at = now() where id = p_slip;
+  insert into public.audit_log (school_id, actor_id, action, entity, entity_id, details)
+  values (v.school_id, auth.uid(), 'permission_slip.reminded', 'permission_slip', p_slip, pg_catalog.jsonb_build_object('parents', v_parents));
+  return v_parents;
+end $$;
+
 revoke execute on function
-  public.parent_slips(), public.answer_slip(uuid, uuid, boolean), public.slip_roster(uuid, uuid), public.slip_waiting(uuid), public.slip_alert_recipients(uuid)
+  public.remind_slip(uuid), public.parent_slips(), public.answer_slip(uuid, uuid, boolean), public.slip_roster(uuid, uuid), public.slip_waiting(uuid), public.slip_alert_recipients(uuid)
   from public, anon, authenticated;
 grant execute on function
-  public.parent_slips(), public.answer_slip(uuid, uuid, boolean), public.slip_roster(uuid, uuid), public.slip_waiting(uuid)
+  public.remind_slip(uuid), public.parent_slips(), public.answer_slip(uuid, uuid, boolean), public.slip_roster(uuid, uuid), public.slip_waiting(uuid)
   to authenticated;
 grant execute on function public.slip_alert_recipients(uuid) to service_role;

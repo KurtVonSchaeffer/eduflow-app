@@ -104,14 +104,49 @@ select tests.clear_authentication();
 
 -- Emails
 update schools set parent_email_alerts = true where id = :'sa';
-select is((select count(*)::int from slip_alert_recipients(:'zoo')), 2, 'both parents are emailed, whoever answered');
+select is((select count(*)::int from slip_alert_recipients(:'zoo')), 0, 'nobody is emailed about a learner with an answer');
+insert into guardianships (parent_id, student_id) values (:'dad', :'s2'), (:'mom', :'s2');
+select is((select array_agg(distinct first_names[1]) from slip_alert_recipients(:'zoo')), array['Sipho'], 'only about the one without');
+select is((select count(*)::int from slip_alert_recipients(:'zoo')), 2, 'both parents');
 update profiles set email_alerts = false where id = :'dad';
-select is((select array_agg(first_names[1]) from slip_alert_recipients(:'zoo')), array['Lerato'], 'unless they turned emails off');
+select is((select count(*)::int from slip_alert_recipients(:'zoo')), 1, 'unless they turned emails off');
+
+-- Reminding
+select tests.authenticate_as(:'teacher');
+select throws_ok(format('select remind_slip(%L)', :'zoo'), 'P0001', 'Parents were already emailed today. You can send a reminder tomorrow.', 'no reminder on the day it was sent');
+select throws_ok(format('select remind_slip(%L)', :'museum'), '42501', null, 'a teacher reminds nobody about the office''s slip');
+select throws_ok('update permission_slips set reminded_at = null', '42501', null, 'or around the limit');
+select tests.clear_authentication();
+update permission_slips set created_at = now() - interval '2 days';
+select tests.authenticate_as(:'teacher_other');
+select throws_ok(format('select remind_slip(%L)', :'zoo'), '42501', null, 'another class''s teacher sends no reminder');
+select tests.clear_authentication();
+select tests.authenticate_as(:'admin_b');
+select throws_ok(format('select remind_slip(%L)', :'zoo'), '42501', null, 'nor does another school');
+select tests.clear_authentication();
+select tests.authenticate_as(:'mom');
+select throws_ok(format('select remind_slip(%L)', :'zoo'), '42501', null, 'nor a parent');
+select tests.clear_authentication();
+select tests.authenticate_as(:'teacher');
+select is(remind_slip(:'zoo'), 1, 'the class''s teacher reminds who has not answered');
+select throws_ok(format('select remind_slip(%L)', :'zoo'), 'P0001', 'Parents were already emailed today. You can send a reminder tomorrow.', 'once a day');
+select tests.clear_authentication();
+update schools set parent_email_alerts = false where id = :'sa';
+select tests.authenticate_as(:'admin_a');
+select throws_ok(format('select remind_slip(%L)', :'museum'), 'P0001', 'There is nobody to email: parent emails are off, or no parent has an account.', 'the office is told when no email would go out');
+select tests.clear_authentication();
+select is((select count(*)::int from permission_slips where reminded_at is not null), 1, 'and it does not count as sent');
+delete from guardianships where student_id = :'s2';
 
 -- Closing: the day to answer passed, then the day itself, then the learner left the class
 update permission_slips set answer_by = :'yesterday', on_date = :'today' where id = :'zoo';
 select tests.authenticate_as(:'mom');
 select throws_ok(format('select answer_slip(%L, %L, true)', :'zoo', :'s1'), 'P0001', 'The time to answer has passed. Please contact the school.', 'nobody answers late');
+select tests.clear_authentication();
+select tests.authenticate_as(:'teacher');
+select throws_ok(format('select remind_slip(%L)', :'zoo'), 'P0001', 'The time to answer has passed.', 'or is reminded to');
+select tests.clear_authentication();
+select tests.authenticate_as(:'mom');
 select is((select count(*)::int from parent_slips()), 1, 'but the slip stays until the day is over');
 select tests.clear_authentication();
 update permission_slips set on_date = :'yesterday' where id = :'zoo';

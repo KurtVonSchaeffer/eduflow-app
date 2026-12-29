@@ -58,6 +58,19 @@ export async function removeSlip(id: string): Promise<ActionResult<null>> {
   redirect(caller.role === "admin" ? "/admin/slips" : `/teacher/classes/${data[0].class_id}/slips`);
 }
 
+/** Emails the parents who have not answered; returns how many (remind_slip checks who may, and once a day). */
+export async function remindSlip(id: string): Promise<ActionResult<number>> {
+  const caller = await requireActionRole("admin", "teacher");
+  if (isActionFailure(caller)) return caller;
+  if (!isUuid(id)) return fail(NOT_FOUND);
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.rpc("remind_slip", { p_slip: id });
+  if (error) return fromDbError(error);
+  after(() => sendContactAlerts("slipReminder", id));
+  refresh();
+  return ok(data);
+}
+
 /** A parent's yes or no for one child (answer_slip checks the child, the slip and the last day). */
 export async function answerSlip(slipId: string, studentId: string, allowed: boolean): Promise<ActionResult<null>> {
   const caller = await requireActionRole("parent");

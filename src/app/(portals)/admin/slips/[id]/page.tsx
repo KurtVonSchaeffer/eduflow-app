@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui/page-header";
-import { formatSchoolDate } from "@/features/attendance/logic";
+import { formatSchoolDate, sastToday } from "@/features/attendance/logic";
 import { PrintButton } from "@/features/marks/components/PrintButton";
+import { RemindButton } from "@/features/permission-slips/components/RemindButton";
 import { RemoveSlipButton } from "@/features/permission-slips/components/RemoveSlipButton";
 import { SlipAnswers } from "@/features/permission-slips/components/SlipAnswers";
 import { getSlip } from "@/features/permission-slips/queries";
@@ -15,7 +16,10 @@ export default async function AdminSlipPage({ params }: { params: Promise<{ id: 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <PageHeader title={slip.title} subtitle={`${slip.forWhom}, ${formatSchoolDate(slip.onDate)}`} backHref="/admin/slips" actions={<RemoveSlipButton id={slip.id} title={slip.title} />} />
-      <PrintButton />
+      <div className="flex flex-wrap gap-2 print:hidden">
+        <PrintButton />
+        {slip.answerBy >= sastToday(new Date()) && learners.some((l) => l.allowed === null) && <RemindButton id={slip.id} />}
+      </div>
       <SlipAnswers slip={slip} learners={learners} showClass />
     </div>
   );

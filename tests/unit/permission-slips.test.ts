@@ -25,7 +25,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-const { addSlip, answerSlip, removeSlip } = await import("@/features/permission-slips/actions");
+const { addSlip, answerSlip, remindSlip, removeSlip } = await import("@/features/permission-slips/actions");
 const { slipSchema } = await import("@/features/permission-slips/schemas");
 const form = (values: Record<string, string>) => Object.entries(values).reduce((f, [k, v]) => (f.set(k, v), f), new FormData());
 const valid = { title: " Zoo ", details: "By bus\r\nBring lunch ", onDate: "2099-03-12", answerBy: "2099-03-10", audience: "class", classId: CLASS };
@@ -65,6 +65,17 @@ describe("actions", () => {
     expect(sendContactAlerts).not.toHaveBeenCalled();
   });
 
+  it("reminds parents and says how many, or passes on why not", async () => {
+    rpc.mockResolvedValueOnce({ data: 3, error: null });
+    expect(await remindSlip(ID)).toEqual({ ok: true, data: 3 });
+    expect(rpc).toHaveBeenCalledWith("remind_slip", { p_slip: ID });
+    expect(sendContactAlerts).toHaveBeenCalledWith("slipReminder", ID);
+    sendContactAlerts.mockClear();
+    rpc.mockResolvedValueOnce({ data: null, error: { code: "P0001", message: "Parents were already emailed today." } });
+    expect(await remindSlip(ID)).toMatchObject({ ok: false, error: "Parents were already emailed today." });
+    expect(sendContactAlerts).not.toHaveBeenCalled();
+  });
+
   it("saves a parent's answer", async () => {
     expect(await answerSlip(ID, LEARNER, false)).toEqual({ ok: true, data: null });
     expect(requireActionRole).toHaveBeenCalledWith("parent");
@@ -91,6 +102,7 @@ describe("actions", () => {
     expect(await addSlip(null, form(valid))).toMatchObject({ ok: false });
     expect(await answerSlip(ID, LEARNER, true)).toMatchObject({ ok: false });
     expect(await removeSlip(ID)).toMatchObject({ ok: false });
+    expect(await remindSlip(ID)).toMatchObject({ ok: false });
     expect([insert, rpc, removed].some((f) => f.mock.calls.length > 0)).toBe(false);
   });
 });

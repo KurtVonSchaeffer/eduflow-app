@@ -14,7 +14,7 @@ export function SlipAnswers({ slip, learners, showClass = false }: { slip: Slip;
     <>
       <Card>
         <p className="text-sm [overflow-wrap:anywhere] whitespace-pre-wrap text-ink">{slip.details}</p>
-        <p className="mt-3 text-sm text-ink-muted">{`Answers close at the end of ${formatSchoolDate(slip.answerBy)}.`}</p>
+        <p className="mt-3 text-sm text-ink-muted">{`Answers close at the end of ${formatSchoolDate(slip.answerBy)}.${slip.remindedAt ? ` Last reminder: ${formatDateTime(slip.remindedAt)}.` : ""}`}</p>
       </Card>
       {learners.length === 0 && <p className="text-sm text-ink-muted">There are no learners to show.</p>}
       {groups.filter((g) => g.learners.length > 0).map((g) => (

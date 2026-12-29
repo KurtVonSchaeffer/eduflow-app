@@ -4,12 +4,12 @@ import { PAGE } from "@/lib/all-rows";
 import { isUuid } from "@/lib/ids";
 import { createServerSupabase } from "@/lib/supabase/server";
 
-export type Slip = { id: string; title: string; details: string; onDate: string; answerBy: string; audience: "school" | "grade" | "class"; forWhom: string };
+export type Slip = { id: string; title: string; details: string; onDate: string; answerBy: string; audience: "school" | "grade" | "class"; forWhom: string; remindedAt: string | null };
 
-const COLUMNS = "id, title, details, on_date, answer_by, audience, grade, classes(name)";
+const COLUMNS = "id, title, details, on_date, answer_by, audience, grade, reminded_at, classes(name)";
 const LISTED = 100;
 
-type Row = { id: string; title: string; details: string; on_date: string; answer_by: string; audience: Slip["audience"]; grade: number | null; classes: { name: string } | null };
+type Row = { id: string; title: string; details: string; on_date: string; answer_by: string; audience: Slip["audience"]; grade: number | null; reminded_at: string | null; classes: { name: string } | null };
 
 const toSlip = (r: Row): Slip => ({
   id: r.id,
@@ -19,6 +19,7 @@ const toSlip = (r: Row): Slip => ({
   answerBy: r.answer_by,
   audience: r.audience,
   forWhom: audienceLabel({ audience: r.audience, grade: r.grade, className: r.classes?.name ?? null }),
+  remindedAt: r.reminded_at,
 });
 
 type ClassRef = { id: string; grade: number | null };

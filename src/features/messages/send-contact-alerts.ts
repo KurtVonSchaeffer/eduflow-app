@@ -103,4 +103,5 @@ const ALERTS: Record<ContactAlertKind, (id: string) => Promise<Alert[]>> = {
   fee: (id) => familyAlerts("fee", id),
   report: (id) => familyAlerts("report", id),
   slip: (id) => familyAlerts("slip", id),
+  slipReminder: (id) => familyAlerts("slip", id),
 };

@@ -33,6 +33,10 @@ test("a teacher asks, the parent answers and changes it, and staff see the answe
   await form.getByRole("button", { name: "Send to parents" }).click();
   await teacher.getByTestId("slip-links").getByRole("link", { name: /Outing to the zoo.*not answered/ }).click();
   await expect(teacher.getByTestId("slip-not-answered")).toContainText(firstName);
+  await teacher.waitForLoadState("networkidle");
+  await teacher.getByRole("button", { name: "Remind parents" }).click();
+  await teacher.getByRole("dialog").getByRole("button", { name: "Send reminder" }).click();
+  await expect(teacher.getByText("Parents were already emailed today. You can send a reminder tomorrow.")).toBeVisible();
 
   const parent = await signedIn(browser, SEED.emails.parent, /\/parent\/dashboard/);
   await parent.waitForLoadState("networkidle");

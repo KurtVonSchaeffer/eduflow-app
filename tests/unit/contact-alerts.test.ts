@@ -70,6 +70,14 @@ it("sends a parent to their home page to answer a permission slip", async () => 
   expect(sendMail.mock.calls[0][0].text).toContain("https://site.test/parent/dashboard");
 });
 
+it("says a reminder is one", async () => {
+  rpc.mockReturnValueOnce(pages([{ email: "a@x.test", school_name: "Alpha", first_names: ["Lerato"], student_ids: ["s1"] }]));
+  await sendContactAlerts("slipReminder", "p1");
+  expect(rpc).toHaveBeenCalledWith("slip_alert_recipients", { p_slip: "p1" });
+  expect(sendMail.mock.calls[0][0]).toMatchObject({ subject: "Reminder: permission slip for Lerato" });
+  expect(sendMail.mock.calls[0][0].text).toContain("There is a permission slip waiting for your answer about Lerato in EduFlow.");
+});
+
 it("sends a whole school's emails a few a second, past the 1,000-row page", async () => {
   vi.useFakeTimers();
   const parents = Array.from({ length: 1003 }, (_, i) => ({ email: `p${i}@x.test`, school_name: "Alpha", first_names: ["Lerato"], student_ids: ["s1"] }));

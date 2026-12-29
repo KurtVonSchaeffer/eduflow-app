@@ -597,13 +597,13 @@ isOneToOne: false
                   ]
                 },"permission_slips": {
                   Row: {
-                    "answer_by": string,"audience": Database["public"]['Enums']["announcement_audience"],"class_id": string | null,"created_at": string,"created_by": string | null,"details": string,"grade": number | null,"id": string,"on_date": string,"school_id": string,"title": string
+                    "answer_by": string,"audience": Database["public"]['Enums']["announcement_audience"],"class_id": string | null,"created_at": string,"created_by": string | null,"details": string,"grade": number | null,"id": string,"on_date": string,"reminded_at": string | null,"school_id": string,"title": string
                   }
                   Insert: {
-                    "answer_by": string,"audience": Database["public"]['Enums']["announcement_audience"],"class_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"details": string,"grade"?: number | null,"id"?: string,"on_date": string,"school_id": string,"title": string
+                    "answer_by": string,"audience": Database["public"]['Enums']["announcement_audience"],"class_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"details": string,"grade"?: number | null,"id"?: string,"on_date": string,"reminded_at"?: string | null,"school_id": string,"title": string
                   }
                   Update: {
-                    "answer_by"?: string,"audience"?: Database["public"]['Enums']["announcement_audience"],"class_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"details"?: string,"grade"?: number | null,"id"?: string,"on_date"?: string,"school_id"?: string,"title"?: string
+                    "answer_by"?: string,"audience"?: Database["public"]['Enums']["announcement_audience"],"class_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"details"?: string,"grade"?: number | null,"id"?: string,"on_date"?: string,"reminded_at"?: string | null,"school_id"?: string,"title"?: string
                   }
                   Relationships: [
                     {
@@ -1402,6 +1402,7 @@ isOneToOne: false
                            },
 "answer_slip": { Args: { "p_allowed": boolean,"p_slip": string,"p_student": string }; Returns: undefined },
 "parent_slips": { Args: Record<PropertyKey, never>; Returns: { "allowed": boolean | null,"answer_by": string,"answered_by_you": boolean,"details": string,"first_name": string,"on_date": string,"slip_id": string,"student_id": string,"title": string }[] },
+"remind_slip": { Args: { "p_slip": string }; Returns: number },
 "slip_alert_recipients": { Args: { "p_slip": string }; Returns: { "email": string,"first_names": string[],"school_name": string,"student_ids": string[] }[] },
 "slip_roster": { Args: { "p_class"?: string,"p_slip": string }; Returns: { "allowed": boolean | null,"answered_at": string | null,"class_name": string | null,"first_name": string,"has_parent": boolean,"last_name": string,"parent_name": string | null,"student_id": string }[] },
 "slip_waiting": { Args: { "p_class"?: string }; Returns: { "slip_id": string,"waiting": number }[] },
