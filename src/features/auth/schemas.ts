@@ -69,6 +69,7 @@ export const signUpParentSchema = z.object({
   password: z.string().min(10, "Use at least 10 characters."),
   code: linkCode,
   acceptPrivacy,
+  language: z.enum(["en", "af"]).catch("en"),
 });
 
 export const addChildSchema = z.object({ code: linkCode, acceptPrivacy });

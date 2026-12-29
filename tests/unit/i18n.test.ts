@@ -3,7 +3,7 @@ import { messagesNavItem, parentNav } from "@/components/shell/nav-items";
 import { absenceSchema } from "@/features/absences/schemas";
 import { audienceLabel } from "@/features/announcements/audience";
 import { formatSchoolDate } from "@/features/attendance/logic";
-import { addChildSchema } from "@/features/auth/schemas";
+import { addChildSchema, CAPTCHA_FAILED, signUpParentSchema } from "@/features/auth/schemas";
 import { balanceLabel } from "@/features/fees/money";
 import { contactSchema, medicalSchema } from "@/features/learner-care/schemas";
 import { messageSchema } from "@/features/messages/schemas";
@@ -47,6 +47,8 @@ describe("the Afrikaans list", () => {
       contactSchema.safeParse({ ...contact, priority: "1.5" }),
       medicalSchema.safeParse({ allergies: long, conditions: long, medication: long, doctor_name: long, doctor_phone: long, notes: long }),
       addChildSchema.safeParse({ code: "x" }),
+      signUpParentSchema.safeParse({ fullName: "", email: "x", password: "x", code: "x" }),
+      signUpParentSchema.safeParse({ fullName: long, email: "x", password: "x", code: "x" }),
       ...[
         {},
         { fromDate: "x", toDate: "x", reason: long },
@@ -58,6 +60,7 @@ describe("the Afrikaans list", () => {
     const messages = results.flatMap((r) => r.error?.issues.map((i) => i.message) ?? []);
     expect(messages.length).toBeGreaterThan(20);
     expect([...new Set(messages)].filter((m) => !Object.hasOwn(af, m))).toEqual([]);
+    expect(af).toHaveProperty([CAPTCHA_FAILED]);
   });
 });
 
