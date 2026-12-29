@@ -116,8 +116,9 @@ test("an admin charges fees and records a payment; the parent sees the balance",
 });
 
 test("an admin sets the year's fees and charges everyone once", async ({ browser }) => {
-  resetDb();
+  // Before the reset, which takes long enough for the last test's connection to the inbox to close.
   await fetch(`${MAILPIT}/messages`, { method: "DELETE" });
+  resetDb();
   const year = new Date().getFullYear() + 1;
   const admin = await signedIn(browser, SEED.emails.admin, /\/admin\/dashboard/);
   await admin.goto(`/admin/fees/structure?year=${year}`);
