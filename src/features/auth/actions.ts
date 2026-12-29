@@ -3,6 +3,7 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { viewOnlyFailure } from "@/features/schools/view-only";
 import { fail, fromZodError, ok, SESSION_EXPIRED, type ActionResult } from "@/lib/action-result";
 import { hashIp } from "@/lib/ip";
 import { INVALID_LINK_CODE } from "@/lib/link-code";
@@ -155,6 +156,8 @@ export async function signUpParent(
   // 1. The code must be valid before any account exists (verify returns null on any failure).
   const { data: schoolId, error: verifyError } = await admin.rpc("verify_link_code", { p_code: code, p_ip_hash: ipHash });
   if (verifyError || !schoolId) return fail(INVALID_LINK_CODE);
+  const viewOnly = await viewOnlyFailure(schoolId);
+  if (viewOnly) return viewOnly;
 
   // 2. Never touch an existing account (confirmed or not, any role). Emails are stored lowercase.
   const { data: existing } = await admin.from("profiles").select("id").eq("email", email).maybeSingle();

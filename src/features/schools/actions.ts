@@ -2,9 +2,12 @@
 
 import { revalidatePath } from "@/lib/revalidate";
 import { z } from "zod";
-import { fromDbError, fromZodError, isActionFailure, ok, type ActionResult } from "@/lib/action-result";
+import { fail, fromDbError, fromZodError, isActionFailure, ok, type ActionResult } from "@/lib/action-result";
+import { sastToday } from "@/features/attendance/logic";
 import { requireActionRole } from "@/lib/auth";
+import { isUuid } from "@/lib/ids";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { readOnlyFromSchema } from "./suspension";
 
 const createSchoolSchema = z.object({
   name: z.string().trim().min(2, "Enter the school's name.").max(120, "Name is too long."),
@@ -34,4 +37,19 @@ export async function createSchool(
   if (error) return fromDbError(error);
   revalidatePath("/super-admin", "layout");
   return ok({ id: data.id });
+}
+
+/** Suspends a school from a day on (YYYY-MM-DD): from then it is view-only. Null restores it. */
+export async function setReadOnlyFrom(schoolId: string, date: string | null): Promise<ActionResult<null>> {
+  const caller = await requireActionRole("super_admin");
+  if (isActionFailure(caller)) return caller;
+  if (!isUuid(schoolId)) return fail("That school could not be found.");
+  const parsed = readOnlyFromSchema(sastToday(new Date())).nullable().safeParse(date);
+  if (!parsed.success) return fail(parsed.error.issues[0].message);
+  const supabase = await createServerSupabase(); // RLS and schools_guard: only super-admins may change this
+  const { data, error } = await supabase.from("schools").update({ read_only_from: parsed.data }).eq("id", schoolId).select("id");
+  if (error) return fromDbError(error);
+  if (data.length === 0) return fail("That school could not be found.");
+  revalidatePath("/super-admin", "layout");
+  return ok(null);
 }

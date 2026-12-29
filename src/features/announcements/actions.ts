@@ -3,6 +3,7 @@
 import { revalidatePath } from "@/lib/revalidate";
 import { after } from "next/server";
 import { removeAnnouncementFiles } from "@/features/attachments/storage";
+import { viewOnlyFailure } from "@/features/schools/view-only";
 import { fail, fromDbError, fromZodError, isActionFailure, ok, type ActionResult } from "@/lib/action-result";
 import { requireActionRole } from "@/lib/auth";
 import { mailEnv } from "@/lib/env";
@@ -100,6 +101,8 @@ export async function retryAnnouncementEmails(id: string): Promise<ActionResult<
   const caller = await requireActionRole("admin");
   if (isActionFailure(caller)) return caller;
   if (!isUuid(id) || !caller.school_id) return fail(NO_PERMISSION);
+  const viewOnly = await viewOnlyFailure(caller.school_id);
+  if (viewOnly) return viewOnly;
   // The service role sends the emails, so check here that the announcement is this admin's school's.
   const supabase = await createServerSupabase();
   const { data: own } = await supabase.from("announcements").select("id").eq("id", id).eq("school_id", caller.school_id).maybeSingle();

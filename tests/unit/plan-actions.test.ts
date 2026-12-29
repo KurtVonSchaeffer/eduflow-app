@@ -22,6 +22,8 @@ const removeChecked = vi.fn(async () => ({ error: null }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminSupabase: () => ({ from: () => ({ insert }), storage: { from: () => ({ upload, remove: removeChecked }) } }),
 }));
+const viewOnlyFailure = vi.fn();
+vi.mock("@/features/schools/view-only", () => ({ viewOnlyFailure }));
 const { preparePlanUpload, removePlan, savePlan } = await import("@/features/plans/actions");
 
 const PDF = "application/pdf";
@@ -31,6 +33,7 @@ const path = `${me.school_id}/${me.id}/11111111-1111-4111-8111-111111111111-frac
 beforeEach(() => {
   vi.clearAllMocks();
   requireActionRole.mockResolvedValue(me);
+  viewOnlyFailure.mockResolvedValue(null);
   list.mockResolvedValue({ data: [], error: null });
   insert.mockResolvedValue({ error: null });
   download.mockResolvedValue({ data: new Blob(["%PDF-1.7"], { type: PDF }), error: null });
@@ -51,6 +54,15 @@ describe("adding a learning plan", () => {
     list.mockResolvedValue({ data: [file("old.pdf", 90), file("new.pdf", 5)], error: null });
     expect((await preparePlanUpload(details, { name: "x.pdf", size: 10, mime: PDF })).ok).toBe(true);
     expect(remove).toHaveBeenCalledWith([`${me.school_id}/${me.id}/old.pdf`]);
+  });
+
+  it("adds nothing at a view-only school", async () => {
+    viewOnlyFailure.mockResolvedValue({ ok: false, error: "view-only" });
+    expect((await preparePlanUpload(details, { name: "x.pdf", size: 10, mime: PDF })).ok).toBe(false);
+    expect((await savePlan(details, path, "x.pdf")).ok).toBe(false);
+    expect(remove).toHaveBeenCalledWith([path]); // the upload is still cleaned up
+    expect(upload).not.toHaveBeenCalled();
+    expect(insert).not.toHaveBeenCalled();
   });
 
   it("adds the plan with the server's own copy of the checked file", async () => {
