@@ -1,12 +1,8 @@
--- Pending access cases for PR 1 (grade model) and PR 2 (RLS rewrite).
--- Table, column and helper names match the PR 1 DDL draft exactly:
---   teaching_assignments, grade_head_assignments, hod_assignments,
---   academic_years, grades, subjects, student_enrolments,
---   current_academic_year, teacher_class_ids, is_grade_head, is_hod_of_class,
---   can_view_class, can_view_student.
--- Keep this suite on TODO until those objects exist. Do not create them here.
+-- Access cases for PR 1 (grade model) and PR 2 (RLS rewrite).
+-- PR 1 cases run when teaching_assignments exists. On a database without that
+-- table they skip, so this suite stays green until PR 1 merges.
 begin;
-select plan(16);
+select plan(106);
 
 select tests.create_school('Pend Alpha', 'PDA') as sa \gset
 select tests.create_user('super_admin', null) as super \gset
@@ -40,89 +36,332 @@ select ok(
   (select count(*) from pg_policy where polname like '%consent%') > 0,
   'consent restrictive policies exist until PR 2 rewrites RLS');
 
--- ----- PR 1: objects that must exist before the access cases can run -----
-select todo('TODO PR 1: teaching_assignments is the teacher-to-class-and-subject source of truth', 1);
-select has_table('public', 'teaching_assignments', 'teaching_assignments exists');
+-- Skip the PR 1 block when the grade model is not installed.
+-- Fixture SQL must sit inside \if: skip() only skips assertions, not setup queries.
+select (to_regclass('public.teaching_assignments') is not null) as pr1_ready \gset
+\if :pr1_ready
+\else
+select skip('PR 1 grade tables are not installed yet', 102);
+\endif
 
-select todo('TODO PR 1: grade_head_assignments scopes grade heads to an academic year', 1);
-select has_table('public', 'grade_head_assignments', 'grade_head_assignments exists');
+\if :pr1_ready
+select tests.create_school('Scope Beta', 'PDB') as sb \gset
+select tests.create_user('admin', :'sa') as admin_a \gset
+select tests.create_user('admin', :'sb') as admin_b \gset
+select tests.create_user('teacher', :'sa') as teacher_math \gset
+select tests.create_user('teacher', :'sa') as teacher_hl \gset
+select tests.create_user('teacher', :'sa') as head_5 \gset
+select tests.create_user('teacher', :'sa') as hod_math \gset
+select tests.create_user('teacher', :'sa') as teacher_free \gset
+select tests.create_user('parent', :'sa') as parent_a \gset
+select tests.create_user('teacher', :'sb') as teacher_b \gset
+select tests.create_user('teacher', :'sb') as head_b \gset
+select tests.create_user('teacher', :'sb') as hod_b \gset
+select tests.create_user('parent', :'sb') as parent_b \gset
 
-select todo('TODO PR 1: hod_assignments scopes heads of department to a subject or phase and year', 1);
-select has_table('public', 'hod_assignments', 'hod_assignments exists');
+insert into classes (school_id, name, academic_year, grade)
+  values (:'sa', 'Grade 5B', '2026-2027', 5) returning id as c5b \gset
+insert into classes (school_id, name, academic_year, grade)
+  values (:'sa', 'Grade 8A', '2026-2027', 8) returning id as c8a \gset
+insert into classes (school_id, name, academic_year, grade)
+  values (:'sa', 'Grade 5 old', '2025-2026', 5) returning id as c5old \gset
+insert into classes (school_id, name, academic_year, grade, homeroom_teacher_id)
+  values (:'sb', 'Grade 5A', '2026-2027', 5, :'teacher_b') returning id as cb \gset
 
-select todo('TODO PR 1: academic_years exists per school', 1);
-select has_table('public', 'academic_years', 'academic_years exists');
+insert into students (school_id, first_name, last_name, admission_number, class_id)
+  values (:'sa', 'Bongi', 'Khumalo', 'PD-2', :'c5b') returning id as s5b \gset
+insert into students (school_id, first_name, last_name, admission_number, class_id)
+  values (:'sa', 'Lebo', 'Mahlangu', 'PD-8', :'c8a') returning id as s8 \gset
+insert into students (school_id, first_name, last_name, admission_number, class_id)
+  values (:'sa', 'Old', 'Year', 'PD-0', :'c5old') returning id as sold \gset
+insert into students (school_id, first_name, last_name, admission_number, class_id)
+  values (:'sb', 'Other', 'School', 'PD-B', :'cb') returning id as sb1 \gset
+insert into guardianships (parent_id, student_id) values (:'parent_a', :'s5'), (:'parent_b', :'sb1');
 
-select todo('TODO PR 1: grades exists per school', 1);
-select has_table('public', 'grades', 'grades exists');
+select id as g5a from grades where school_id = :'sa' and ordinal = 5 \gset
+select id as g8a from grades where school_id = :'sa' and ordinal = 8 \gset
+select id as g5b from grades where school_id = :'sb' and ordinal = 5 \gset
+select id as y_a from academic_years where school_id = :'sa' and is_current \gset
+select id as y_b from academic_years where school_id = :'sb' and is_current \gset
+select id as y_old from academic_years where school_id = :'sa' and label = '2025-2026' \gset
+select s.id as math5 from subjects s join phases p on p.id = s.phase_id
+  where s.school_id is null and s.code = 'MATH' and p.code = 'intermediate' \gset
+select s.id as hl5 from subjects s join phases p on p.id = s.phase_id
+  where s.school_id is null and s.code = 'HL' and p.code = 'intermediate' \gset
+select s.id as math8 from subjects s join phases p on p.id = s.phase_id
+  where s.school_id is null and s.code = 'MATH' and p.code = 'senior' \gset
 
-select todo('TODO PR 1: student_enrolments keeps class history across years', 1);
-select has_table('public', 'student_enrolments', 'student_enrolments exists');
+insert into teaching_assignments (school_id, teacher_id, class_id, subject_id, academic_year_id)
+  values (:'sa', :'teacher_math', :'c5a', :'math5', :'y_a'),
+         (:'sa', :'teacher_math', :'c8a', :'math8', :'y_a'),
+         (:'sa', :'teacher_hl', :'c5a', :'hl5', :'y_a');
+insert into grade_head_assignments (school_id, profile_id, grade_id, academic_year_id)
+  values (:'sa', :'head_5', :'g5a', :'y_a'),
+         (:'sb', :'head_b', :'g5b', :'y_b');
+insert into grade_heads (school_id, profile_id, grade) values (:'sa', :'head_5', 5);
+insert into hod_assignments (school_id, profile_id, subject_id, academic_year_id)
+  values (:'sa', :'hod_math', :'math5', :'y_a');
+insert into hod_assignments (school_id, profile_id, subject_id, academic_year_id)
+select :'sb', :'hod_b', s.id, :'y_b'
+  from subjects s join phases p on p.id = s.phase_id
+ where s.school_id is null and s.code = 'MATH' and p.code = 'intermediate';
 
-select todo('TODO PR 1: helper teacher_class_ids()', 1);
-select has_function('public', 'teacher_class_ids', 'teacher_class_ids() exists');
+-- Helpers are security definer with a pinned search_path, and anon cannot call them.
+select ok(
+  (select bool_and(p.prosecdef) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname in (
+      'can_view_class', 'can_view_student', 'is_grade_head', 'is_hod_of_class',
+      'user_scope', 'list_school_grades', 'teacher_class_ids', 'current_academic_year')),
+  'PR 1 helpers are security definer');
+select ok(
+  (select bool_and(exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%'))
+     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname in (
+      'can_view_class', 'can_view_student', 'is_grade_head', 'is_hod_of_class',
+      'user_scope', 'list_school_grades', 'teacher_class_ids', 'current_academic_year')),
+  'PR 1 helpers pin search_path');
+select ok(not has_function_privilege('anon', 'public.user_scope()', 'execute'),
+  'anon cannot execute user_scope');
+select ok(not has_function_privilege('anon', 'public.list_school_grades(boolean)', 'execute'),
+  'anon cannot execute list_school_grades');
+select ok(not has_function_privilege('anon', 'public.can_view_class(uuid)', 'execute'),
+  'anon cannot execute can_view_class');
 
-select todo('TODO PR 1: helper is_grade_head(uuid)', 1);
-select has_function('public', 'is_grade_head', array['uuid'], 'is_grade_head(uuid) exists');
+-- Teacher sees current-year teaching assignments only.
+select tests.authenticate_as(:'teacher_math');
+select ok(public.can_view_class(:'c5a'), 'math teacher can view assigned Grade 5A');
+select ok(public.can_view_class(:'c8a'), 'math teacher can view assigned Grade 8A');
+select ok(not public.can_view_class(:'c5b'), 'math teacher cannot view unassigned Grade 5B');
+select ok(public.can_view_student(:'s5'), 'math teacher can view a learner in an assigned class');
+select ok(not public.can_view_student(:'s5b'), 'math teacher cannot view a learner in an unassigned class');
+select ok(not public.can_view_class(:'c5old'), 'math teacher cannot view a previous-year class');
+select tests.clear_authentication();
 
-select todo('TODO PR 1: helper is_hod_of_class(uuid)', 1);
-select has_function('public', 'is_hod_of_class', array['uuid'], 'is_hod_of_class(uuid) exists');
+select tests.authenticate_as(:'teacher_hl');
+select ok(public.can_view_class(:'c5a'), 'HL teacher can view assigned Grade 5A');
+select ok(not public.can_view_class(:'c8a'), 'HL teacher cannot view Grade 8A');
+select tests.clear_authentication();
 
-select todo('TODO PR 1: helper can_view_class(uuid)', 1);
-select has_function('public', 'can_view_class', array['uuid'], 'can_view_class(uuid) exists');
+delete from teaching_assignments where teacher_id = :'teacher_math' and class_id = :'c5a';
+select tests.authenticate_as(:'teacher_math');
+select ok(not public.can_view_class(:'c5a'), 'teacher loses class access when the assignment is removed');
+select ok(not public.can_view_student(:'s5'), 'teacher loses learner access when the assignment is removed');
+select tests.clear_authentication();
 
-select todo('TODO PR 1: helper can_view_student(uuid)', 1);
-select has_function('public', 'can_view_student', array['uuid'], 'can_view_student(uuid) exists');
+insert into teaching_assignments (school_id, teacher_id, class_id, subject_id, academic_year_id)
+  values (:'sa', :'teacher_math', :'c5a', :'math5', :'y_a');
 
-select todo('TODO PR 1: helper current_academic_year(uuid)', 1);
-select has_function('public', 'current_academic_year', array['uuid'], 'current_academic_year(uuid) exists');
+-- Grade head reads only their grade, and only for the current year.
+select tests.authenticate_as(:'head_5');
+select ok(public.is_grade_head(:'g5a'), 'grade head is head of Grade 5');
+select ok(not public.is_grade_head(:'g8a'), 'grade head is not head of Grade 8');
+select ok(public.can_view_class(:'c5a'), 'grade head can view Grade 5A');
+select ok(public.can_view_class(:'c5b'), 'grade head can view Grade 5B');
+select ok(not public.can_view_class(:'c8a'), 'grade head cannot view Grade 8A');
+select ok(public.can_view_student(:'s5b'), 'grade head can view a Grade 5 learner');
+select ok(not public.can_view_student(:'s8'), 'grade head cannot view a Grade 8 learner');
+select ok(not public.can_view_class(:'c5old'),
+  'can_view_class grade-head branch respects year_is_current');
+select ok(not public.can_view_student(:'sold'),
+  'grade head cannot view a previous-year Grade 5 learner');
+select tests.clear_authentication();
+
+-- HOD reads their subject across grades and cannot write.
+select tests.authenticate_as(:'hod_math');
+select ok(public.is_hod_of_class(:'c5a'), 'math HOD covers Grade 5A');
+select ok(public.is_hod_of_class(:'c5b'), 'math HOD covers Grade 5B');
+select ok(not public.is_hod_of_class(:'c8a'), 'intermediate math HOD does not cover Grade 8');
+select ok(public.can_view_class(:'c5a') and public.can_view_class(:'c5b'),
+  'math HOD can view math classes across Grade 5');
+select ok(not public.can_view_class(:'c8a'), 'math HOD cannot view a class outside their subject phase');
+select is((select count(*)::int from students where id = :'s5'), 0,
+  'HOD cannot read learner rows while assignment tables stay deny-by-default');
+select tests.authenticate_as(:'hod_math');
+update students set first_name = 'Hacked' where id = :'s5';
+select tests.clear_authentication();
+select is((select first_name from students where id = :'s5'), 'Amina',
+  'HOD cannot update a learner outside a write scope');
+
+-- Cross-school isolation for every school role.
+select tests.authenticate_as(:'admin_a');
+select ok(not public.can_view_class(:'cb'), 'school A admin cannot view a school B class');
+select ok(not public.can_view_student(:'sb1'), 'school A admin cannot view a school B learner');
+select ok(not public.is_grade_head(:'g5b'), 'school A admin is not grade head of school B');
+select ok(not public.is_hod_of_class(:'cb'), 'school A admin is not HOD of a school B class');
+select ok(not ((public.user_scope() -> 'class_ids') @> to_jsonb(:'cb'::text)),
+  'school A admin user_scope excludes school B classes');
+select ok(not ((public.user_scope() -> 'grade_ids') @> to_jsonb(:'g5b'::text)),
+  'school A admin user_scope excludes school B grades');
+select is((select count(*)::int from list_school_grades(false) g where g.school_id = :'sb'), 0,
+  'school A admin list_school_grades excludes school B');
+select tests.clear_authentication();
+
+select tests.authenticate_as(:'teacher_math');
+select ok(not public.can_view_class(:'cb'), 'school A teacher cannot view a school B class');
+select ok(not public.can_view_student(:'sb1'), 'school A teacher cannot view a school B learner');
+select ok(not public.is_grade_head(:'g5b'), 'school A teacher is not grade head of school B');
+select ok(not public.is_hod_of_class(:'cb'), 'school A teacher is not HOD of a school B class');
+select ok(not ((public.user_scope() -> 'class_ids') @> to_jsonb(:'cb'::text)),
+  'school A teacher user_scope excludes school B classes');
+select is((select count(*)::int from list_school_grades(false) g where g.school_id = :'sb'), 0,
+  'school A teacher list_school_grades excludes school B');
+select tests.clear_authentication();
+
+select tests.authenticate_as(:'head_5');
+select ok(not public.can_view_class(:'cb'), 'school A grade head cannot view a school B class');
+select ok(not public.can_view_student(:'sb1'), 'school A grade head cannot view a school B learner');
+select ok(not public.is_grade_head(:'g5b'), 'school A grade head is not head of school B Grade 5');
+select ok(not public.is_hod_of_class(:'cb'), 'school A grade head is not HOD of a school B class');
+select ok(not ((public.user_scope() -> 'grade_ids') @> to_jsonb(:'g5b'::text)),
+  'school A grade head user_scope excludes school B grades');
+select is((select count(*)::int from list_school_grades(false) g where g.school_id = :'sb'), 0,
+  'school A grade head list_school_grades excludes school B');
+select tests.clear_authentication();
+
+select tests.authenticate_as(:'hod_math');
+select ok(not public.can_view_class(:'cb'), 'school A HOD cannot view a school B class');
+select ok(not public.can_view_student(:'sb1'), 'school A HOD cannot view a school B learner');
+select ok(not public.is_grade_head(:'g5b'), 'school A HOD is not grade head of school B');
+select ok(not public.is_hod_of_class(:'cb'), 'school A HOD is not HOD of a school B class');
+select ok(not ((public.user_scope() -> 'class_ids') @> to_jsonb(:'cb'::text)),
+  'school A HOD user_scope excludes school B classes');
+select is((select count(*)::int from list_school_grades(false) g where g.school_id = :'sb'), 0,
+  'school A HOD list_school_grades excludes school B');
+select tests.clear_authentication();
+
+select tests.authenticate_as(:'parent_a');
+select ok(not public.can_view_class(:'cb'), 'school A parent cannot view a school B class');
+select ok(not public.can_view_student(:'sb1'), 'school A parent cannot view a school B learner');
+select ok(not public.is_grade_head(:'g5b'), 'school A parent is not grade head of school B');
+select ok(not public.is_hod_of_class(:'cb'), 'school A parent is not HOD of a school B class');
+select ok(not ((public.user_scope() -> 'class_ids') @> to_jsonb(:'cb'::text)),
+  'school A parent user_scope excludes school B classes');
+select is((select count(*)::int from list_school_grades(false) g where g.school_id = :'sb'), 0,
+  'school A parent list_school_grades excludes school B');
+select tests.clear_authentication();
+
+select tests.authenticate_as(:'admin_b');
+select ok(not public.can_view_class(:'c5a'), 'school B admin cannot view a school A class');
+select ok(not public.can_view_student(:'s5'), 'school B admin cannot view a school A learner');
+select is((select count(*)::int from list_school_grades(false) g where g.school_id = :'sa'), 0,
+  'school B admin list_school_grades excludes school A');
+select tests.clear_authentication();
+
+-- current_academic_year must not reveal another school's current year.
+select tests.authenticate_as(:'teacher_math');
+select is(public.current_academic_year(:'sb'), null,
+  'school A teacher cannot read school B current academic year');
+select tests.clear_authentication();
+
+-- Direct table access stays denied for school roles.
+select tests.authenticate_as(:'admin_a');
+select throws_ok('select 1 from phases', '42501', null, 'admin cannot select phases');
+select throws_ok('select 1 from grades', '42501', null, 'admin cannot select grades');
+select throws_ok('select 1 from academic_years', '42501', null, 'admin cannot select academic_years');
+select throws_ok('select 1 from subjects', '42501', null, 'admin cannot select subjects');
+select throws_ok('select 1 from grade_subjects', '42501', null, 'admin cannot select grade_subjects');
+select throws_ok('select 1 from student_enrolments', '42501', null, 'admin cannot select student_enrolments');
+select throws_ok('select 1 from teaching_assignments', '42501', null, 'admin cannot select teaching_assignments');
+select throws_ok('select 1 from grade_head_assignments', '42501', null, 'admin cannot select grade_head_assignments');
+select throws_ok('select 1 from hod_assignments', '42501', null, 'admin cannot select hod_assignments');
+select throws_ok(
+  format($$insert into teaching_assignments (school_id, teacher_id, class_id, subject_id, academic_year_id)
+           values (%L, %L, %L, %L, %L)$$, :'sa', :'teacher_free', :'c5b', :'math5', :'y_a'),
+  '42501', null, 'admin cannot insert teaching_assignments directly');
+select throws_ok('update grades set label = label', '42501', null, 'admin cannot update grades');
+select throws_ok('delete from hod_assignments', '42501', null, 'admin cannot delete hod_assignments');
+select tests.clear_authentication();
+
+select tests.authenticate_as(:'teacher_free');
+select throws_ok('select 1 from teaching_assignments', '42501', null, 'teacher cannot select teaching_assignments');
+select throws_ok(
+  format($$insert into teaching_assignments (school_id, teacher_id, class_id, subject_id, academic_year_id)
+           values (%L, %L, %L, %L, %L)$$, :'sa', :'teacher_free', :'c5a', :'math5', :'y_a'),
+  '42501', null, 'teacher cannot self-assign a teaching assignment');
+select throws_ok(
+  format($$insert into grade_head_assignments (school_id, profile_id, grade_id, academic_year_id)
+           values (%L, %L, %L, %L)$$, :'sa', :'teacher_free', :'g5a', :'y_a'),
+  '42501', null, 'teacher cannot insert a grade head assignment');
+select throws_ok('update teaching_assignments set is_homeroom = is_homeroom', '42501', null,
+  'teacher cannot update teaching_assignments');
+select throws_ok('delete from teaching_assignments', '42501', null, 'teacher cannot delete teaching_assignments');
+select tests.clear_authentication();
+
+select tests.authenticate_as(:'parent_a');
+select throws_ok('select 1 from student_enrolments', '42501', null, 'parent cannot select student_enrolments');
+select throws_ok(
+  format($$insert into student_enrolments (school_id, student_id, class_id, academic_year_id)
+           values (%L, %L, %L, %L)$$, :'sa', :'s5', :'c5a', :'y_a'),
+  '42501', null, 'parent cannot insert student_enrolments');
+select tests.clear_authentication();
+
+select tests.authenticate_as(:'admin_b');
+select throws_ok('select 1 from teaching_assignments', '42501', null, 'other school admin cannot select teaching_assignments');
+select throws_ok('select 1 from grade_head_assignments', '42501', null, 'other school admin cannot select grade_head_assignments');
+select throws_ok('select 1 from hod_assignments', '42501', null, 'other school admin cannot select hod_assignments');
+select throws_ok('select 1 from student_enrolments', '42501', null, 'other school admin cannot select student_enrolments');
+select throws_ok('select 1 from grades', '42501', null, 'other school admin cannot select grades');
+select tests.clear_authentication();
+
+-- Enrolment composite FK: a school A row cannot point at a school B learner or class.
+select throws_ok(
+  format($$insert into student_enrolments (school_id, student_id, class_id, academic_year_id)
+           values (%L, %L, %L, %L)$$, :'sa', :'sb1', :'c5a', :'y_a'),
+  'P0001', 'enrolment school must match the class and the learner',
+  'enrolment cannot use another school''s learner');
+select throws_ok(
+  format($$insert into student_enrolments (school_id, student_id, class_id, academic_year_id)
+           values (%L, %L, %L, %L)$$, :'sa', :'s5', :'cb', :'y_a'),
+  'P0001', 'enrolment school must match the class and the learner',
+  'enrolment cannot use another school''s class');
+select throws_ok(
+  format($$insert into student_enrolments (school_id, student_id, class_id, academic_year_id)
+           values (%L, %L, %L, %L)$$, :'sb', :'s5', :'cb', :'y_b'),
+  'P0001', 'enrolment school must match the class and the learner',
+  'enrolment school_id cannot disagree with the learner school');
+
+-- A same-school admin may be homeroom; that does not let a teacher insert their own assignment.
+update classes set homeroom_teacher_id = :'admin_a' where id = :'c5b';
+select ok(
+  exists (select 1 from teaching_assignments where class_id = :'c5b' and teacher_id = :'admin_a' and is_homeroom),
+  'same-school admin can be stored as homeroom');
+select tests.authenticate_as(:'teacher_free');
+select throws_ok(
+  format($$insert into teaching_assignments (school_id, teacher_id, class_id, academic_year_id, is_homeroom)
+           values (%L, %L, %L, %L, true)$$, :'sa', :'teacher_free', :'c5b', :'y_a'),
+  '42501', null, 'teacher cannot self-assign homeroom when an admin is already homeroom');
+select ok(not public.can_view_class(:'c5b'),
+  'unassigned teacher cannot view a class whose homeroom is an admin');
+select tests.clear_authentication();
+
+-- Year rollover: grade head and teacher lose access once the current year moves.
+insert into academic_years (school_id, label, starts_on, ends_on, is_current)
+  values (:'sa', '2027-2028', '2027-01-01', '2027-12-31', false)
+  returning id as y_next \gset
+update academic_years set is_current = false where id = :'y_a';
+update academic_years set is_current = true where id = :'y_next';
+
+select tests.authenticate_as(:'head_5');
+select ok(not public.is_grade_head(:'g5a'),
+  'grade head loses is_grade_head after academic-year rollover');
+select ok(not public.can_view_class(:'c5a'),
+  'grade head loses class access after academic-year rollover');
+select ok(not public.can_view_student(:'s5'),
+  'grade head loses learner access after academic-year rollover');
+select tests.clear_authentication();
+
+select tests.authenticate_as(:'teacher_math');
+select ok(not public.can_view_class(:'c8a'),
+  'teacher loses class access after academic-year rollover');
+select ok(not public.can_view_student(:'s8'),
+  'teacher loses learner access after academic-year rollover');
+select tests.clear_authentication();
+
+select tests.authenticate_as(:'hod_math');
+select ok(not public.is_hod_of_class(:'c5a'),
+  'HOD loses class scope after academic-year rollover');
+select tests.clear_authentication();
+\endif
 
 select * from finish();
 rollback;
-
--- ---------------------------------------------------------------------------
--- SWITCH ON AFTER PR 1 AND PR 2 (copy into an active suite; do not run yet).
--- These are the access cases the production gate must turn green.
---
--- Fixture sketch (second school in the test, not seed.sql):
---   academic_years: current year Y1 and previous year Y0 for school A and school B
---   grades: Grade 5 and Grade 8 rows
---   classes: 5A, 5B, 8A in Y1; 5A-Y0 archived/previous
---   subjects: MATH and HL offered on Grade 5 and Grade 8
---   teaching_assignments:
---     teacher_math -> 5A + MATH + Y1
---     teacher_math -> 8A + MATH + Y1
---     teacher_hl   -> 5A + HL + Y1
---     teacher_old  -> 5A-Y0 + MATH + Y0
---   grade_head_assignments: head_5 -> Grade 5 + Y1
---   hod_assignments: hod_math -> MATH + Y1; hod_phase -> intermediate phase + Y1
---
--- Subject / class teacher (teaching_assignments):
---   teacher_math sees learners in 5A and 8A (can_view_student / can_view_class)
---   teacher_math cannot see 5B learners
---   teacher_hl sees 5A, not 8A
---   teacher_old cannot can_view_class(5A-Y0) once Y1 is current
---   teacher cannot insert teaching_assignments for themselves
---
--- Grade head (grade_head_assignments + is_grade_head):
---   head_5 sees every class/learner in Grade 5 for Y1, read-only
---   head_5 cannot see Grade 8
---   head_5 cannot approve incidents or write attendance
---   a Y0 grade_head_assignment does not grant access in Y1
---
--- HOD (hod_assignments + is_hod_of_class):
---   hod_math sees MATH classes across grades (5A, 5B, 8A) read-only
---   hod_math cannot see a class whose grade does not offer MATH
---   hod_math cannot see HL-only records
---   phase HOD sees every class whose grades.phase_id matches, current year only
---   HOD of school A cannot see school B
---
--- Academic year:
---   current_academic_year(school) is the only year helpers honour
---   after is_current moves to Y2, Y1 assignments lose can_view_class
---   student_enrolments from Y0 do not grant a parent access after withdrawal
---
--- Cross-school:
---   admin/teacher/HOD/grade head of A cannot read B's teaching_assignments,
---   hod_assignments, grade_head_assignments, student_enrolments, grades
--- ---------------------------------------------------------------------------
