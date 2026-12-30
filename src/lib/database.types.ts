@@ -1431,6 +1431,9 @@ isOneToOne: false
 "accept_privacy_policy":
 { Args: { "p_version": string }; Returns: undefined
                            },
+"action_learner_deletion":
+{ Args: { "p_request": string }; Returns: undefined
+                           },
 "approve_learner_deletion":
 { Args: { "p_request": string }; Returns: undefined
                            },

@@ -1,6 +1,6 @@
 -- POPIA: consent, export, deletion, RLS on the new tables.
 begin;
-select plan(60);
+select plan(59);
 
 select vault.create_secret('test-pepper-' || gen_random_uuid()::text, 'link_code_pepper')
 where not exists (select 1 from vault.secrets where name = 'link_code_pepper');
@@ -148,12 +148,13 @@ select tests.clear_authentication();
 select id as req from deletion_requests where student_id = :'s1' and status = 'pending' \gset
 select tests.authenticate_as(:'admin_b');
 select throws_ok(format($$select public.approve_learner_deletion(%L)$$, :'req'),
-  '42501', null, 'other school admin cannot action deletion');
+  'P0001', null, 'other school admin cannot action deletion');
 select tests.clear_authentication();
 
 select tests.authenticate_as(:'admin_a');
 select lives_ok(format($$select public.start_learner_deletion(%L)$$, :'req'), 'school admin starts deletion');
 select tests.clear_authentication();
+set local storage.allow_delete_query = 'true';
 delete from storage.objects where bucket_id = 'attachments' and name = :'p_s1';
 select tests.authenticate_as(:'admin_a');
 select lives_ok(format($$select public.approve_learner_deletion(%L)$$, :'req'), 'school admin finishes deletion');

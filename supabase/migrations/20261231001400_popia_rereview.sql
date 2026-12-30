@@ -79,3 +79,17 @@ end $$;
 revoke execute on function public.complete_parent_signup(text, uuid, text, text)
   from public, anon, authenticated;
 grant execute on function public.complete_parent_signup(text, uuid, text, text) to service_role;
+
+-- Queued paths must disappear with the learner, and a suspended school must not write these tables.
+alter table public.attachment_deletion_queue
+  add constraint attachment_deletion_queue_student_id_fkey
+  foreign key (student_id) references public.students (id) on delete cascade;
+
+create trigger school_writable before insert or update or delete on public.learner_consents
+  for each statement execute function public.school_writable();
+create trigger school_writable before insert or update or delete on public.data_subject_requests
+  for each statement execute function public.school_writable();
+create trigger school_writable before insert or update or delete on public.attachment_deletion_queue
+  for each statement execute function public.school_writable();
+create trigger school_writable before insert or update or delete on public.privacy_notices
+  for each statement execute function public.school_writable();

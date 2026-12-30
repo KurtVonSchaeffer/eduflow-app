@@ -69,6 +69,12 @@ insert into fundraiser_amounts (fundraiser_id, class_id, student_id, amount_cent
 insert into permission_slips (school_id, title, details, on_date, answer_by, audience) values (:'sa', 'Zoo', 'By bus', '2026-12-01', '2026-11-20', 'school') returning id as slip \gset
 insert into slip_answers (slip_id, student_id, allowed, parent_name) values (:'slip', :'kid', true, 'Mom');
 insert into fee_arrangements (school_id, student_id) values (:'sa', :'kid');
+insert into learner_consents (school_id, student_id, guardian_id, recorded_by, notice_version)
+  values (:'sa', :'kid', :'mom', :'mom', '2026-12-23');
+insert into data_subject_requests (school_id, student_id, requested_by, kind, status, completed_at, completed_by)
+  values (:'sa', :'kid', :'mom', 'export', 'completed', now(), :'mom');
+insert into attachment_deletion_queue (school_id, student_id, path)
+  values (:'sa', :'kid', :'sa' || '/learner/' || :'kid' || '/queued.png');
 
 insert into fee_batches (school_id, description, charged_to, amount_cents, entry_date, learners, student_ids)
   values (:'sa', 'Tour', '4A', 100, '2026-11-02', 2, array[:'kid', :'classmate']::uuid[]), (:'sa', 'Removed', '4A', 100, '2026-11-02', 2, array[:'kid', :'classmate']::uuid[]);

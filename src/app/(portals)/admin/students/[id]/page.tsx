@@ -31,7 +31,6 @@ import { listLearnerAttendance } from "@/features/attendance/queries";
 import { AdminConsentCard } from "@/features/privacy/components/AdminConsentCard";
 import { getLearnerConsent } from "@/features/privacy/queries";
 import { getSchool } from "@/features/schools/queries";
-import { requireRole } from "@/lib/auth";
 
 export default async function StudentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, me] = await Promise.all([params, requireRole("admin")]);
