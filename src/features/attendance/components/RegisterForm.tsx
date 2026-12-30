@@ -9,6 +9,7 @@ import { saveRegister, type SaveRegisterState } from "@/features/attendance/acti
 import { countStatuses, NOTE_MAX, nextStatus, sastTime, STATUS_LABEL, type AttendanceStatus } from "@/features/attendance/logic";
 import type { RegisterLearner } from "@/features/attendance/queries";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n/client";
 
 const STATUS_STYLE: Record<AttendanceStatus, string> = {
   present: "bg-success-soft text-success",
@@ -21,11 +22,12 @@ const STATUS_ICON = { present: Check, absent: X, late: Clock, excused: ShieldChe
 
 /** Status label with its colour and icon. */
 export function StatusPill({ status }: { status: AttendanceStatus }) {
+  const t = useT();
   const Icon = STATUS_ICON[status];
   return (
     <span className={cn("inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold", STATUS_STYLE[status])}>
       <Icon aria-hidden className="size-4" />
-      {STATUS_LABEL[status]}
+      {t(STATUS_LABEL[status])}
     </span>
   );
 }

@@ -1,11 +1,15 @@
+"use client";
+
 import { HeartPulse, Mail, Phone } from "lucide-react";
 import type { ReactNode } from "react";
 import { Chip } from "@/components/ui/chip";
 import type { Contact, Medical } from "@/features/learner-care/queries";
 import { telHref } from "@/features/learner-care/schemas";
+import { useT } from "@/lib/i18n/client";
 
 /** Allergies and conditions first, in a rose callout, only when something is recorded. */
 export function HealthCallout({ medical }: { medical: Medical | null }) {
+  const t = useT();
   if (!medical || (!medical.allergies && !medical.conditions)) return null;
   return (
     <div className="flex gap-3 rounded-card bg-rose-from p-4 text-ink" data-testid="health-callout">
@@ -13,13 +17,13 @@ export function HealthCallout({ medical }: { medical: Medical | null }) {
       <dl className="flex min-w-0 flex-col gap-2 text-sm">
         {medical.allergies && (
           <div>
-            <dt className="font-bold text-rose-ink">Allergies</dt>
+            <dt className="font-bold text-rose-ink">{t("Allergies")}</dt>
             <dd className="break-words whitespace-pre-wrap">{medical.allergies}</dd>
           </div>
         )}
         {medical.conditions && (
           <div>
-            <dt className="font-bold text-rose-ink">Conditions</dt>
+            <dt className="font-bold text-rose-ink">{t("Conditions")}</dt>
             <dd className="break-words whitespace-pre-wrap">{medical.conditions}</dd>
           </div>
         )}
@@ -48,19 +52,20 @@ function PhoneLink({ phone }: { phone: string }) {
 
 /** Medication, doctor and notes (allergies and conditions live in HealthCallout). */
 export function MedicalDetails({ medical }: { medical: Medical | null }) {
+  const t = useT();
   const has = medical && (medical.medication || medical.doctorName || medical.doctorPhone || medical.notes);
   if (!has) return null;
   return (
     <dl className="grid gap-3 sm:grid-cols-2">
-      {medical.medication && <Detail label="Medication">{medical.medication}</Detail>}
+      {medical.medication && <Detail label={t("Medication")}>{medical.medication}</Detail>}
       {(medical.doctorName || medical.doctorPhone) && (
-        <Detail label="Doctor">
+        <Detail label={t("Doctor")}>
           {medical.doctorName && <span className="block">{medical.doctorName}</span>}
           {medical.doctorPhone && <PhoneLink phone={medical.doctorPhone} />}
         </Detail>
       )}
       {medical.notes && (
-        <Detail label="Other notes">
+        <Detail label={t("Other notes")}>
           <span className="block">{medical.notes}</span>
         </Detail>
       )}
@@ -69,12 +74,13 @@ export function MedicalDetails({ medical }: { medical: Medical | null }) {
 }
 
 export function ContactItem({ contact, actions }: { contact: Contact; actions?: ReactNode }) {
+  const t = useT();
   return (
     <li className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0" data-testid="contact-item">
       <div className="flex flex-wrap items-center gap-2">
         <p className="min-w-0 font-semibold break-words text-ink">{contact.name}</p>
         <Chip>{contact.relationship}</Chip>
-        {contact.isEmergency && <Chip tone="rose">Emergency</Chip>}
+        {contact.isEmergency && <Chip tone="rose">{t("Emergency")}</Chip>}
       </div>
       <div className="flex flex-col text-sm">
         <PhoneLink phone={contact.phone} />
@@ -94,6 +100,7 @@ export function ContactItem({ contact, actions }: { contact: Contact; actions?: 
 
 /** Read-only view for teachers and grade heads. */
 export function CareReadOnly({ contacts, medical }: { contacts: Contact[]; medical: Medical | null }) {
+  const t = useT();
   const empty = contacts.length === 0 && !medical;
   return (
     <div className="flex flex-col gap-4">
@@ -101,7 +108,7 @@ export function CareReadOnly({ contacts, medical }: { contacts: Contact[]; medic
       <MedicalDetails medical={medical} />
       {contacts.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h3 className="font-headline text-base font-bold text-ink">Contacts</h3>
+          <h3 className="font-headline text-base font-bold text-ink">{t("Contacts")}</h3>
           <ul className="divide-y divide-line">
             {contacts.map((c) => (
               <ContactItem key={c.id} contact={c} />
@@ -109,7 +116,7 @@ export function CareReadOnly({ contacts, medical }: { contacts: Contact[]; medic
           </ul>
         </div>
       )}
-      {empty && <p className="text-sm text-ink-muted">No contacts or medical details recorded yet.</p>}
+      {empty && <p className="text-sm text-ink-muted">{t("No contacts or medical details recorded yet.")}</p>}
     </div>
   );
 }

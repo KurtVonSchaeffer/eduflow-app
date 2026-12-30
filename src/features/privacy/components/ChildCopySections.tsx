@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import type { AbsenceReport } from "@/features/absences/queries";
-import { attachmentHref } from "@/features/attachments/components/AttachmentList";
 import type { Attachment } from "@/features/attachments/queries";
-import { isImageMime } from "@/features/attachments/rules";
+import { attachmentHref, isImageMime } from "@/features/attachments/rules";
 import { formatSchoolDate, STATUS_LABEL } from "@/features/attendance/logic";
 import { FeeStatement } from "@/features/fees/components/FeeStatement";
 import type { FeeEntry } from "@/features/fees/queries";
@@ -13,6 +12,7 @@ import type { LearnerCare } from "@/features/learner-care/queries";
 import type { ReportCard } from "@/features/marks/queries";
 import type { ChildCopy } from "@/features/privacy/queries";
 import { formatDate, formatDateTime } from "@/lib/format";
+import { getT } from "@/lib/i18n/server";
 
 export type ChildCopySectionsProps = {
   copy: ChildCopy;
@@ -27,36 +27,38 @@ export type ChildCopySectionsProps = {
 };
 
 /** Everything a parent may see about their child, laid out to be printed or saved. */
-export function ChildCopySections({ copy, className, updates, files, photos, absences, reports, fees, care }: ChildCopySectionsProps) {
+export async function ChildCopySections({ copy, className, updates, files, photos, absences, reports, fees, care }: ChildCopySectionsProps) {
+  const t = await getT();
   return (
     <>
-      <Card title="Details">
+      <Card title={t("Details")}>
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
-          <Fact label="Admission number">{copy.admissionNumber}</Fact>
-          <Fact label="Date of birth">{copy.dateOfBirth ? formatDate(copy.dateOfBirth) : "Not recorded"}</Fact>
-          <Fact label="Class">{className ?? "Not assigned"}</Fact>
-          <Fact label="You accepted the privacy policy">{copy.acceptedAt ? formatDate(copy.acceptedAt) : "Not yet"}</Fact>
+          <Fact label={t("Admission number")}>{copy.admissionNumber}</Fact>
+          <Fact label={t("Date of birth")}>{copy.dateOfBirth ? formatDate(copy.dateOfBirth, t.language) : t("Not recorded")}</Fact>
+          <Fact label={t("Class")}>{className ?? t("Not assigned")}</Fact>
+          <Fact label={t("You accepted the privacy policy")}>{copy.acceptedAt ? formatDate(copy.acceptedAt, t.language) : t("Not yet")}</Fact>
         </dl>
       </Card>
-      <Card title="Contacts and medical"><CareReadOnly contacts={care.contacts} medical={care.medical} /></Card>
-      <Rows title="Updates from school" empty="No updates." rows={updates.map((u) => ({
-        id: u.id, date: formatDate(u.occurredAt), title: u.title, body: u.summary, more: <Files files={files.get(u.id) ?? []} />,
+      <Card title={t("Contacts and medical")}><CareReadOnly contacts={care.contacts} medical={care.medical} /></Card>
+      <Rows title={t("Updates from school")} empty={t("No updates.")} rows={updates.map((u) => ({
+        id: u.id, date: formatDate(u.occurredAt, t.language), title: u.title, body: u.summary, more: <Files files={files.get(u.id) ?? []} />,
       }))} />
-      <Rows title="Messages" empty="No messages." rows={copy.messages.map((m) => ({ id: m.id, date: formatDateTime(m.createdAt), title: m.senderName, body: m.body }))} />
-      <Card title="Photos">{photos.length > 0 ? <Files files={photos} /> : <p className="text-sm text-ink-muted">No photos.</p>}</Card>
-      <Rows title="Marks" empty="No marks shared." rows={copy.marks.map((m) => ({ id: m.id, date: formatSchoolDate(m.date), title: `${m.subject}: ${m.title}`, body: `${m.mark} / ${m.outOf}` }))} />
-      <Rows title="Report cards" empty="No report cards." rows={reports.map((r) => ({
-        id: r.id, date: `Term ${r.term}, ${r.academicYear}`, title: r.className,
+      <Rows title={t("Messages")} empty={t("No messages.")} rows={copy.messages.map((m) => ({ id: m.id, date: formatDateTime(m.createdAt, t.language), title: m.senderName, body: m.body }))} />
+      <Card title={t("Photos")}>{photos.length > 0 ? <Files files={photos} /> : <p className="text-sm text-ink-muted">{t("No photos.")}</p>}</Card>
+      <Rows title={t("Marks")} empty={t("No marks shared.")} rows={copy.marks.map((m) => ({ id: m.id, date: formatSchoolDate(m.date, t.language), title: `${m.subject}: ${m.title}`, body: `${m.mark} / ${m.outOf}` }))} />
+      <Rows title={t("Report cards")} empty={t("No report cards.")} rows={reports.map((r) => ({
+        id: r.id, date: t("Term {term}, {year}", { term: r.term, year: r.academicYear }), title: r.className,
         body: [...r.subjects.map((s) => `${s.subject}: ${s.percent}%`), r.comment].filter(Boolean).join("\n"),
       }))} />
-      <Rows title="Attendance" empty="No attendance recorded." rows={copy.attendance.map((a) => ({ id: a.id, date: formatSchoolDate(a.date), title: STATUS_LABEL[a.status] }))} />
-      <Rows title="Absences reported by parents" empty="None." rows={absences.map((a) => ({
-        id: a.id, date: formatSchoolDate(a.fromDate), title: a.toDate === a.fromDate ? "One day" : `Until ${formatSchoolDate(a.toDate)}`, body: a.reason,
+      <Rows title={t("Attendance")} empty={t("No attendance recorded.")} rows={copy.attendance.map((a) => ({ id: a.id, date: formatSchoolDate(a.date, t.language), title: t(STATUS_LABEL[a.status]) }))} />
+      <Rows title={t("Absences reported by parents")} empty={t("None.")} rows={absences.map((a) => ({
+        id: a.id, date: formatSchoolDate(a.fromDate, t.language), title: a.toDate === a.fromDate ? t("One day") : t("Until {date}", { date: formatSchoolDate(a.toDate, t.language) }), body: a.reason,
       }))} />
-      <Rows title="Permission slips" empty="None answered." rows={copy.slips.map((s) => ({
-        id: s.id, date: formatSchoolDate(s.onDate), title: s.title, body: `${s.allowed ? "Yes" : "No"}, answered ${formatDateTime(s.answeredAt)}`,
+      <Rows title={t("Permission slips")} empty={t("None answered.")} rows={copy.slips.map((s) => ({
+        id: s.id, date: formatSchoolDate(s.onDate, t.language), title: s.title,
+        body: t(s.allowed ? "Yes, answered {date}" : "No, answered {date}", { date: formatDateTime(s.answeredAt, t.language) }),
       }))} />
-      <Card title="School fees">{fees.length > 0 ? <FeeStatement entries={fees} /> : <p className="text-sm text-ink-muted">Nothing charged.</p>}</Card>
+      <Card title={t("School fees")}>{fees.length > 0 ? <FeeStatement entries={fees} /> : <p className="text-sm text-ink-muted">{t("Nothing charged.")}</p>}</Card>
     </>
   );
 }
@@ -96,7 +98,8 @@ function Rows({ title, empty, rows }: { title: string; empty: string; rows: Row[
 }
 
 /** Photos in full, so they are in the saved copy; documents as links. */
-function Files({ files }: { files: Attachment[] }) {
+async function Files({ files }: { files: Attachment[] }) {
+  const t = await getT();
   if (files.length === 0) return null;
   return (
     <ul className="grid grid-cols-2 gap-3">
@@ -107,7 +110,7 @@ function Files({ files }: { files: Attachment[] }) {
               {/* The route redirects to a signed URL that next/image cannot optimise. Not lazy: printing would leave it out. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={attachmentHref(f.id)} alt={f.fileName} className="w-full rounded-field" />
-              <p className="mt-1 text-ink-muted">{formatDate(f.createdAt)}</p>
+              <p className="mt-1 text-ink-muted">{formatDate(f.createdAt, t.language)}</p>
             </>
           ) : (
             <a href={attachmentHref(f.id, true)} className="font-semibold [overflow-wrap:anywhere] text-ink underline underline-offset-2">{f.fileName}</a>

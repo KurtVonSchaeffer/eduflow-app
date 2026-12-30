@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { sastToday } from "@/features/attendance/logic";
 import { listUpcomingEvents } from "@/features/calendar/queries";
 import { EventList } from "./EventList";
+import { getT } from "@/lib/i18n/server";
 
 const SHOWN = 3;
 
@@ -11,12 +12,13 @@ const SHOWN = 3;
 export async function ComingUp({ href }: { href: string }) {
   const events = await listUpcomingEvents(sastToday(new Date()), SHOWN);
   if (events.length === 0) return null;
+  const t = await getT();
   return (
     <Card
-      title="Coming up"
+      title={t("Coming up")}
       actions={
         <Button asChild variant="ghost" size="sm">
-          <Link href={href}>See calendar</Link>
+          <Link href={href}>{t("See calendar")}</Link>
         </Button>
       }
     >

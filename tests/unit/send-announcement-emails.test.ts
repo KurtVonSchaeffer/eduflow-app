@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { translatorIn } from "@/lib/i18n";
 
 type Claimed = { guardian_id: string; email: string };
 const sendMail = vi.fn();
@@ -7,6 +8,7 @@ const updates: { guardian: string; status: string }[] = [];
 
 vi.mock("@/lib/mailer", () => ({ sendMail: (...a: unknown[]) => sendMail(...a) }));
 vi.mock("@/lib/env", () => ({ pushEnv: () => null, publicEnv: () => ({ NEXT_PUBLIC_SITE_URL: "https://app.example/" }) }));
+vi.mock("@/lib/i18n/server", () => ({ translatorForEmail: async (email: string) => translatorIn(email === "p1@x.test" ? "af" : "en") }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminSupabase: () => ({
     rpc,
@@ -56,6 +58,14 @@ describe("sendAnnouncementEmails", () => {
     await run;
     expect(sendMail).toHaveBeenCalledTimes(12);
     expect(updates.filter((u) => u.status === "sent")).toHaveLength(12);
+  });
+
+  it("writes to each parent in their own language", async () => {
+    queueOf(people(2));
+    const run = sendAnnouncementEmails("a1");
+    await vi.runAllTimersAsync();
+    await run;
+    expect(sendMail.mock.calls.map(([m]) => m.subject)).toEqual(["New announcement: News", "Nuwe aankondiging: News"]);
   });
 
   it("sends at most one batch a second", async () => {

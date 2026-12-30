@@ -1,4 +1,5 @@
 import { plural } from "@/lib/format";
+import { english, type Translator } from "@/lib/i18n";
 
 /** Ids from `ids` that are not in `readIds`, in their original order (duplicates dropped). */
 export function unreadIds(ids: readonly string[], readIds: Iterable<string>): string[] {
@@ -19,8 +20,9 @@ export function chunk<T>(items: readonly T[], size: number): T[][] {
 }
 
 /** "1 new update", "3 new updates"; null when there are none. */
-export function newUpdatesLabel(count: number): string | null {
-  return count > 0 ? plural(count, "new update") : null;
+export function newUpdatesLabel(count: number, t: Translator = english): string | null {
+  if (count <= 0) return null;
+  return count === 1 ? t("1 new update") : t("{count} new updates", { count });
 }
 
 export type ParentRead = { parentId: string; fullName: string; readAt: string | null };

@@ -33,8 +33,9 @@ import { getSchool } from "@/features/schools/queries";
 import { requireRole } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import type { Tone } from "@/styles/tokens";
+import { translatorOf, type Label } from "@/lib/i18n";
 
-const TYPE: Record<string, { label: string; tone: Tone | "neutral" }> = {
+const TYPE: Record<string, { label: Label; tone: Tone | "neutral" }> = {
   behavioural: { label: "Behaviour", tone: "rose" },
   academic: { label: "Academic", tone: "sky" },
   health: { label: "Health", tone: "lavender" },
@@ -44,6 +45,7 @@ const TYPE: Record<string, { label: string; tone: Tone | "neutral" }> = {
 
 export default async function ChildPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, me] = await Promise.all([params, requireRole("parent")]);
+  const t = translatorOf(me);
   const today = sastToday(new Date());
   const child = await getChild(id); // RLS: only the parent's own children
   if (!child) notFound();
@@ -70,41 +72,41 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
   const messageAbout = (about: string, name: string) => contactOn && <MessageAboutLink studentId={child.id} about={about} name={name} />;
   return (
     <div className="flex flex-col gap-6">
-      <IconButton href="/parent/dashboard" label="Back" icon={ArrowLeft} />
+      <IconButton href="/parent/dashboard" label={t("Back")} icon={ArrowLeft} />
       <GradientCard
         tone="peach"
         titleAs="h1"
         title={`${child.firstName} ${child.lastName}`}
         illustration="book"
-        meta={<Chip tone="neutral" className="bg-surface/70 text-ink">{child.className ?? "Class not assigned yet"}</Chip>}
+        meta={<Chip tone="neutral" className="bg-surface/70 text-ink">{child.className ?? t("Class not assigned yet")}</Chip>}
         action={
           contactOn && (
             <Button asChild size="sm">
               <Link href={`/parent/messages/${child.id}`}>
                 <MessageCircle aria-hidden className="size-4" />
-                Message teachers
+                {t("Message teachers")}
               </Link>
             </Button>
           )
         }
       >
-        {child.homeroomTeacher && <p className="text-sm text-ink/80">Homeroom teacher: {child.homeroomTeacher}</p>}
+        {child.homeroomTeacher && <p className="text-sm text-ink/80">{t("Homeroom teacher: {name}", { name: child.homeroomTeacher })}</p>}
       </GradientCard>
 
       {homework.length > 0 && (
-        <Card title="Homework">
+        <Card title={t("Homework")}>
           <HomeworkList homework={homework} today={today} actionFor={(h) => messageAbout(`homework:${h.id}`, `"${h.title}"`)} />
         </Card>
       )}
 
       {(marks.length > 0 || reports.length > 0) && (
-        <Card title="Marks and reports">
+        <Card title={t("Marks and reports")}>
           {reports.length > 0 && (
             <ul className="mb-4 flex flex-wrap gap-2 last:mb-0">
               {reports.map((r) => (
                 <li key={r.id}>
                   <Button asChild variant="soft">
-                    <Link href={`/parent/children/${child.id}/reports/${r.id}`}>{`Term ${r.term} report, ${r.academicYear}`}</Link>
+                    <Link href={`/parent/children/${child.id}/reports/${r.id}`}>{t("Term {term} report, {year}", { term: r.term, year: r.academicYear })}</Link>
                   </Button>
                 </li>
               ))}
@@ -116,7 +118,7 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
                 <li key={m.id} className="flex items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
                     <p className="font-semibold [overflow-wrap:anywhere] text-ink">{`${m.subject}: ${m.title}`}</p>
-                    <p className="text-sm text-ink-muted">{formatSchoolDate(m.date)}</p>
+                    <p className="text-sm text-ink-muted">{formatSchoolDate(m.date, t.language)}</p>
                   </div>
                   <p className="shrink-0 font-semibold text-ink tabular-nums">{`${m.mark} / ${m.outOf}`}</p>
                 </li>
@@ -127,30 +129,30 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
       )}
 
       {photos.length > 0 && (
-        <Card title="Photos">
+        <Card title={t("Photos")}>
           <LearnerPhotos photos={photos} removableBy={null} emptyText="" />
         </Card>
       )}
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-headline text-lg font-bold text-ink">Updates from school</h2>
+        <h2 className="font-headline text-lg font-bold text-ink">{t("Updates from school")}</h2>
         {updates.length === 0 ? (
-          <EmptyState illustration="chat" title="No updates yet" body="When the school shares an update about your child, it appears here." />
+          <EmptyState illustration="chat" title={t("No updates yet")} body={t("When the school shares an update about your child, it appears here.")} />
         ) : (
           <ol className="relative flex flex-col gap-3 border-l-2 border-line pl-5">
             {updates.map((u) => {
-              const t = TYPE[u.type] ?? TYPE.other;
+              const type = TYPE[u.type] ?? TYPE.other;
               return (
                 <li key={u.id} className="relative rounded-card bg-surface p-5 shadow-card">
                   <span aria-hidden className="absolute top-6 -left-[27px] size-3 rounded-full bg-ink ring-4 ring-canvas" />
                   <div className="flex flex-wrap gap-2">
                     {isNew.has(u.id) && (
                       <Chip icon={BellDot} className="bg-ink text-white">
-                        <span data-testid="update-new">New</span>
+                        <span data-testid="update-new">{t("New")}</span>
                       </Chip>
                     )}
-                    <Chip tone={t.tone}>{t.label}</Chip>
-                    <Chip icon={CalendarDays}>{formatDate(u.occurredAt)}</Chip>
+                    <Chip tone={type.tone}>{t(type.label)}</Chip>
+                    <Chip icon={CalendarDays}>{formatDate(u.occurredAt, t.language)}</Chip>
                   </div>
                   <h3 className="mt-3 font-semibold text-ink">{u.title}</h3>
                   <p className="mt-1 text-sm whitespace-pre-wrap text-ink">{u.summary}</p>
@@ -172,16 +174,16 @@ export default async function ChildPage({ params }: { params: Promise<{ id: stri
       <ParentAttendanceSection
         rows={attendance}
         firstName={child.firstName}
-        actionFor={(date) => messageAbout(`absence:${date}`, formatSchoolDate(date))}
+        actionFor={(date) => messageAbout(`absence:${date}`, formatSchoolDate(date, t.language))}
       />
 
       {fees.length > 0 && (
         <div id="fees" className="scroll-mt-6">
-          <Card title="School fees">
+          <Card title={t("School fees")}>
             <FeeStatement entries={fees} />
             {school?.fee_payment_details && (
               <div className="mt-4 border-t border-line pt-4">
-                <h3 className="text-sm font-semibold text-ink">How to pay</h3>
+                <h3 className="text-sm font-semibold text-ink">{t("How to pay")}</h3>
                 <p className="mt-1 text-sm [overflow-wrap:anywhere] whitespace-pre-wrap text-ink">{school.fee_payment_details}</p>
               </div>
             )}

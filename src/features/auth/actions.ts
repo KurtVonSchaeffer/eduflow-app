@@ -146,9 +146,10 @@ export async function signUpParent(
     password: form.get("password"),
     code: form.get("code"),
     acceptPrivacy: form.get("acceptPrivacy"),
+    language: form.get("language"),
   });
   if (!parsed.success) return fromZodError(parsed.error);
-  const { fullName, email, password, code } = parsed.data;
+  const { fullName, email, password, code, language } = parsed.data;
 
   const admin = createAdminSupabase();
   const ipHash = hashIp(await headers());
@@ -182,7 +183,7 @@ export async function signUpParent(
   // 4. Profile + guardianship; undo the auth user if either fails so no orphan is left behind.
   const { error: profileError } = await admin
     .from("profiles")
-    .insert({ id: userId, school_id: schoolId, role: "parent", full_name: fullName, email, status: "active" });
+    .insert({ id: userId, school_id: schoolId, role: "parent", full_name: fullName, email, status: "active", language });
   // A profile already exists for this user id: the account predates this request, so never delete it.
   if (profileError?.code === "23505") return fail(EXISTING_ACCOUNT);
   const { data: studentId, error: redeemError } = profileError

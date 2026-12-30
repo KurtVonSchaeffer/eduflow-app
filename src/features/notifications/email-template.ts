@@ -1,3 +1,5 @@
+import { english, type Language, type Translator } from "@/lib/i18n";
+
 /**
  * "New update" email sent to parents when an administrator approves an incident.
  * POPIA: deliberately carries no incident details (no title, summary, type or date) —
@@ -37,16 +39,17 @@ export type EmailLayout = {
   linkLabel: string;
   optOut: string;
   settingsUrl: string;
+  language?: Language;
 };
 
 /** Renders the shared EduFlow notification layout: HTML (escaped) plus a plain-text alternative. */
 export function renderEmail(layout: EmailLayout): EmailContent {
-  const { schoolName, subject, lead, buttonLabel, buttonUrl, linkLabel, optOut, settingsUrl } = layout;
+  const { schoolName, subject, lead, buttonLabel, buttonUrl, linkLabel, optOut, settingsUrl, language = "en" } = layout;
   const text = [lead, "", `${linkLabel}: ${buttonUrl}`, "", "—", `${optOut} ${settingsUrl}`, ""].join("\n");
 
   const e = escapeHtml;
   const html = `<!doctype html>
-<html lang="en">
+<html lang="${language}">
 <body style="margin:0;padding:24px;background:#f6f5f2;font-family:Arial,Helvetica,sans-serif;color:#1f2430;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;">
     <tr><td style="padding:28px;">
@@ -66,7 +69,7 @@ export function renderEmail(layout: EmailLayout): EmailContent {
   return { subject, text, html };
 }
 
-export function incidentAlertEmail(input: IncidentAlertInput): EmailContent {
+export function incidentAlertEmail(input: IncidentAlertInput, t: Translator = english): EmailContent {
   // Pick only the allowed fields so nothing else a caller passes can reach the email.
   const firstName = oneLine(input.firstName);
   const schoolName = oneLine(input.schoolName);
@@ -74,12 +77,13 @@ export function incidentAlertEmail(input: IncidentAlertInput): EmailContent {
 
   return renderEmail({
     schoolName,
-    subject: `New update about ${firstName}`,
-    lead: `${schoolName} has shared a new update about ${firstName}. Sign in to EduFlow to read it.`,
-    buttonLabel: "Sign in to read it",
+    subject: t("New update about {name}", { name: firstName }),
+    lead: t("{school} has shared a new update about {name}. Sign in to EduFlow to read it.", { school: schoolName, name: firstName }),
+    buttonLabel: t("Sign in to read it"),
     buttonUrl: childUrl,
-    linkLabel: "Read the update",
-    optOut: "You are getting this email because email alerts are on for your EduFlow account. To turn these emails off, sign in and go to Settings:",
+    linkLabel: t("Read the update"),
+    optOut: t("You are getting this email because email alerts are on for your EduFlow account. To turn these emails off, sign in and go to Settings:"),
     settingsUrl,
+    language: t.language,
   });
 }

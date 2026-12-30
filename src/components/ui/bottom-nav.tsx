@@ -4,13 +4,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { isActive, navIcons, type NavItem } from "./nav-types";
+import { useT } from "@/lib/i18n/client";
 
 /** Floating pill navigation for phones (parent and teacher portals). */
 export function BottomNav({ items }: { items: NavItem[] }) {
+  const t = useT();
   const pathname = usePathname();
   const iconsOnly = items.length > 5; // no room for the current item's label on a phone
   return (
-    <nav aria-label="Primary" className="fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-40 flex justify-center px-4 md:hidden">
+    <nav aria-label={t("Primary")} className="fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-40 flex justify-center px-4 md:hidden">
       <ul className="flex items-center gap-1 rounded-full bg-surface/95 p-1.5 shadow-float backdrop-blur">
         {items.map(({ label, href, icon, badge, exact }) => {
           const Icon = navIcons[icon];

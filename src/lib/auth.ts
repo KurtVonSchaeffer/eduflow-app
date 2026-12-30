@@ -1,6 +1,7 @@
 import "server-only";
 import type { User } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { fail, SESSION_EXPIRED, type ActionFailure } from "@/lib/action-result";
 import { needsTwoFactor, type Profile, type Role } from "@/lib/roles";
 import { roleHome, TWO_FACTOR_PATH } from "@/lib/routing";
@@ -11,8 +12,8 @@ export { roleHome };
 
 export type Caller = { user: User; profile: Profile | null; twoFactorPending: boolean };
 
-/** The signed-in user, including administrators who still have to enter their two-factor code. */
-export async function getCaller(): Promise<Caller | null> {
+/** The signed-in user, including administrators who still have to enter their two-factor code. Looked up once per page. */
+export const getCaller = cache(async (): Promise<Caller | null> => {
   const supabase = await createServerSupabase();
   const { data: userData } = await supabase.auth.getUser();
   if (!userData.user) return null;
@@ -25,7 +26,7 @@ export async function getCaller(): Promise<Caller | null> {
     profile,
     twoFactorPending: !!profile && needsTwoFactor(profile.role, assurance?.currentLevel),
   };
-}
+});
 
 /** The caller's profile; null when signed out or when a two-factor code is still due. */
 export async function getProfile(): Promise<Profile | null> {

@@ -1,3 +1,5 @@
+import type { Label } from "@/lib/i18n";
+
 export const TERMS = [1, 2, 3, 4] as const;
 export type Term = (typeof TERMS)[number];
 
@@ -32,7 +34,7 @@ const LEVELS = [
 ] as const;
 
 /** The national curriculum's seven achievement levels. */
-export function achievementLevel(percent: number): { level: number; label: string } {
+export function achievementLevel(percent: number): { level: number; label: Label } {
   const { level, label } = LEVELS.find((l) => percent >= l.from) ?? LEVELS[LEVELS.length - 1];
   return { level, label };
 }

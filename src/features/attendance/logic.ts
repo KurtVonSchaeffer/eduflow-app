@@ -1,18 +1,20 @@
 /** Pure attendance helpers (no server imports): statuses, school dates, counts. */
 import { parseIsoDate } from "@/features/incidents/filters";
 import type { Database } from "@/lib/database.types";
+import { dateIn } from "@/lib/format";
+import type { Label, Language } from "@/lib/i18n";
 
 export type AttendanceStatus = Database["public"]["Enums"]["attendance_status"];
 
 /** Tap order on the register: Present → Absent → Late → Excused → Present. */
 export const ATTENDANCE_STATUSES: readonly AttendanceStatus[] = ["present", "absent", "late", "excused"];
 
-export const STATUS_LABEL: Record<AttendanceStatus, string> = {
+export const STATUS_LABEL = {
   present: "Present",
   absent: "Absent",
   late: "Late",
   excused: "Excused",
-};
+} as const satisfies Record<AttendanceStatus, Label>;
 
 export const NOTE_MAX = 200;
 export const REGISTER_MAX_ROWS = 2000;
@@ -113,9 +115,10 @@ export function countStatuses(rows: ReadonlyArray<{ status: AttendanceStatus }>)
 }
 
 /** "Mon, 2 Nov 2026" for a YYYY-MM-DD date. */
-export function formatSchoolDate(date: string): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" })
+export function formatSchoolDate(date: string, language: Language = "en"): string {
+  const english = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" })
     .format(new Date(`${date}T00:00:00Z`));
+  return dateIn(language, english);
 }
 
 export type RegisterRowInput = { studentId: string; status: AttendanceStatus; note: string };

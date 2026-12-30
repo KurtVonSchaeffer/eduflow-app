@@ -7,11 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Field, Textarea } from "@/components/ui/field";
 import { markThreadRead, sendMessage, type ThreadKey } from "@/features/messages/actions";
 import { MESSAGE_MAX } from "@/features/messages/schemas";
+import { useT } from "@/lib/i18n/client";
 
 const REFRESH_MS = 15_000;
 
 /** Marks the conversation read when it shows new messages, sends replies when `canSend`, and keeps an open page up to date. */
 export function MessageForm({ studentId, parentId, unread, lastId, canSend, opening = "" }: ThreadKey & { unread: number; lastId?: string; canSend: boolean; opening?: string }) {
+  const t = useT();
   const [body, setBody] = useState(opening);
   const router = useRouter();
   const [error, setError] = useState<string>();
@@ -31,7 +33,7 @@ export function MessageForm({ studentId, parentId, unread, lastId, canSend, open
     return () => clearInterval(timer);
   }, [studentId, parentId, unread, lastId, router]);
 
-  if (!canSend) return <p className="text-sm text-ink-muted">Your school has turned messages off, so you can only read this conversation.</p>;
+  if (!canSend) return <p className="text-sm text-ink-muted">{t("Your school has turned messages off, so you can only read this conversation.")}</p>;
 
   return (
     <form
@@ -45,12 +47,12 @@ export function MessageForm({ studentId, parentId, unread, lastId, canSend, open
         });
       }}
     >
-      <Field label="Message" error={error}>
+      <Field label={t("Message")} error={error && t.message(error)}>
         <Textarea value={body} maxLength={MESSAGE_MAX} required onChange={(e) => setBody(e.target.value)} />
       </Field>
       <Button type="submit" loading={pending} className="self-end">
         <Send aria-hidden className="size-4" />
-        Send
+        {t("Send")}
       </Button>
     </form>
   );

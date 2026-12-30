@@ -1,4 +1,4 @@
-import { Check, GraduationCap } from "lucide-react";
+import { GraduationCap } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Illustration, type IllustrationName } from "@/components/ui/illustration";
@@ -6,6 +6,7 @@ import { SkipLink } from "@/components/ui/skip-link";
 import { heroBg } from "@/components/ui/tone-classes";
 import { cn } from "@/lib/cn";
 import type { Tone } from "@/styles/tokens";
+import { BrandPoints } from "./brand-points";
 
 export function Logo({ className }: { className?: string }) {
   return (
@@ -17,12 +18,6 @@ export function Logo({ className }: { className?: string }) {
     </Link>
   );
 }
-
-const POINTS = [
-  "Class lists and parent links, managed by your school office.",
-  "Teachers record observations; administrators review them before parents see them.",
-  "Each family sees only their own children.",
-];
 
 /** Split layout for every auth page: gradient brand panel (lg+) beside the form card. */
 export function AuthShell({
@@ -46,21 +41,7 @@ export function AuthShell({
       <aside className={cn("relative isolate m-4 hidden flex-col justify-between overflow-hidden rounded-[40px] p-10 lg:flex xl:p-14", heroBg[tone])}>
         <div aria-hidden className="pointer-events-none absolute -top-32 -right-24 -z-10 size-[28rem] rounded-full bg-white/35 blur-3xl" />
         <Logo />
-        <div className="relative z-10 max-w-md">
-          <p className="font-headline text-5xl leading-[1.02] font-extrabold tracking-[-0.03em] text-ink 2xl:text-6xl">
-            Teachers&apos; admin, made simple.
-          </p>
-          <ul className="mt-8 flex flex-col gap-3 text-base text-ink/80">
-            {POINTS.map((p) => (
-              <li key={p} className="flex gap-3">
-                <span aria-hidden className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-ink text-white">
-                  <Check className="size-3.5" />
-                </span>
-                {p}
-              </li>
-            ))}
-          </ul>
-        </div>
+        <BrandPoints />
         <Illustration name={illustration} size={280} eager className="absolute top-8 right-8 size-48 rotate-6 drop-shadow-[0_24px_32px_rgb(14_17_22/0.2)] xl:size-64" />
       </aside>
 

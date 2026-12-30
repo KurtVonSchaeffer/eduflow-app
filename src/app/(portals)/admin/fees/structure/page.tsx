@@ -33,7 +33,7 @@ export default async function FeeStructurePage({ searchParams }: { searchParams:
       />
       <Card title="1. When fees are due">
         <div className="flex flex-col gap-4">
-          {structure && <p className="text-sm text-ink" data-testid="fee-dates">{structure.dueDates.map(formatSchoolDate).join(" · ")}</p>}
+          {structure && <p className="text-sm text-ink" data-testid="fee-dates">{structure.dueDates.map((d) => formatSchoolDate(d)).join(" · ")}</p>}
           {charged ? (
             <p className="text-sm text-ink-muted">These can&apos;t change now that fees have been charged.</p>
           ) : (

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { translatorIn } from "@/lib/i18n";
 
 const sendMail = vi.fn<(message: { to: string; subject: string; text: string; html: string }) => Promise<{ ok: true } | { ok: false; error: string }>>(async () => ({ ok: true }));
 const rpc = vi.fn();
@@ -8,6 +9,12 @@ const from = vi.fn(() => ({ upsert, delete: () => ({ match }) }));
 vi.mock("@/lib/mailer", () => ({ sendMail }));
 vi.mock("@/lib/env", () => ({ mailEnv: () => ({ smtpUrl: "smtp://x", from: "x" }), pushEnv: () => null, publicEnv: () => ({ NEXT_PUBLIC_SITE_URL: "https://site.test/" }) }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminSupabase: () => ({ rpc, from }) }));
+const language = vi.fn(async () => "en");
+const translatorsForEmails = vi.fn(async (emails: readonly string[]) => {
+  const t = translatorIn(await language());
+  return (email: string) => (emails.includes(email) ? t : translatorIn("en"));
+});
+vi.mock("@/lib/i18n/server", () => ({ translatorsForEmails }));
 
 const continueAlerts = vi.fn(async () => {});
 vi.mock("@/features/messages/continue-alerts", () => ({ continueAlerts }));
@@ -52,6 +59,16 @@ it("emails a parent once about homework, naming their children in the class", as
   expect(mail.text).toContain("https://site.test/parent/settings");
 });
 
+it("writes to a parent in Afrikaans when they chose it", async () => {
+  language.mockResolvedValueOnce("af");
+  rpc.mockReturnValueOnce(pages([{ email: "a@x.test", school_name: "Alpha", first_names: ["Ayanda", "Lerato"], student_ids: ["s1", "s2"] }]));
+  await sendContactAlerts("homework", "h1");
+  const mail = sendMail.mock.calls[0][0];
+  expect(mail.subject).toBe("Nuwe huiswerk vir Ayanda en Lerato");
+  expect(mail.html).toContain('<html lang="af">');
+  expect(mail.text).not.toMatch(/Sign in|Settings/);
+});
+
 it("links a fee email to the only child it is about", async () => {
   rpc.mockReturnValueOnce(pages([{ email: "a@x.test", school_name: "Alpha", first_names: ["Lerato"], student_ids: ["s1"] }]));
   await sendContactAlerts("fee", "f1");
@@ -91,6 +108,14 @@ it("reminds about school fees without saying how much", async () => {
   expect(sendMail.mock.calls[0][0]).toMatchObject({ subject: "Reminder: school fees for Lerato" });
   expect(sendMail.mock.calls[0][0].text).toContain("There is a school fee waiting to be paid for Lerato in EduFlow.");
   expect(sendMail.mock.calls[0][0].text).toContain("/parent/children/s1");
+});
+
+it("reminds about school fees in Afrikaans too", async () => {
+  language.mockResolvedValueOnce("af");
+  rpc.mockReturnValueOnce(pages([{ email: "a@x.test", school_name: "Alpha", first_names: ["Lerato"], student_ids: ["s1"] }]));
+  await sendContactAlerts("feeReminder", "school-1");
+  expect(sendMail.mock.calls[0][0].subject).toBe("Herinnering: skoolgeld vir Lerato");
+  expect(sendMail.mock.calls[0][0].text).not.toMatch(/Sign in|school fee/);
 });
 
 describe("fee reminders", () => {
@@ -144,6 +169,7 @@ it("sends a whole school's emails a few a second, past the 1,000-row page", asyn
   await vi.runAllTimersAsync();
   await done;
   expect(new Set(sendMail.mock.calls.map(([m]) => m.to)).size).toBe(1003);
+  expect(translatorsForEmails).toHaveBeenCalledTimes(1); // not once for each batch, which could use up the time
   vi.useRealTimers();
 });
 

@@ -14,6 +14,7 @@ import { ChildCard } from "@/features/guardians/components/ChildCard";
 import { listMyChildren } from "@/features/guardians/queries";
 import { ParentSlips } from "@/features/permission-slips/components/ParentSlips";
 import { listParentSlips } from "@/features/permission-slips/queries";
+import { getT } from "@/lib/i18n/server";
 import { AcceptPolicyCard } from "@/features/privacy/components/AcceptPolicyCard";
 import { hasPolicyToAccept } from "@/features/privacy/queries";
 
@@ -21,6 +22,7 @@ import { hasPolicyToAccept } from "@/features/privacy/queries";
 const ENDED_FUNDRAISER_DAYS = 14;
 
 export default async function ParentDashboard() {
+  const t = await getT();
   const today = sastToday(new Date());
   const [children, announcements, fundraisers, policyToAccept, slips, feesDue] = await Promise.all([
     listMyChildren(),
@@ -34,8 +36,8 @@ export default async function ParentDashboard() {
   return (
     <div className="rise-stagger flex flex-col gap-6">
       <header>
-        <h1 className="font-headline text-3xl font-extrabold tracking-[-0.02em] text-ink sm:text-4xl">Your children</h1>
-        <p className="mt-1 text-sm text-ink-muted">Updates from school about your children.</p>
+        <h1 className="font-headline text-3xl font-extrabold tracking-[-0.02em] text-ink sm:text-4xl">{t("Your children")}</h1>
+        <p className="mt-1 text-sm text-ink-muted">{t("Updates from school about your children.")}</p>
       </header>
       {policyToAccept && <AcceptPolicyCard />}
       <ParentSlips slips={slips} today={today} />
@@ -46,11 +48,11 @@ export default async function ParentDashboard() {
       {children.length === 0 ? (
         <EmptyState
           illustration="star"
-          title="No children linked yet"
-          body="Use the link code from your child's school to see their updates."
+          title={t("No children linked yet")}
+          body={t("Use the link code from your child's school to see their updates.")}
           action={
             <Button asChild>
-              <Link href="/parent/add-child">Add a child</Link>
+              <Link href="/parent/add-child">{t("Add a child")}</Link>
             </Button>
           }
         />

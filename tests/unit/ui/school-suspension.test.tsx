@@ -1,6 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ViewOnlyNotice } from "@/features/schools/components/ViewOnlyNotice";
+import { VIEW_ONLY } from "@/features/schools/suspension";
+import { translatorIn } from "@/lib/i18n";
+import { LanguageProvider } from "@/lib/i18n/client";
 
 let path = "/teacher/dashboard";
 vi.mock("next/navigation", () => ({ usePathname: () => path }));
@@ -65,4 +68,10 @@ test("tells everyone once it is view-only, and nobody at an active school", () =
   expect(screen.getByRole("status")).toHaveTextContent("update emergency contacts");
   rerender(<ViewOnlyNotice readOnlyFrom={null} audience="staff" />);
   expect(screen.queryByRole("status")).toBeNull();
+});
+
+test("tells a parent in Afrikaans when they chose it", () => {
+  render(<LanguageProvider language="af"><ViewOnlyNotice readOnlyFrom={TODAY} audience="parent" /></LanguageProvider>);
+  expect(screen.getByRole("status")).toHaveTextContent("EduFlow is tans net vir lees by u skool.");
+  expect(translatorIn("af").message(VIEW_ONLY)).toContain("net vir lees");
 });

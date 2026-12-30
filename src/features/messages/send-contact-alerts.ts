@@ -5,8 +5,9 @@ import { sendAlert } from "@/features/push/send-alert";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { continueAlerts } from "./continue-alerts";
 import { contactAlertEmail, type ContactAlertKind } from "./email-template";
+import { translatorsForEmails } from "@/lib/i18n/server";
 
-type Alert = { email: string; school_name: string; first_name: string; path: string; portal: "parent" | "teacher"; reminder?: { school_id: string; parent_id: string } };
+type Alert = { email: string; school_name: string; first_names: string[]; path: string; portal: "parent" | "teacher"; reminder?: { school_id: string; parent_id: string } };
 
 /**
  * Emails whoever a new message, photo, homework, fee, report card or permission slip is for (`id`: its row; for a
@@ -21,6 +22,7 @@ export async function sendContactAlerts(kind: ContactAlertKind, id: string, star
   }
   try {
     const alerts = await ALERTS[kind](id);
+    const translatorFor = await translatorsForEmails(alerts.map((a) => a.email));
     const site = publicEnv().NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "");
     const deadline = Date.now() + SEND_BUDGET_MS;
     for (let from = start; from < alerts.length; from += SEND_BATCH) {
@@ -31,21 +33,13 @@ export async function sendContactAlerts(kind: ContactAlertKind, id: string, star
       const nextBatchAt = Date.now() + BATCH_INTERVAL_MS;
       await Promise.all(
         alerts.slice(from, from + SEND_BATCH).map(async (a) => {
-          if (a.reminder && !(await claimFeeReminder(a.reminder))) return;
-          // sendAlert logs its own failures.
-          const result = await sendAlert(
-            {
-              to: a.email,
-              ...contactAlertEmail({
-                kind,
-                firstName: a.first_name,
-                schoolName: a.school_name,
-                url: `${site}${a.path}`,
-                settingsUrl: `${site}/${a.portal}/settings`,
-              }),
-            },
-            `${site}${a.path}`,
+          const url = `${site}${a.path}`;
+          const content = contactAlertEmail(
+            { kind, firstNames: a.first_names, schoolName: a.school_name, url, settingsUrl: `${site}/${a.portal}/settings` },
+            translatorFor(a.email),
           );
+          if (a.reminder && !(await claimFeeReminder(a.reminder))) return;
+          const result = await sendAlert({ to: a.email, ...content }, url); // logs its own failures
           if (a.reminder && !result.ok) await releaseFeeReminder(a.reminder);
         }),
       );
@@ -59,7 +53,7 @@ export async function sendContactAlerts(kind: ContactAlertKind, id: string, star
 async function photoAlerts(id: string): Promise<Alert[]> {
   const { data, error } = await createAdminSupabase().rpc("photo_alert_recipients", { p_photo: id });
   if (error) throw error;
-  return (data ?? []).map((r) => ({ ...r, portal: "parent", path: `/parent/children/${r.student_id}` }));
+  return (data ?? []).map((r) => ({ ...r, first_names: [r.first_name], portal: "parent", path: `/parent/children/${r.student_id}` }));
 }
 
 async function messageAlerts(id: string): Promise<Alert[]> {
@@ -67,8 +61,8 @@ async function messageAlerts(id: string): Promise<Alert[]> {
   if (error) throw error;
   return (data ?? []).map((r) =>
     r.from_parent
-      ? { ...r, portal: "teacher", path: `/teacher/messages/${r.student_id}/${r.parent_id}` }
-      : { ...r, portal: "parent", path: `/parent/messages/${r.student_id}` },
+      ? { ...r, first_names: [r.first_name], portal: "teacher", path: `/teacher/messages/${r.student_id}/${r.parent_id}` }
+      : { ...r, first_names: [r.first_name], portal: "parent", path: `/parent/messages/${r.student_id}` },
   );
 }
 
@@ -92,7 +86,6 @@ async function releaseFeeReminder(reminder: NonNullable<Alert["reminder"]>): Pro
 }
 
 const PAGE = 1000; // PostgREST returns at most this many rows at once
-const names = new Intl.ListFormat("en-ZA", { type: "conjunction" });
 
 /** One alert per parent, linked to the child's page, or to the dashboard for several children or a slip (answered there). */
 async function familyAlerts(kind: "homework" | "fee" | "feeReminder" | "report" | "slip", id: string): Promise<Alert[]> {
@@ -115,7 +108,7 @@ async function familyAlerts(kind: "homework" | "fee" | "feeReminder" | "report" 
       ...data.map((r): Alert => ({
         email: r.email,
         school_name: r.school_name,
-        first_name: names.format(r.first_names),
+        first_names: r.first_names,
         portal: "parent",
         path: kind !== "slip" && r.student_ids.length === 1 ? `/parent/children/${r.student_ids[0]}` : "/parent/dashboard",
         ...("parent_id" in r && { reminder: { school_id: id, parent_id: r.parent_id } }),

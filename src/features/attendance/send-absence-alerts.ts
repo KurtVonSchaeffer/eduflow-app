@@ -4,6 +4,7 @@ import { sendAlert } from "@/features/push/send-alert";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { absenceAlertEmail } from "./email-template";
 import { selectAbsenceRecipients } from "./recipients";
+import { translatorForEmail } from "@/lib/i18n/server";
 
 /**
  * Emails the parents of learners newly marked absent on today's register. Runs after the save
@@ -31,12 +32,10 @@ export async function sendAbsenceAlerts(classId: string, date: string, studentId
     const site = publicEnv().NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "");
     await Promise.all(
       recipients.map(async (r) => {
-        const content = absenceAlertEmail({
-          firstName: r.firstName,
-          schoolName: r.schoolName,
-          childUrl: `${site}/parent/children/${r.studentId}`,
-          settingsUrl: `${site}/parent/settings`,
-        });
+        const content = absenceAlertEmail(
+          { firstName: r.firstName, schoolName: r.schoolName, childUrl: `${site}/parent/children/${r.studentId}`, settingsUrl: `${site}/parent/settings` },
+          await translatorForEmail(r.email),
+        );
         const result = await sendAlert({ to: r.email, ...content }, `${site}/parent/children/${r.studentId}`);
         if (!result.ok && !("skipped" in result)) console.error("absence email failed for a guardian", r.guardianId);
       }),

@@ -1,24 +1,23 @@
+"use client";
+
 import { FileText } from "lucide-react";
-import { formatFileSize, isImageMime } from "@/features/attachments/rules";
+import { attachmentHref, formatFileSize, isImageMime } from "@/features/attachments/rules";
+import { useT } from "@/lib/i18n/client";
 
 export type AttachmentView = { id: string; fileName: string; mimeType: string; sizeBytes: number };
-
-/** Where a file opens: the route checks access, then redirects to a short-lived signed URL. */
-export function attachmentHref(id: string, download = false): string {
-  return `/attachments/${id}${download ? "?download=1" : ""}`;
-}
 
 /**
  * Read-only files: photos as thumbnails, PDFs as file chips. Each opens in a new tab.
  * Renders nothing when there are no files.
  */
-export function AttachmentList({ attachments, label = "Files" }: { attachments: AttachmentView[]; label?: string }) {
+export function AttachmentList({ attachments, label }: { attachments: AttachmentView[]; label?: string }) {
+  const t = useT();
   if (attachments.length === 0) return null;
   const images = attachments.filter((a) => isImageMime(a.mimeType));
   const files = attachments.filter((a) => !isImageMime(a.mimeType));
   return (
     <div className="flex flex-col gap-2" data-testid="attachment-list">
-      <p className="text-xs font-bold tracking-wider text-ink-muted uppercase">{label}</p>
+      <p className="text-xs font-bold tracking-wider text-ink-muted uppercase">{label ?? t("Files")}</p>
       {images.length > 0 && (
         <ul className="flex flex-wrap gap-2">
           {images.map((a) => (
@@ -28,7 +27,7 @@ export function AttachmentList({ attachments, label = "Files" }: { attachments: 
                 target="_blank"
                 rel="noopener noreferrer"
                 className="block size-24 overflow-hidden rounded-field bg-surface-muted ring-1 ring-line transition hover:ring-ink focus-visible:ring-2 focus-visible:ring-ink"
-                aria-label={`Open photo ${a.fileName}`}
+                aria-label={t("Open photo {name}", { name: a.fileName })}
                 title={a.fileName}
               >
                 {/* The route redirects to a signed URL that next/image cannot optimise. */}

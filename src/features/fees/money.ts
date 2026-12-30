@@ -1,3 +1,5 @@
+import { english, type Translator } from "@/lib/i18n";
+
 /** The largest single amount the database accepts: R 1 000 000. */
 export const MAX_CENTS = 100_000_000;
 
@@ -16,7 +18,8 @@ export function formatRand(cents: number): string {
 }
 
 /** "R 800.00 owing", "Paid up" or "R 50.00 in credit". */
-export function balanceLabel(cents: number): string {
-  if (cents === 0) return "Paid up";
-  return `${formatRand(Math.abs(cents))} ${cents > 0 ? "owing" : "in credit"}`;
+export function balanceLabel(cents: number, t: Translator = english): string {
+  if (cents === 0) return t("Paid up");
+  const amount = formatRand(Math.abs(cents));
+  return cents > 0 ? t("{amount} owing", { amount }) : t("{amount} in credit", { amount });
 }
