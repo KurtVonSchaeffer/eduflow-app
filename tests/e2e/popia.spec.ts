@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { SEED } from "./seed-ids";
-import { login, resetDb, sql } from "./helpers";
+import { login, resetDb } from "./helpers";
 
 test.beforeAll(() => resetDb());
 
