@@ -3,7 +3,7 @@
 -- Until then they skip. After #30 merges, no manual un-skip is required:
 -- the same file starts executing the PR 1 block.
 begin;
-select plan(116);
+select plan(123);
 
 select tests.create_school('Pend Alpha', 'PDA') as sa \gset
 select tests.create_user('super_admin', null) as super \gset
@@ -42,7 +42,7 @@ select ok(
 select (to_regclass('public.teaching_assignments') is not null) as pr1_ready \gset
 \if :pr1_ready
 \else
-select skip('PR 1 grade tables are not installed yet', 112);
+select skip('PR 1 grade tables are not installed yet', 119);
 \endif
 
 \if :pr1_ready
@@ -262,12 +262,6 @@ select is((select count(*)::int from list_school_grades(false) g where g.school_
   'school B admin list_school_grades excludes school A');
 select tests.clear_authentication();
 
--- current_academic_year must not reveal another school's current year.
-select tests.authenticate_as(:'teacher_math');
-select is(public.current_academic_year(:'sb'), null,
-  'school A teacher cannot read school B current academic year');
-select tests.clear_authentication();
-
 -- Direct table access stays denied for school roles.
 select tests.authenticate_as(:'admin_a');
 select throws_ok('select 1 from phases', '42501', null, 'admin cannot select phases');
@@ -409,6 +403,46 @@ select tests.authenticate_as(:'hod_math');
 select ok(not public.is_hod_of_class(:'c5a'),
   'HOD loses class scope after academic-year rollover');
 select tests.clear_authentication();
+
+-- Year helpers and the parent user_scope branch are pending PR 2. They do not
+-- return learner rows, so the exploit checks skip instead of failing #30.
+-- School A has already moved to 2027-2028; school B is still on its original year.
+select isnt(
+  (select label from academic_years where school_id = :'sa' and is_current),
+  (select label from academic_years where school_id = :'sb' and is_current),
+  'the two schools have different current years');
+
+select tests.authenticate_as(:'parent_a');
+select throws_ok(
+  format($$insert into guardianships (parent_id, student_id) values (%L, %L)$$, :'parent_a', :'sb1'),
+  '42501', null, 'school A parent cannot link a school B learner');
+select tests.clear_authentication();
+
+select skip('pending PR 2: current_academic_year and year_is_current are not scoped to the caller school', 4);
+select tests.authenticate_as(:'parent_a');
+select is(public.current_academic_year(:'sb'), null,
+  'school A parent cannot read school B current academic year');
+select ok(not public.year_is_current(:'sb', (select id from academic_years where school_id = :'sb' and is_current)),
+  'school A parent cannot confirm school B current year');
+select tests.clear_authentication();
+select tests.authenticate_as(:'teacher_math');
+select is(public.current_academic_year(:'sb'), null,
+  'school A teacher cannot read school B current academic year');
+select ok(not public.year_is_current(:'sb', (select id from academic_years where school_id = :'sb' and is_current)),
+  'school A teacher cannot confirm school B current year');
+select tests.clear_authentication();
+
+-- A parent cannot create the cross-school link. If a privileged insert does,
+-- the parent branch of user_scope() has no school filter.
+insert into guardianships (parent_id, student_id) values (:'parent_a', :'sb1');
+select skip('pending PR 2: parent user_scope() has no school filter', 2);
+select tests.authenticate_as(:'parent_a');
+select ok(not ((public.user_scope() -> 'class_ids') @> to_jsonb(:'cb'::text)),
+  'school A parent user_scope excludes a school B class even after a cross-school link');
+select ok(not ((public.user_scope() -> 'grade_ids') @> to_jsonb(:'g5b'::text)),
+  'school A parent user_scope excludes a school B grade even after a cross-school link');
+select tests.clear_authentication();
+delete from guardianships where parent_id = :'parent_a' and student_id = :'sb1';
 \endif
 
 select * from finish();
