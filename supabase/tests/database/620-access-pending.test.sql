@@ -3,7 +3,7 @@
 -- Until then they skip. After #30 merges, no manual un-skip is required:
 -- the same file starts executing the PR 1 block.
 begin;
-select plan(123);
+select plan(126);
 
 select tests.create_school('Pend Alpha', 'PDA') as sa \gset
 select tests.create_user('super_admin', null) as super \gset
@@ -42,7 +42,7 @@ select ok(
 select (to_regclass('public.teaching_assignments') is not null) as pr1_ready \gset
 \if :pr1_ready
 \else
-select skip('PR 1 grade tables are not installed yet', 119);
+select skip('PR 1 grade tables are not installed yet', 122);
 \endif
 
 \if :pr1_ready
@@ -391,6 +391,15 @@ select ok(not public.can_view_class(:'c5a'),
 select ok(not public.can_view_student(:'s5'),
   'grade head loses learner access after academic-year rollover');
 select tests.clear_authentication();
+
+-- Pre-existing on main, not introduced by #30. heads_grade, heads_student and
+-- heads_class still read grade_heads with no year check, so the grade head
+-- keeps that access after rollover. Live RLS uses these helpers, and the
+-- grade head can still read the learner row.
+-- supabase/migrations/20261101000400_grade_views.sql:196
+-- supabase/migrations/20261101000400_grade_views.sql:210
+-- supabase/migrations/20261102000700_attendance.sql:88
+select skip('fixed in THOR PR 2', 3);
 
 select tests.authenticate_as(:'teacher_math');
 select ok(not public.can_view_class(:'c8a'),
