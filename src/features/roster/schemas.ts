@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-const blankToUndefined = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
+const blankToUndefined = (v: unknown) =>
+  v == null || (typeof v === "string" && v.trim() === "") ? undefined : v;
 const today = () => new Date().toISOString().slice(0, 10);
 
 export const studentSchema = z.object({

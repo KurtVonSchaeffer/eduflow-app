@@ -11,6 +11,7 @@ import { needsTwoFactor, type Role } from "@/lib/roles";
 import { PRIVACY_VERSION } from "@/features/privacy/policy";
 import { roleHome, twoFactorUrl } from "@/lib/routing";
 import { publicEnv } from "@/lib/env";
+import { PRIVACY_NOTICE_VERSION } from "@/features/privacy/notice";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { claimAttempt, releaseAttempt, RESET_LIMIT, SIGN_IN_LIMIT } from "./attempt-limits";
@@ -179,20 +180,30 @@ export async function signUpParent(
   if (error || !data.user || (data.user.identities?.length ?? 0) === 0) return fail(EXISTING_ACCOUNT);
   const userId = data.user.id;
 
-  // 4. Profile + guardianship; undo the auth user if either fails so no orphan is left behind.
+  // 4. Profile + guardianship + consent; undo the auth user if any step fails.
   const { error: profileError } = await admin
     .from("profiles")
     .insert({ id: userId, school_id: schoolId, role: "parent", full_name: fullName, email, status: "active" });
   // A profile already exists for this user id: the account predates this request, so never delete it.
   if (profileError?.code === "23505") return fail(EXISTING_ACCOUNT);
-  const { data: studentId, error: redeemError } = profileError
-    ? { data: null, error: profileError }
-    : await admin.rpc("redeem_link_code", { p_code: code, p_parent: userId, p_ip_hash: ipHash });
-  if (redeemError || !studentId) {
-    if (redeemError) console.error("parent signup failed after user creation", redeemError);
-    const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
-    if (deleteError) console.error("could not remove auth user after failed signup", userId, deleteError);
-    return fail(redeemError ? "Something went wrong. Please try again." : INVALID_LINK_CODE);
+  if (profileError) {
+    await rollbackNewParent(admin, userId);
+    return fail("Something went wrong. Please try again.");
+  }
+  const { data: studentId, error: signupError } = await admin.rpc("complete_parent_signup", {
+    p_code: code,
+    p_parent: userId,
+    p_ip_hash: ipHash,
+    p_notice_version: PRIVACY_NOTICE_VERSION,
+  });
+  if (signupError || !studentId) {
+    if (signupError) console.error("parent signup failed after user creation", signupError);
+    await rollbackNewParent(admin, userId);
+    return fail(
+      signupError
+        ? "Your account could not be created because consent could not be recorded. Please try again."
+        : INVALID_LINK_CODE,
+    );
   }
   // Should this fail, the dashboard asks the parent to accept instead.
   const { error: privacyError } = await admin
@@ -201,6 +212,14 @@ export async function signUpParent(
     .eq("parent_id", userId);
   if (privacyError) console.error("could not record the accepted privacy policy", privacyError.message);
   return ok({ email });
+}
+
+/** Drop any guardianship first: parent_id has no ON DELETE CASCADE, so auth user delete would fail. */
+async function rollbackNewParent(admin: ReturnType<typeof createAdminSupabase>, userId: string) {
+  const { error: unlinkError } = await admin.from("guardianships").delete().eq("parent_id", userId);
+  if (unlinkError) console.error("could not unlink guardianship after failed signup", userId, unlinkError);
+  const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
+  if (deleteError) console.error("could not remove auth user after failed signup", userId, deleteError);
 }
 
 const EMAIL_LINK_TYPES: EmailOtpType[] = ["invite", "recovery", "signup"];

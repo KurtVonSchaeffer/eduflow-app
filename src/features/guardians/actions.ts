@@ -8,6 +8,7 @@ import { fail, fromDbError, fromZodError, isActionFailure, ok, type ActionResult
 import { requireActionRole } from "@/lib/auth";
 import { hashParent } from "@/lib/ip";
 import { INVALID_LINK_CODE } from "@/lib/link-code";
+import { PRIVACY_NOTICE_VERSION } from "@/features/privacy/notice";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -37,6 +38,11 @@ export async function addChild(
   const supabase = await createServerSupabase();
   const { error: privacyError } = await supabase.rpc("accept_privacy_policy", { p_version: PRIVACY_VERSION });
   if (privacyError) console.error("could not record the accepted privacy policy", privacyError.message);
+  const { error: consentError } = await supabase.rpc("record_learner_consent", {
+    p_student: studentId,
+    p_notice_version: PRIVACY_NOTICE_VERSION,
+  });
+  if (consentError) return fromDbError(consentError);
 
   const { data: student } = await admin.from("students").select("first_name, last_name").eq("id", studentId).single();
   revalidatePath("/parent", "layout");

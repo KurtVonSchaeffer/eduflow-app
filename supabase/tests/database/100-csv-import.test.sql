@@ -68,7 +68,7 @@ select tests.authenticate_as(:'admin_a');
 select is(
   public.import_students($$[
     {"admission_number":"a-001","first_name":"Amara","last_name":"Adeyemi-Smith","date_of_birth":"","class_name":"grade 5a","grade":null},
-    {"admission_number":"A-100","first_name":"Lerato","last_name":"Mokoena","date_of_birth":"2016-03-14","class_name":"Grade 4C","grade":4},
+    {"admission_number":"A-100","first_name":"Lerato","last_name":"Mokoena","date_of_birth":"","class_name":"Grade 4C","grade":4},
     {"admission_number":"A-101","first_name":"Sipho","last_name":"Dlamini","date_of_birth":"","class_name":"Grade 4C","grade":"4"}
   ]$$::jsonb),
   '{"created":2,"updated":1,"unchanged":0,"classes_created":1}'::jsonb,
@@ -89,8 +89,8 @@ select is(
   (select count(*)::int from students s join classes c on c.id = s.class_id
    where s.admission_number in ('A-100', 'A-101') and c.name = 'Grade 4C' and s.status = 'active'),
   2, 'new learners are active and placed in the new class');
-select is((select date_of_birth from students where admission_number = 'A-100'), '2016-03-14'::date,
-  'date of birth is stored');
+select is((select date_of_birth from students where admission_number = 'A-100'), null,
+  'date of birth stays empty until parental consent exists');
 select is(
   (select details from audit_log where school_id = :'sa' and action = 'students.imported'),
   '{"created":2,"updated":1,"unchanged":0,"classes_created":1,"rows":3}'::jsonb,
@@ -104,7 +104,7 @@ update students set status = 'withdrawn' where admission_number = 'A-101';
 select tests.authenticate_as(:'admin_a');
 select is(
   public.import_students($$[
-    {"admission_number":"A-100","first_name":"Lerato","last_name":"Mokoena","date_of_birth":"2016-03-14","class_name":"Grade 4C","grade":4},
+    {"admission_number":"A-100","first_name":"Lerato","last_name":"Mokoena","date_of_birth":"","class_name":"Grade 4C","grade":4},
     {"admission_number":"A-101","first_name":"Sipho","last_name":"Dlamini-Zulu","date_of_birth":"","class_name":"","grade":null}
   ]$$::jsonb),
   '{"created":0,"updated":1,"unchanged":1,"classes_created":0}'::jsonb,

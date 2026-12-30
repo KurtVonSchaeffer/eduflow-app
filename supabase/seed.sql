@@ -140,3 +140,15 @@ insert into public.student_contacts (id, school_id, student_id, name, relationsh
 insert into public.student_medical (student_id, school_id, conditions, medication, doctor_name, doctor_phone) values
   ('00000000-0000-4000-8000-000000000021', '00000000-0000-4000-8000-000000000010',
    'Mild asthma.', 'Asthma pump, kept in the school bag.', 'Dr P. Naidoo', '021 555 0199');
+
+-- Local seed: every learner has consent on file so the demo school can run.
+-- Parent-linked learners record the linked parent; others are recorded by the admin.
+insert into public.learner_consents (school_id, student_id, guardian_id, recorded_by, notice_version)
+select distinct on (s.id)
+  s.school_id, s.id, g.parent_id, coalesce(g.parent_id, '00000000-0000-4000-8000-000000000002'), '2026-12-23'
+from public.students s
+left join public.guardianships g on g.student_id = s.id
+where not exists (
+  select 1 from public.learner_consents c where c.student_id = s.id and c.withdrawn_at is null
+)
+order by s.id, g.created_at, g.parent_id;

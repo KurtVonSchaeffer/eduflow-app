@@ -6,7 +6,7 @@ import { createStudent, updateStudent } from "@/features/roster/actions";
 import type { ClassOption, Student } from "@/features/roster/queries";
 import { cardClass, fieldClass, firstError, labelClass, primaryButtonClass } from "@/components/ui/form-styles";
 
-export function StudentForm({ classes, student }: { classes: ClassOption[]; student?: Student }) {
+export function StudentForm({ classes, student, consentOnFile = false }: { classes: ClassOption[]; student?: Student; consentOnFile?: boolean }) {
   const router = useRouter();
   const action = student ? updateStudent.bind(null, student.id) : createStudent;
   const [state, formAction, pending] = useActionState(action, null);
@@ -34,7 +34,8 @@ export function StudentForm({ classes, student }: { classes: ClassOption[]; stud
         </div>
         <div>
           <label htmlFor="dateOfBirth" className={labelClass}>Date of birth</label>
-          <input id="dateOfBirth" name="dateOfBirth" type="date" defaultValue={student?.date_of_birth ?? ""} className={fieldClass} />
+          <input id="dateOfBirth" name="dateOfBirth" type="date" defaultValue={student?.date_of_birth ?? ""} className={fieldClass} disabled={!consentOnFile} />
+          {!consentOnFile && <p className="mt-1 text-xs text-ink-muted">Date of birth can be stored after a parent records consent.</p>}
         </div>
         <div className="md:col-span-2">
           <label htmlFor="classId" className={labelClass}>Class</label>

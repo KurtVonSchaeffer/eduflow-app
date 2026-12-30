@@ -1,5 +1,6 @@
 import "server-only";
 import { allRows, PAGE } from "@/lib/all-rows";
+import { isUuid } from "@/lib/ids";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { AttendanceStatus } from "@/features/attendance/logic";
 import { PRIVACY_VERSION } from "./policy";
@@ -125,8 +126,8 @@ export type ChildCopy = {
  */
 export async function getChildCopy(studentId: string, parentId: string): Promise<ChildCopy> {
   const supabase = await createServerSupabase();
-  const [learner, link, attendance, marks, slips, messages] = await Promise.all([
-    supabase.from("students").select("date_of_birth, admission_number").eq("id", studentId).single(),
+  const [learner, link, attendance, marks, slips, messages, dob] = await Promise.all([
+    supabase.from("students").select("admission_number").eq("id", studentId).single(),
     supabase.from("guardianships").select("privacy_accepted_at").eq("student_id", studentId).eq("parent_id", parentId).single(),
     allRows((after) => supabase.from("attendance").select("id, date, status").eq("student_id", studentId).gt("id", after).order("id").limit(PAGE)),
     allRows((after) =>
@@ -136,11 +137,13 @@ export async function getChildCopy(studentId: string, parentId: string): Promise
       supabase.from("slip_answers").select("id, allowed, answered_at, permission_slips!inner(title, on_date)").eq("student_id", studentId).gt("id", after).order("id").limit(PAGE),
     ),
     allRows((after) => supabase.from("messages").select("id, body, sender_name, created_at").eq("student_id", studentId).gt("id", after).order("id").limit(PAGE)),
+    supabase.rpc("student_date_of_birth", { p_student: studentId }),
   ]);
   if (learner.error) throw learner.error;
   if (link.error) throw link.error;
+  if (dob.error) throw dob.error;
   return {
-    dateOfBirth: learner.data.date_of_birth,
+    dateOfBirth: dob.data,
     admissionNumber: learner.data.admission_number,
     acceptedAt: link.data.privacy_accepted_at,
     attendance: attendance.toSorted((a, b) => a.date.localeCompare(b.date)),
@@ -154,4 +157,66 @@ export async function getChildCopy(studentId: string, parentId: string): Promise
       .map((m) => ({ id: m.id, body: m.body, senderName: m.sender_name, createdAt: m.created_at }))
       .toSorted((a, b) => a.createdAt.localeCompare(b.createdAt)),
   };
+}
+
+export type ConsentState = {
+  consented: boolean;
+  noticeVersion: string | null;
+  consentedAt: string | null;
+  guardianId: string | null;
+};
+
+export async function getLearnerConsent(studentId: string): Promise<ConsentState> {
+  if (!isUuid(studentId)) return { consented: false, noticeVersion: null, consentedAt: null, guardianId: null };
+  const supabase = await createServerSupabase();
+  const { data } = await supabase
+    .from("learner_consents")
+    .select("notice_version, consented_at, guardian_id")
+    .eq("student_id", studentId)
+    .is("withdrawn_at", null)
+    .maybeSingle();
+  return {
+    consented: !!data,
+    noticeVersion: data?.notice_version ?? null,
+    consentedAt: data?.consented_at ?? null,
+    guardianId: data?.guardian_id ?? null,
+  };
+}
+
+export type OutstandingConsent = { id: string; name: string; admissionNumber: string };
+
+export async function listLearnersWithoutConsent(): Promise<OutstandingConsent[]> {
+  const supabase = await createServerSupabase();
+  const { data: students, error } = await supabase
+    .from("students")
+    .select("id, first_name, last_name, admission_number")
+    .eq("status", "active")
+    .order("last_name");
+  if (error) throw error;
+  const { data: consents } = await supabase.from("learner_consents").select("student_id").is("withdrawn_at", null);
+  const have = new Set((consents ?? []).map((c) => c.student_id));
+  return (students ?? [])
+    .filter((s) => !have.has(s.id))
+    .map((s) => ({ id: s.id, name: `${s.first_name} ${s.last_name}`, admissionNumber: s.admission_number }));
+}
+
+export async function listPendingFileDeletions(): Promise<number> {
+  const supabase = await createServerSupabase();
+  const { count, error } = await supabase
+    .from("attachment_deletion_queue")
+    .select("id", { count: "exact", head: true })
+    .is("removed_at", null);
+  if (error) throw error;
+  return count ?? 0;
+}
+
+export async function childrenNeedingConsent(): Promise<{ id: string; firstName: string }[]> {
+  const supabase = await createServerSupabase();
+  const { data: children } = await supabase.from("students").select("id, first_name");
+  const out: { id: string; firstName: string }[] = [];
+  for (const child of children ?? []) {
+    const consent = await getLearnerConsent(child.id);
+    if (!consent.consented) out.push({ id: child.id, firstName: child.first_name });
+  }
+  return out;
 }

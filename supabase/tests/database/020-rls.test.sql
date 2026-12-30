@@ -107,7 +107,7 @@ select is_empty(format('select 1 from incidents where school_id = %L', :'sb'),
 select is_empty(format('select 1 from audit_log where school_id = %L', :'sb'),
   'cross-school: admin A cannot read school B audit_log');
 -- guardian.linked comes from the Task 4 audit trigger on the fixture guardianship insert
-select set_eq('select action from audit_log', array['test.a', 'guardian.linked'],
+select set_eq('select action from audit_log', array['test.a', 'guardian.linked', 'consent.grace_started'],
   'admin A reads own school audit_log');
 select set_eq('select id from schools', array[:'sa']::uuid[],
   'admin A sees only own school');

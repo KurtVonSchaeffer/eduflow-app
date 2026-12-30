@@ -2,19 +2,48 @@ import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { DeletionDecision } from "@/features/privacy/components/DeletionDecision";
-import { listDecidedDeletionRequests, listNotAccepted, listOpenDeletionRequests, NOT_ACCEPTED_SHOWN } from "@/features/privacy/queries";
+import { GraceForm } from "@/features/privacy/components/GraceForm";
+import { flaggedLearnerFields } from "@/features/privacy/inventory";
+import {
+  listDecidedDeletionRequests,
+  listLearnersWithoutConsent,
+  listNotAccepted,
+  listOpenDeletionRequests,
+  NOT_ACCEPTED_SHOWN,
+} from "@/features/privacy/queries";
+import { getSchool } from "@/features/schools/queries";
+import { updateConsentGrace } from "@/features/settings/actions";
 import { requireRole } from "@/lib/auth";
 import { formatDate, plural } from "@/lib/format";
 
 const linkClass = "font-semibold text-ink underline underline-offset-2";
 
-/** Parents' requests to delete a child's records, and who has not accepted the privacy policy yet. */
+/** Parents' requests to delete a child's records, consent still outstanding, and the grace end date. */
 export default async function PrivacyRequestsPage() {
-  await requireRole("admin");
-  const [open, decided, notAccepted] = await Promise.all([listOpenDeletionRequests(), listDecidedDeletionRequests(), listNotAccepted()]);
+  const profile = await requireRole("admin");
+  const [open, decided, notAccepted, outstanding, school] = await Promise.all([
+    listOpenDeletionRequests(),
+    listDecidedDeletionRequests(),
+    listNotAccepted(),
+    listLearnersWithoutConsent(),
+    profile.school_id ? getSchool(profile.school_id) : null,
+  ]);
+  const flagged = flaggedLearnerFields();
   return (
     <div className="flex max-w-4xl flex-col gap-5">
       <PageHeader title="Privacy" subtitle="Requests from parents about their child's information." />
+      <GraceForm endsOn={school?.consent_grace_ends_on ?? ""} action={updateConsentGrace} />
+      <Card title="Learners without consent">
+        {outstanding.length === 0 ? (
+          <p className="text-sm text-ink-muted">Every active learner has consent on file.</p>
+        ) : (
+          <ul className="list-disc pl-5 text-sm text-ink" data-testid="outstanding-consent">
+            {outstanding.map((s) => (
+              <li key={s.id}>{s.name} · {s.admissionNumber}</li>
+            ))}
+          </ul>
+        )}
+      </Card>
       <Card title="Asked to delete records">
         {open.length === 0 ? (
           <p className="text-sm text-ink-muted">No requests waiting.</p>
@@ -56,6 +85,15 @@ export default async function PrivacyRequestsPage() {
             {notAccepted.total > NOT_ACCEPTED_SHOWN && <p className="text-ink-muted">{`Showing the first ${NOT_ACCEPTED_SHOWN}.`}</p>}
           </div>
         )}
+      </Card>
+      <Card title="Learner fields under review">
+        <ul className="list-disc pl-5 text-sm text-ink-muted">
+          {flagged.map((f) => (
+            <li key={`${f.table}.${f.field}`}>
+              {f.table}.{f.field}
+            </li>
+          ))}
+        </ul>
       </Card>
       {decided.length > 0 && (
         <Card title="Answered">

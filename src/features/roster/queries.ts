@@ -17,7 +17,7 @@ export async function listStudents(params: {
   const supabase = await createServerSupabase();
   let query = supabase
     .from("students")
-    .select("*, classes(name), guardianships(count)")
+    .select("id, school_id, first_name, last_name, admission_number, class_id, status, created_at, search_text, classes(name), guardianships(count)")
     .eq("status", params.status ?? "active")
     .order("last_name")
     .order("first_name")
@@ -29,6 +29,7 @@ export async function listStudents(params: {
   if (error) throw error;
   return (data ?? []).map(({ classes, guardianships, ...s }) => ({
     ...s,
+    date_of_birth: null,
     className: classes?.name ?? null,
     guardianCount: guardianships?.[0]?.count ?? 0,
   }));
@@ -37,11 +38,16 @@ export async function listStudents(params: {
 export async function getStudent(id: string): Promise<(Student & { className: string | null }) | null> {
   if (!isUuid(id)) return null;
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase.from("students").select("*, classes(name)").eq("id", id).maybeSingle();
+  const { data, error } = await supabase
+    .from("students")
+    .select("id, school_id, first_name, last_name, admission_number, class_id, status, created_at, search_text, classes(name)")
+    .eq("id", id)
+    .maybeSingle();
   if (error) throw error;
   if (!data) return null;
   const { classes, ...s } = data;
-  return { ...s, className: classes?.name ?? null };
+  const { data: dob } = await supabase.rpc("student_date_of_birth", { p_student: id });
+  return { ...s, date_of_birth: dob ?? null, className: classes?.name ?? null };
 }
 
 /**

@@ -3,15 +3,15 @@ import { LegalPage } from "@/components/marketing/LegalPage";
 import { contactEmail } from "@/lib/env";
 
 export const metadata: Metadata = {
-  title: "Privacy policy · EduFlow",
-  description: "How EduFlow handles personal information.",
-  openGraph: { title: "Privacy policy · EduFlow", description: "How EduFlow handles personal information." },
+  title: "Privacy notice · EduFlow",
+  description: "How EduFlow handles personal information, including learner data under POPIA.",
+  openGraph: { title: "Privacy notice · EduFlow", description: "How EduFlow handles personal information, including learner data under POPIA." },
 };
 
 export default function PrivacyPage() {
   const contact = contactEmail();
   return (
-    <LegalPage title="Privacy policy" updated="29 December 2026">
+    <LegalPage title="Privacy notice" updated="29 December 2026">
       <section className="space-y-2">
         <h2>Who we are</h2>
         <p>
@@ -36,6 +36,7 @@ export default function PrivacyPage() {
         <p>If a school lets teachers and parents contact each other directly, a photo can be seen by that learner&apos;s linked parents, and a message by the parent in the conversation. The learner&apos;s class teachers and the school&apos;s administrators can see both, and a grade head can see the photos. Photos are resized before they are sent, which removes hidden details such as where they were taken. The school is responsible for having permission to photograph learners.</p>
         <p>If a school uses EduFlow for fees, only its administrators and the learner&apos;s linked parents can see a learner&apos;s fee account; teachers cannot. The school can email linked parents a reminder about overdue fees, which does not say how much is owed. EduFlow does not take payments and does not store parents&apos; card or bank details.</p>
         <p>If a school records a fundraiser, only the teachers of the class that recorded the money and the school&apos;s administrators can see what each learner brought. This stays so after a learner changes class. Parents see only the total for the school.</p>
+        <p>Learners are children. EduFlow stores a learner&apos;s name, admission number, class and enrolment status so the school can run the register and issue a link code. Other information — date of birth, emergency contacts, health notes, teacher updates and attachments — is processed only after a parent or guardian records consent (who consented, when, and which version of this notice). A parent can withdraw that consent in EduFlow; further processing of that extra information then stops. Date of birth and free-text contact notes are optional and should be collected only when the school has a clear need.</p>
         <p>When a parent enters a link code, we record whether it worked, with a one-way hash of their network address, to stop codes being guessed.</p>
         <p>To stop passwords being guessed, we also record failed sign-ins and password-reset requests for about a day, using one-way hashes of the email and network address.</p>
       </section>
@@ -55,9 +56,9 @@ export default function PrivacyPage() {
       </section>
       <section className="space-y-2">
         <h2>Your rights</h2>
-        <p>You may ask to see, correct or delete your personal information, or object to how it is used. Parents should contact their child&apos;s school first, or use the two options below; schools can ask us to help.{contact ? <> You can reach us at <a href={`mailto:${contact}`}>{contact}</a>.</> : null}</p>
+        <p>You may ask to see, correct or delete your personal information, or object to how it is used. Parents should contact their child&apos;s school first, or use the options below; schools can ask us to help.{contact ? <> You can reach us at <a href={`mailto:${contact}`}>{contact}</a>.</> : null}</p>
         <p>A parent linked to a learner who is at the school can open the child&apos;s page in EduFlow and save a copy of the information shown to parents about that child. Records only staff can see, such as detentions and reports the school did not share, are not in it; ask the school for those.</p>
-        <p>On the same page a parent can ask the school to delete the child&apos;s records. The school decides, because it may have to keep some records by law, and must give a reason if it refuses. If it agrees, the learner&apos;s record is deleted from EduFlow with their reports, detentions, marks, report cards, messages, photos and files, attendance, contacts, health information, fees, permission slip answers and fundraiser amounts. The audit log keeps only what was done, by whom and when. Not deleted: the parents&apos; own accounts, announcements that mention or show the learner, emails already sent, and backups until they expire.</p>
+        <p>On the same page a parent can make a deletion request for the child&apos;s records. The school decides, because it may have to keep some records by law, and must give a reason if it refuses. If it agrees, the learner&apos;s record is deleted from EduFlow with their reports, detentions, marks, report cards, messages, photos and files, attendance, contacts, health information, fees, permission slip answers and fundraiser amounts. The audit log keeps only what was done, by whom and when. Not deleted: the parents&apos; own accounts, announcements that mention or show the learner, emails already sent, and backups until they expire.</p>
         <p>You may also lodge a complaint with the Information Regulator of South Africa.</p>
       </section>
     </LegalPage>

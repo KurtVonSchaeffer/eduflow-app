@@ -83,7 +83,7 @@ export async function getGradeDashboard(grade: number, now = new Date()): Promis
   const supabase = await createServerSupabase();
   const { data: classes, error } = await supabase
     .from("classes")
-    .select("id, name, academic_year, students(count)")
+    .select("id, name, academic_year, students(id)")
     .eq("grade", grade)
     .is("archived_at", null)
     .eq("students.status", "active")
@@ -121,7 +121,7 @@ export async function getGradeDashboard(grade: number, now = new Date()): Promis
       id: c.id,
       name: c.name,
       academicYear: c.academic_year,
-      learnerCount: c.students?.[0]?.count ?? 0,
+      learnerCount: c.students?.length ?? 0,
     })),
     awaitingReview,
     approvedThisWeek,
@@ -132,7 +132,7 @@ export async function getGradeDashboard(grade: number, now = new Date()): Promis
 export async function getGradesOverview(now = new Date()) {
   const supabase = await createServerSupabase();
   const [classes, awaiting, approved, phases, heads] = await Promise.all([
-    supabase.from("classes").select("id, grade, students(count)").is("archived_at", null).eq("students.status", "active"),
+    supabase.from("classes").select("id, grade, students(id)").is("archived_at", null).eq("students.status", "active"),
     supabase.from("incidents").select("students!inner(class_id)").eq("status", "submitted"),
     supabase.from("incidents").select("students!inner(class_id)").eq("status", "approved").gte("reviewed_at", startOfSchoolWeek(now)),
     listPhases(),
@@ -145,7 +145,7 @@ export async function getGradesOverview(now = new Date()) {
     (rows ?? []).flatMap((r) => (r.students.class_id ? [r.students.class_id] : []));
   return summariseGrades({
     phases,
-    classes: (classes.data ?? []).map((c) => ({ id: c.id, grade: c.grade, learnerCount: c.students?.[0]?.count ?? 0 })),
+    classes: (classes.data ?? []).map((c) => ({ id: c.id, grade: c.grade, learnerCount: c.students?.length ?? 0 })),
     awaitingClassIds: classIds(awaiting.data),
     approvedClassIds: classIds(approved.data),
     heads,

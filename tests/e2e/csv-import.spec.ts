@@ -38,7 +38,7 @@ test("admin imports a new learner, updates an existing one and creates a class",
   await openImport(page);
 
   await page.locator('input[name="file"]').setInputFiles(
-    csvFile("learners.csv", ["IMP-001,Naledi,Khumalo,2016-04-01,Grade 7Z,7", `${existing.admissionNumber},Benjamin,Brown,,,`]),
+    csvFile("learners.csv", ["IMP-001,Naledi,Khumalo,,Grade 7Z,7", `${existing.admissionNumber},Benjamin,Brown,,,`]),
   );
   await page.getByRole("button", { name: "Check file" }).click();
 

@@ -61,6 +61,27 @@ begin
   perform set_config('request.jwt.claims', '', true);
 end $$;
 
+-- Fixtures do not auto-grant consent. New schools start inside the 30-day grace, so
+-- existing RLS suites still see learner rows. POPIA tests end the grace and cover
+-- both consented and unconsented learners.
+create or replace function tests.grant_consent(p_student uuid, p_actor uuid) returns void
+language plpgsql as $$
+begin
+  insert into public.learner_consents (school_id, student_id, recorded_by, notice_version)
+  select s.school_id, s.id, p_actor, public.current_privacy_notice_version()
+  from public.students s where s.id = p_student
+    and not exists (
+      select 1 from public.learner_consents c where c.student_id = s.id and c.withdrawn_at is null
+    );
+end $$;
+
+create or replace function tests.end_consent_grace(p_school uuid) returns void
+language sql as $$
+  update public.schools
+     set consent_grace_ends_on = (now() at time zone 'Africa/Johannesburg')::date - 1
+   where id = p_school;
+$$;
+
 grant usage on schema tests to public;
 grant execute on all functions in schema tests to public;
 
