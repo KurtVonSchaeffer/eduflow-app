@@ -63,3 +63,22 @@ test("a super-admin suspends a school, which can then only read, and restores it
   await saveDraft();
   await expect(teacher).toHaveURL(/\/teacher\/incidents\/[0-9a-f-]{36}$/);
 });
+
+test("the CRM suspends and restores a school with its key", async ({ browser, request }) => {
+  process.loadEnvFile(".env.local");
+  const headers = { authorization: `Bearer ${process.env.CRM_API_KEY}` };
+  const url = `/api/crm/schools/${SEED.school}`;
+  expect((await request.patch(url, { data: { readOnlyFrom: null } })).status()).toBe(401);
+
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Johannesburg" }).format(new Date());
+  const suspended = await request.patch(url, { headers, data: { readOnlyFrom: today } });
+  expect(suspended.status()).toBe(200);
+  const { schools } = await (await request.get("/api/crm/schools", { headers })).json();
+  expect(schools).toContainEqual(expect.objectContaining({ id: SEED.school, status: "suspended", readOnlyFrom: today }));
+  const teacher = await signedIn(browser, SEED.emails.teacher, /\/teacher\/dashboard/);
+  await expect(teacher.getByTestId("view-only-notice")).toContainText("Your school is view-only.");
+
+  expect(await (await request.patch(url, { headers, data: { readOnlyFrom: null } })).json()).toMatchObject({ status: "active", readOnlyFrom: null });
+  await teacher.reload();
+  await expect(teacher.getByTestId("view-only-notice")).toHaveCount(0);
+});
