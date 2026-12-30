@@ -79,6 +79,12 @@ Items marked **(you)** need your accounts; the rest can be done together in a se
    | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | the public key |
    | `VAPID_PRIVATE_KEY` | the private key — **server only** |
 
+   CRM (optional). Lets your CRM suspend and restore schools, see [crm-api.md](crm-api.md). Redeploy after adding it:
+
+   | Name | Value |
+   |---|---|
+   | `CRM_API_KEY` | 64 random characters (`openssl rand -hex 32`), and the same in the CRM — **server only** |
+
 5. Add the school's domain under **Domains** and make sure it matches the Site URL above.
 
 ## 3. First accounts

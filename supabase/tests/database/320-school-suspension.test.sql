@@ -50,6 +50,14 @@ select tests.clear_authentication();
 select is((select read_only_from from schools where id = :'sa'), :'today'::date + 1, 'a super-admin does');
 select is((select count(*)::int from audit_log where action = 'school.read_only_from_changed' and school_id = :'sa' and actor_id = :'boss'), 1, 'and it is recorded');
 
+-- The CRM's API uses the service key, so its changes are recorded with nobody's name
+set local role service_role;
+update schools set read_only_from = :'today'::date + 2 where id = :'sb';
+reset role;
+select is((select details ->> 'to' from audit_log where action = 'school.read_only_from_changed' and school_id = :'sb' and actor_id is null),
+  (:'today'::date + 2)::text, 'the CRM may suspend a school too, and it is recorded');
+update schools set read_only_from = null where id = :'sb';
+
 -- Warning period
 select tests.authenticate_as(:'teacher');
 select lives_ok(format('select save_fundraiser_amounts(%L, %L, %L)', :'f', :'c4',

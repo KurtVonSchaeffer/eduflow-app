@@ -40,6 +40,7 @@ jobs:
             echo "NEXT_PUBLIC_SITE_URL=http://localhost:3100"
             echo "SMTP_URL=smtp://localhost:54325"
             echo "MAIL_FROM=EduFlow <no-reply@eduflow.test>"
+            echo "CRM_API_KEY=$(openssl rand -hex 32)"
           } > .env.local
 
       - name: Database tests (pgTAP)

@@ -61,6 +61,14 @@ export function pushEnv(): { publicKey: string; privateKey: string } | null {
   return publicKey && privateKey ? { publicKey, privateKey } : null;
 }
 
+const CRM_KEY_MIN_LENGTH = 32;
+
+/** The key the CRM sends to /api/crm; null (API off) when unset or too short to be safe. */
+export function crmApiKey(): string | null {
+  const key = process.env.CRM_API_KEY ?? "";
+  return key.length >= CRM_KEY_MIN_LENGTH ? key : null;
+}
+
 /** Public contact address shown in the site footer; null hides it. */
 export function contactEmail(): string | null {
   return process.env.NEXT_PUBLIC_CONTACT_EMAIL || null;
