@@ -1,8 +1,9 @@
 -- Access cases for PR 1 (grade model) and PR 2 (RLS rewrite).
--- PR 1 cases run when teaching_assignments exists. On a database without that
--- table they skip, so this suite stays green until PR 1 merges.
+-- PR 1 cases run automatically when teaching_assignments exists.
+-- Until then they skip. After #30 merges, no manual un-skip is required:
+-- the same file starts executing the PR 1 block.
 begin;
-select plan(106);
+select plan(116);
 
 select tests.create_school('Pend Alpha', 'PDA') as sa \gset
 select tests.create_user('super_admin', null) as super \gset
@@ -41,7 +42,7 @@ select ok(
 select (to_regclass('public.teaching_assignments') is not null) as pr1_ready \gset
 \if :pr1_ready
 \else
-select skip('PR 1 grade tables are not installed yet', 102);
+select skip('PR 1 grade tables are not installed yet', 112);
 \endif
 
 \if :pr1_ready
@@ -53,6 +54,9 @@ select tests.create_user('teacher', :'sa') as teacher_hl \gset
 select tests.create_user('teacher', :'sa') as head_5 \gset
 select tests.create_user('teacher', :'sa') as hod_math \gset
 select tests.create_user('teacher', :'sa') as teacher_free \gset
+select tests.create_user('teacher', :'sa') as teacher_home \gset
+select tests.create_user('teacher', :'sa') as teacher_home2 \gset
+select tests.create_user('teacher', :'sa') as teacher_home_subject \gset
 select tests.create_user('parent', :'sa') as parent_a \gset
 select tests.create_user('teacher', :'sb') as teacher_b \gset
 select tests.create_user('teacher', :'sb') as head_b \gset
@@ -166,14 +170,25 @@ select ok(not public.can_view_student(:'sold'),
   'grade head cannot view a previous-year Grade 5 learner');
 select tests.clear_authentication();
 
--- HOD reads their subject across grades and cannot write.
+-- HOD and parent paths of can_view_class.
 select tests.authenticate_as(:'hod_math');
 select ok(public.is_hod_of_class(:'c5a'), 'math HOD covers Grade 5A');
 select ok(public.is_hod_of_class(:'c5b'), 'math HOD covers Grade 5B');
 select ok(not public.is_hod_of_class(:'c8a'), 'intermediate math HOD does not cover Grade 8');
-select ok(public.can_view_class(:'c5a') and public.can_view_class(:'c5b'),
-  'math HOD can view math classes across Grade 5');
-select ok(not public.can_view_class(:'c8a'), 'math HOD cannot view a class outside their subject phase');
+select ok(public.can_view_class(:'c5a'), 'HOD path: math HOD can view Grade 5A');
+select ok(public.can_view_class(:'c5b'), 'HOD path: math HOD can view Grade 5B');
+select ok(not public.can_view_class(:'c8a'), 'HOD path: math HOD cannot view Grade 8A');
+select ok(not public.can_view_class(:'cb'), 'HOD path: math HOD cannot view another school''s class');
+select tests.clear_authentication();
+
+select tests.authenticate_as(:'parent_a');
+select ok(public.can_view_class(:'c5a'), 'parent path: parent can view the class of their linked learner');
+select ok(not public.can_view_class(:'c5b'), 'parent path: parent cannot view a class their child is not in');
+select ok(not public.can_view_class(:'cb'), 'parent path: parent cannot view another school''s class');
+select tests.clear_authentication();
+
+-- HOD reads their subject across grades and cannot write.
+select tests.authenticate_as(:'hod_math');
 select is((select count(*)::int from students where id = :'s5'), 0,
   'HOD cannot read learner rows while assignment tables stay deny-by-default');
 select tests.authenticate_as(:'hod_math');
@@ -332,6 +347,39 @@ select throws_ok(
   '42501', null, 'teacher cannot self-assign homeroom when an admin is already homeroom');
 select ok(not public.can_view_class(:'c5b'),
   'unassigned teacher cannot view a class whose homeroom is an admin');
+select tests.clear_authentication();
+
+-- Replaced or cleared homeroom teacher loses access unless they still teach a subject there.
+insert into classes (school_id, name, academic_year, grade, homeroom_teacher_id)
+  values (:'sa', 'Grade 6B', '2026-2027', 6, :'teacher_home') returning id as c6b \gset
+insert into classes (school_id, name, academic_year, grade, homeroom_teacher_id)
+  values (:'sa', 'Grade 6C', '2026-2027', 6, :'teacher_home_subject') returning id as c6c \gset
+insert into teaching_assignments (school_id, teacher_id, class_id, subject_id, academic_year_id)
+  values (:'sa', :'teacher_home_subject', :'c6c', :'math5', :'y_a');
+
+select tests.authenticate_as(:'teacher_home');
+select ok(public.can_view_class(:'c6b'), 'homeroom teacher can view their class');
+select tests.clear_authentication();
+
+update classes set homeroom_teacher_id = :'teacher_home2' where id = :'c6b';
+select tests.authenticate_as(:'teacher_home');
+select ok(not public.can_view_class(:'c6b'),
+  'replaced homeroom teacher loses can_view_class');
+select tests.clear_authentication();
+select tests.authenticate_as(:'teacher_home2');
+select ok(public.can_view_class(:'c6b'), 'new homeroom teacher can view the class');
+select tests.clear_authentication();
+
+update classes set homeroom_teacher_id = null where id = :'c6b';
+select tests.authenticate_as(:'teacher_home2');
+select ok(not public.can_view_class(:'c6b'),
+  'cleared homeroom teacher loses can_view_class');
+select tests.clear_authentication();
+
+update classes set homeroom_teacher_id = :'teacher_home2' where id = :'c6c';
+select tests.authenticate_as(:'teacher_home_subject');
+select ok(public.can_view_class(:'c6c'),
+  'former homeroom teacher keeps can_view_class when they still teach a subject there');
 select tests.clear_authentication();
 
 -- Year rollover: grade head and teacher lose access once the current year moves.
