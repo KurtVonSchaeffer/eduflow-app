@@ -72,7 +72,7 @@ Optional environment variables (all can be left empty locally):
 | `NEXT_PUBLIC_CONTACT_EMAIL` | Contact address shown in the site footer (hidden when empty) |
 | `SMTP_URL` | SMTP server for parent email alerts, e.g. `smtp://localhost:54325` (local Mailpit) or `smtps://user:pass@smtp.example.com:465`. Empty skips sending |
 | `MAIL_FROM` | Sender for parent email alerts, e.g. `EduFlow <no-reply@your-domain>` |
-| `CRM_API_KEY` | Lets the CRM suspend and restore schools, see [docs/crm-api.md](docs/crm-api.md). Empty switches it off |
+| `CRM_API_KEY` | Lets the CRM suspend and restore schools, see [docs/crm-api.md](docs/crm-api.md). Empty switches it off. The end-to-end tests need it: put a key of at least 32 characters in `.env.local` before starting the app |
 
 Screenshots on the site are real app screens with the fictional seed data. To refresh them: `supabase db reset`, start the
 dev server on port 3100, then `npm run screenshots`.
